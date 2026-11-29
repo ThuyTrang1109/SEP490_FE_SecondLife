@@ -39,6 +39,8 @@ import {
 } from '../../services';
 import { UserProfile, UserRole, Language } from '../../types';
 import { LiveFaceScannerModal, VnptEkycResultData } from './LiveFaceScannerModal';
+import { PolicyModal } from './PolicyModal';
+import { policyService, PolicyVersionDto } from '../../services/policyService';
 import { LalamoveAddressPicker } from '../common/LalamoveAddressPicker';
 import { VietQrBankPicker } from '../common/VietQrBankPicker';
 import { SellerCelebrationOverlay } from '../common/SellerCelebrationOverlay';
@@ -142,7 +144,24 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
   const [sellerProductTypes, setSellerProductTypes] = useState(
     currentUser.productTypes || ''
   );
-  const [sellerTermsAgreed, setSellerTermsAgreed] = useState(true);
+  const [sellerTermsAgreed, setSellerTermsAgreed] = useState(false);
+  const [isSellerPolicyModalOpen, setIsSellerPolicyModalOpen] = useState(false);
+  const [sellerPolicyDoc, setSellerPolicyDoc] = useState<PolicyVersionDto | null>(null);
+
+  const handleOpenSellerPolicyReader = async () => {
+    setIsSellerPolicyModalOpen(true);
+    try {
+      const sellerDoc = await policyService.getCurrentPolicy(false, 'SELLER_TERMS');
+      setSellerPolicyDoc(sellerDoc);
+    } catch {
+      try {
+        const generalDoc = await policyService.getCurrentPolicy(false, 'TERMS_OF_SERVICE');
+        setSellerPolicyDoc(generalDoc);
+      } catch {
+        setSellerPolicyDoc(null);
+      }
+    }
+  };
 
   // Photo States & Files for Batch Upload (media/upload-multiple)
   const [docFrontUrl, setDocFrontUrl] = useState<string>('');
@@ -2718,7 +2737,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
                     </div>
                   </div>
 
-                  {/* Terms & Agreement */}
+                  {/* Terms & Agreement (explicit opt-in, default unchecked) */}
                   <label className="flex items-start gap-2.5 cursor-pointer pt-1">
                     <input
                       type="checkbox"
@@ -2728,8 +2747,23 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
                     />
                     <span className="text-[11px] text-slate-600 leading-relaxed">
                       {lang === 'vi'
-                        ? 'Tôi cam kết mọi thiết bị đăng bán là đúng tình trạng, tuân thủ quy chế giải ngân qua quỹ tín thác Escrow của SecondLife.'
-                        : 'I commit that all listed appliances are authentic and match condition; ready for Lalamove pickup and Hub inspection.'}
+                        ? 'Tôi xác nhận đã đọc, hiểu và đồng ý với '
+                        : 'I confirm that I have read, understood, and agree to the '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void handleOpenSellerPolicyReader();
+                        }}
+                        className="font-bold text-[#c34c36] underline hover:text-[#a93f2b] cursor-pointer"
+                      >
+                        {lang === 'vi'
+                          ? 'Điều khoản Người bán & Quy chế hoạt động SecondLife'
+                          : 'SecondLife Seller Terms & Operating Policy'}
+                      </button>
+                      {lang === 'vi'
+                        ? ', cam kết mọi thiết bị đăng bán đúng tình trạng và tuân thủ quy chế giải ngân qua quỹ tín thác Escrow.'
+                        : ', committing that all listed appliances match their described condition and comply with Escrow settlement rules.'}
                     </span>
                   </label>
 
@@ -2939,6 +2973,15 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
         countdownSeconds={30}
         onProceedNext={finishCelebrationAndRelogin}
         onGoToDashboard={finishCelebrationAndRelogin}
+      />
+
+      {/* Reader modal for Seller Terms / General Terms (never auto-checks checkbox on close) */}
+      <PolicyModal
+        isOpen={isSellerPolicyModalOpen}
+        focusPolicyOnly
+        policy={sellerPolicyDoc ?? undefined}
+        onClose={() => setIsSellerPolicyModalOpen(false)}
+        lang={lang}
       />
     </div>
   );

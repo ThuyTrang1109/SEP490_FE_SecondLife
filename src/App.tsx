@@ -35,7 +35,7 @@ import { NotificationItem } from './types/notification';
 import { canOpenOrderDispute } from './utils/orders/orderDispute';
 import { notificationWsClient } from './services/notificationWsClient';
 import { ShieldCheck, Sparkles, CheckCircle2, Store, AlertTriangle } from 'lucide-react';
-import { authService, userService, topupService, walletService, orderService, inspectorService, negotiationService, postService, adminPostService, shippingService, sellerCreditService, chatService, getAccessToken, getRefreshToken, clearAuthTokens, getStoredUser, setStoredUser, isTokenExpired, isTokenExpiringSoon, recordUserActivity, resetActivityTimer, isUserIdle, refreshAccessToken, checkAndRenewSessionOnReturn, ChatRoomDto } from './services';
+import { authService, userService, topupService, walletService, orderService, inspectorService, negotiationService, postService, adminPostService, shippingService, sellerCreditService, chatService, getAccessToken, getRefreshToken, clearAuthTokens, getStoredUser, setStoredUser, isTokenExpired, isTokenExpiringSoon, recordUserActivity, resetActivityTimer, isUserIdle, refreshAccessToken, checkAndRenewSessionOnReturn, POLICY_ACCEPTANCE_REQUIRED_EVENT, ChatRoomDto } from './services';
 import { inspectionCashConfirmedEvent } from './utils/inspectionCashShipping';
 
 // Code-split heavy views via lazyWithRetry to prevent dynamic import fetch errors
@@ -442,26 +442,48 @@ export default function App() {
     closeRouteModal(route.role === 'seller' ? '/seller/products' : route.role === 'admin' ? '/admin/products' : paths.products);
   };
 
-  // Policy Modal & Active Session Policy Re-Acceptance State
+  // Policy Modal & Active Session Policy Re-Acceptance State (supports multi-policy queue & HTTP 428 enforcement)
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [policyInitialTab, setPolicyInitialTab] = useState<PolicyTabKey>('about');
-  const [policyUpdateStatus, setPolicyUpdateStatus] = useState<PolicyAcceptanceStatusDto | null>(null);
+  const [pendingPolicies, setPendingPolicies] = useState<PolicyAcceptanceStatusDto[]>([]);
   const [isPolicyUpdateModalOpen, setIsPolicyUpdateModalOpen] = useState(false);
-  const [dismissedPolicyVersionId, setDismissedPolicyVersionId] = useState<string | null>(null);
+  const [dismissedPolicyKey, setDismissedPolicyKey] = useState<string | null>(null);
+
+  const isPureAdminUser = React.useMemo(() => {
+    if (!currentUser) return false;
+    const roles = getUserRoles(currentUser);
+    return roles.includes('admin') && currentUser.role === 'admin';
+  }, [currentUser]);
+
+  const loadPendingMandatoryPolicies = React.useCallback(async () => {
+    try {
+      const pending = await policyService.getPendingPolicies();
+      return pending.hasPendingMandatory && pending.pendingPolicies.length > 0
+        ? pending.pendingPolicies
+        : [];
+    } catch {
+      try {
+        const status = await policyService.getAcceptanceStatus();
+        return status.requiresAcceptance ? [status] : [];
+      } catch {
+        return [];
+      }
+    }
+  }, []);
 
   React.useEffect(() => {
-    if (!currentUserId || !getAccessToken()) {
-      setPolicyUpdateStatus(null);
+    if (!currentUserId || !getAccessToken() || isPureAdminUser) {
+      setPendingPolicies([]);
       setIsPolicyUpdateModalOpen(false);
       return;
     }
     let cancelled = false;
-    policyService
-      .getAcceptanceStatus()
-      .then((status) => {
+    loadPendingMandatoryPolicies()
+      .then((list) => {
         if (cancelled) return;
-        setPolicyUpdateStatus(status);
-        if (status.requiresAcceptance && dismissedPolicyVersionId !== status.activePolicyVersionId) {
+        setPendingPolicies(list);
+        const key = list.map((p) => p.activePolicyVersionId).sort().join(',');
+        if (list.length > 0 && dismissedPolicyKey !== key) {
           setIsPolicyUpdateModalOpen(true);
         } else {
           setIsPolicyUpdateModalOpen(false);
@@ -473,7 +495,33 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [currentUserId, dismissedPolicyVersionId]);
+  }, [currentUserId, isPureAdminUser, dismissedPolicyKey, loadPendingMandatoryPolicies]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePolicyRequiredEvent = async (evt: Event) => {
+      if (!currentUserId || !getAccessToken() || isPureAdminUser) return;
+      const custom = evt as CustomEvent<{ pendingPolicies?: PolicyAcceptanceStatusDto[] }>;
+      const fromEvent = Array.isArray(custom.detail?.pendingPolicies)
+        ? custom.detail.pendingPolicies
+        : [];
+      setDismissedPolicyKey(null);
+      if (fromEvent.length > 0) {
+        setPendingPolicies(fromEvent);
+        setIsPolicyUpdateModalOpen(true);
+        return;
+      }
+      const freshList = await loadPendingMandatoryPolicies();
+      if (freshList.length > 0) {
+        setPendingPolicies(freshList);
+        setIsPolicyUpdateModalOpen(true);
+      }
+    };
+    window.addEventListener(POLICY_ACCEPTANCE_REQUIRED_EVENT, handlePolicyRequiredEvent as EventListener);
+    return () => {
+      window.removeEventListener(POLICY_ACCEPTANCE_REQUIRED_EVENT, handlePolicyRequiredEvent as EventListener);
+    };
+  }, [currentUserId, isPureAdminUser, loadPendingMandatoryPolicies]);
 
   // Load wallet balance from Backend
   const loadUserWallet = React.useCallback(async () => {
@@ -3773,21 +3821,23 @@ export default function App() {
         )}
 
         {/* Active Session Policy Update Confirmation Modal */}
-        {isPolicyUpdateModalOpen && policyUpdateStatus && (
+        {isPolicyUpdateModalOpen && pendingPolicies.length > 0 && (
           <PolicyUpdateModal
             isOpen={isPolicyUpdateModalOpen}
-            status={policyUpdateStatus}
-            onAccepted={(updated) => {
-              setPolicyUpdateStatus(updated);
+            pendingPolicies={pendingPolicies}
+            onAccepted={() => {
+              setPendingPolicies([]);
+              setDismissedPolicyKey(null);
               setIsPolicyUpdateModalOpen(false);
-              showToast('Đã ghi nhận xác nhận Điều khoản sử dụng và Quy chế hoạt động hiện hành.');
+              showToast('Đã ghi nhận xác nhận toàn bộ Điều khoản sử dụng và Quy chế hoạt động hiện hành.');
             }}
             onLogout={() => {
               setIsPolicyUpdateModalOpen(false);
               handleConfirmLogout();
             }}
             onDismissForExistingAssets={() => {
-              setDismissedPolicyVersionId(policyUpdateStatus.activePolicyVersionId);
+              const key = pendingPolicies.map((p) => p.activePolicyVersionId).sort().join(',');
+              setDismissedPolicyKey(key);
               setIsPolicyUpdateModalOpen(false);
             }}
           />

@@ -150,6 +150,7 @@ export const ACCESS_TOKEN_KEY = 'secondlife_access_token';
 export const REFRESH_TOKEN_KEY = 'secondlife_refresh_token';
 export const USER_INFO_KEY = 'secondlife_user_session';
 export const LAST_ACTIVITY_KEY = 'secondlife_last_activity_time';
+export const POLICY_ACCEPTANCE_REQUIRED_EVENT = 'secondlife:policy-acceptance-required';
 
 export const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes in milliseconds
 
@@ -563,7 +564,21 @@ export function translateApiError(msg: string | null | undefined): string {
     return 'Không thể tắt chính sách hoa hồng mặc định duy nhất đang hoạt động.';
   }
 
-  // 6. Hệ thống & Mạng (Network & Server)
+  // 6. Điều khoản sử dụng & Chấp thuận chính sách (Policies & Consent)
+  if (/policy_acceptance_required|policy acceptance required|precondition required|must accept.*policy/i.test(s)) {
+    return 'Bạn cần đọc và đồng ý phiên bản điều khoản bắt buộc mới nhất trước khi tiếp tục thao tác này.';
+  }
+  if (/optimistic lock|lock version|concurrent modification/i.test(s)) {
+    return 'Phiên bản điều khoản vừa được quản trị viên khác cập nhật. Vui lòng tải lại trước khi lưu để tránh ghi đè dữ liệu.';
+  }
+  if (/cannot archive.*active.*terms|cannot archive.*only active/i.test(s)) {
+    return 'Không thể lưu trữ phiên bản Điều khoản sử dụng chung duy nhất đang hoạt động.';
+  }
+  if (/effective.*must be in the future|scheduled.*future/i.test(s)) {
+    return 'Thời điểm có hiệu lực theo lịch phải lớn hơn thời gian hiện tại của máy chủ.';
+  }
+
+  // 7. Hệ thống & Mạng (Network & Server)
   if (/failed to fetch|network error|networkerror|network request failed/i.test(s)) return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền mạng.';
   if (/internal server error|500 internal server error|unexpected internal error|an unexpected internal/i.test(s)) return 'Máy chủ gặp sự cố xử lý. Vui lòng thử lại sau.';
   if (/request timeout|gateway timeout|504/i.test(s)) return 'Yêu cầu quá thời gian phản hồi (Timeout). Vui lòng thử lại.';
@@ -715,6 +730,27 @@ export async function request<T>(
         notifySessionExpired('API_401_UNAUTHORIZED');
       }
 
+      // Xử lý HTTP 428 Precondition Required (yêu cầu đồng ý điều khoản bắt buộc mới nhất)
+      if (response.status === 428 || resData?.code === 'POLICY_ACCEPTANCE_REQUIRED') {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent(POLICY_ACCEPTANCE_REQUIRED_EVENT, {
+              detail: {
+                status: response.status,
+                code: resData?.code || 'POLICY_ACCEPTANCE_REQUIRED',
+                message: resData?.message,
+                path: resData?.path || endpoint,
+                pendingPolicies: Array.isArray(resData?.pendingPolicies)
+                  ? resData.pendingPolicies
+                  : Array.isArray(resData?.data?.pendingPolicies)
+                    ? resData.data.pendingPolicies
+                    : [],
+              },
+            })
+          );
+        }
+      }
+
       // Trích xuất thông điệp chi tiết từ Backend (ưu tiên message > errors > error)
       const beMessage =
         resData?.message ||
@@ -731,7 +767,9 @@ export async function request<T>(
         finalErrorMessage =
           response.status === 403
             ? 'Bạn không có quyền thực hiện hành động này.'
-            : `Lỗi máy chủ (${response.status}): ${response.statusText || 'Yêu cầu không thành công'}`;
+            : response.status === 428
+              ? 'Bạn cần đọc và đồng ý phiên bản điều khoản bắt buộc mới nhất trước khi tiếp tục thao tác này.'
+              : `Lỗi máy chủ (${response.status}): ${response.statusText || 'Yêu cầu không thành công'}`;
       }
 
       throw new ApiError(

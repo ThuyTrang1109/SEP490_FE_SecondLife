@@ -98,11 +98,13 @@ import {
   BadgeCheck,
   LogOut,
   Percent,
+  FileText,
 } from 'lucide-react';
 import { CatalogAiTab } from '../components/admin/CatalogAiTab';
 import { SystemWalletTab } from '../components/admin/SystemWalletTab';
 import { CommissionRulesTab } from '../components/admin/CommissionRulesTab';
 import { InspectionGovernanceTab } from '../components/admin/InspectionGovernanceTab';
+import { TermsOfServiceAdminTab } from '../components/admin/TermsOfServiceAdminTab';
 import { WithdrawalsTab } from '../components/admin/WithdrawalsTab';
 import { PermissionsTab } from '../components/admin/PermissionsTab';
 import { PackageFormModal, PackageFormData } from '../components/admin/PackageFormModal';
@@ -140,7 +142,8 @@ type AdminTab =
   | 'credit-pricing'
   | 'system-wallet'
   | 'commission-rules'
-  | 'inspection-governance';
+  | 'inspection-governance'
+  | 'terms-of-service';
 
 
 export const VALID_ADMIN_TABS: AdminTab[] = [
@@ -157,7 +160,8 @@ export const VALID_ADMIN_TABS: AdminTab[] = [
   'credit-pricing',
   'system-wallet',
   'commission-rules',
-  'inspection-governance'
+  'inspection-governance',
+  'terms-of-service'
 ];
 
 export const ADMIN_TAB_STORAGE_KEY = 'secondlife_admin_active_tab';
@@ -1298,6 +1302,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       id: 'inspection-governance' as AdminTab,
       label: lang === 'vi' ? 'BIỂU PHÍ HỆ THỐNG' : 'INSPECTION GOVERNANCE',
       icon: ShieldCheck,
+      badge: null
+    },
+    {
+      id: 'terms-of-service' as AdminTab,
+      label: lang === 'vi' ? 'ĐIỀU KHOẢN & CHÍNH SÁCH' : 'TERMS & POLICIES',
+      icon: FileText,
       badge: null
     }
   ];
@@ -3229,6 +3239,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {activeTab === 'inspection-governance' && (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-amber-500 p-5">
               <InspectionGovernanceTab lang={lang} currentUser={currentUser} />
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* TAB: TERMS OF SERVICE & LEGAL POLICIES MANAGEMENT        */}
+          {/* ======================================================== */}
+          {activeTab === 'terms-of-service' && (
+            <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#c34c36] p-5">
+              <TermsOfServiceAdminTab currentUser={currentUser} onNotice={triggerNotice} />
             </div>
           )}
         </div>

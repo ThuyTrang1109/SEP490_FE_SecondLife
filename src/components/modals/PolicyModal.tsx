@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Lock,
   FileText,
@@ -9,11 +9,13 @@ import {
   Phone,
   Mail,
   MapPin,
-  ExternalLink
+  ExternalLink,
+  Loader2,
+  X
 } from 'lucide-react';
 import { Language } from '../../types';
 import { PolicyDocumentView } from '../policy/PolicyDocumentView';
-import { PolicyVersionDto } from '../../services/policyService';
+import { PolicyType, PolicyVersionDto, policyService } from '../../services/policyService';
 import { navigatePath } from '../../app/router/browser';
 import logoImg from '../../assets/logo.png';
 
@@ -24,6 +26,7 @@ interface PolicyModalProps {
   initialTab?: PolicyTabKey;
   focusPolicyOnly?: boolean;
   policy?: PolicyVersionDto | null;
+  policyType?: PolicyType;
   onClose: () => void;
   lang?: Language;
 }
@@ -33,16 +36,47 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
   initialTab = 'terms',
   focusPolicyOnly = false,
   policy,
+  policyType = 'TERMS_OF_SERVICE',
   onClose,
   lang = 'vi'
 }) => {
   const [activeTab, setActiveTab] = useState<PolicyTabKey>(initialTab);
+  const [privacyPolicy, setPrivacyPolicy] = useState<PolicyVersionDto | null>(null);
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [privacyChecked, setPrivacyChecked] = useState(false);
 
   React.useEffect(() => {
     if (isOpen) {
       setActiveTab(focusPolicyOnly ? 'terms' : initialTab);
     }
   }, [isOpen, initialTab, focusPolicyOnly]);
+
+  useEffect(() => {
+    if (!isOpen || focusPolicyOnly || activeTab !== 'privacy' || privacyChecked) return;
+    let cancelled = false;
+    setPrivacyLoading(true);
+    policyService
+      .getCurrentPolicy(false, 'PRIVACY_POLICY')
+      .then((doc) => {
+        if (!cancelled) {
+          setPrivacyPolicy(doc);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPrivacyPolicy(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPrivacyLoading(false);
+          setPrivacyChecked(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, focusPolicyOnly, activeTab, privacyChecked]);
 
   if (!isOpen) return null;
 
@@ -95,7 +129,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             aria-label="Đóng cửa sổ chính sách"
             className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm font-bold transition cursor-pointer border border-white/15 shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -165,7 +199,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
           {/* TAB: OFFICIAL TERMS & OPERATING POLICY (SINGLE SOURCE OF TRUTH FROM BACKEND) */}
           {(focusPolicyOnly || activeTab === 'terms' || activeTab === 'rules') && (
             <div className="animate-fadeIn">
-              <PolicyDocumentView compact policy={policy} />
+              <PolicyDocumentView compact policy={policy} policyType={policyType} />
             </div>
           )}
 
@@ -282,29 +316,51 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
           {/* TAB: CHÍNH SÁCH BẢO MẬT */}
           {!focusPolicyOnly && activeTab === 'privacy' && (
             <div className="space-y-5 animate-fadeIn">
-              <div className="p-4 rounded-2xl bg-white border border-rose-500/30 flex items-center gap-3 shadow-xs">
-                <Lock className="w-6 h-6 text-[#24263e] shrink-0" />
-                <div>
-                  <h4 className="font-black text-[#24263e] text-base">Chính Sách Bảo Mật Dữ Liệu Cá Nhân</h4>
-                  <p className="text-xs text-[#24263e]/80">Cam kết bảo vệ dữ liệu tài khoản, định danh eKYC và giao dịch của Người dùng.</p>
+              {privacyLoading ? (
+                <div className="py-10 flex flex-col items-center justify-center gap-3 text-center">
+                  <Loader2 className="w-6 h-6 text-[#c34c36] animate-spin" />
+                  <p className="text-xs font-semibold text-[#24263e]/70">
+                    Đang tải Chính sách bảo mật từ hệ thống...
+                  </p>
                 </div>
-              </div>
+              ) : privacyPolicy ? (
+                <PolicyDocumentView compact policy={privacyPolicy} />
+              ) : (
+                <>
+                  <div className="p-4 rounded-2xl bg-white border border-rose-500/30 flex items-center gap-3 shadow-xs">
+                    <Lock className="w-6 h-6 text-[#24263e] shrink-0" />
+                    <div>
+                      <h4 className="font-black text-[#24263e] text-base">Chính Sách Bảo Mật Dữ Liệu Cá Nhân</h4>
+                      <p className="text-xs text-[#24263e]/80">
+                        Cam kết bảo vệ dữ liệu tài khoản, định danh eKYC và giao dịch của Người dùng.
+                      </p>
+                    </div>
+                  </div>
 
-              <section className="space-y-3">
-                <h5 className="font-black text-[#24263e] text-sm">1. Dữ Liệu Thu Thập</h5>
-                <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#24263e]/85">
-                  <li>Thông tin tài khoản: Họ tên, Email, Số điện thoại, Ảnh đại diện.</li>
-                  <li>Dữ liệu định danh eKYC Người bán: Giấy tờ tùy thân và ảnh chân dung đối chiếu (mã hóa bảo mật).</li>
-                  <li>Dữ liệu giao dịch: Lịch sử thanh toán ký quỹ Escrow, thông tin giao nhận hàng và lịch sử chấp thuận điều khoản.</li>
-                </ul>
-              </section>
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
+                    <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <span>
+                      Bản Chính sách bảo mật chi tiết đang được Quản trị viên cập nhật trên hệ thống. Dưới đây là tóm tắt các nguyên tắc bảo mật cốt lõi đang áp dụng.
+                    </span>
+                  </div>
 
-              <section className="space-y-2">
-                <h5 className="font-black text-[#24263e] text-sm">2. Cam Kết Bảo Mật</h5>
-                <p className="text-xs text-[#24263e]/85">
-                  SecondLife cam kết không bán, trao đổi hoặc tiết lộ dữ liệu cá nhân của Người dùng cho bên thứ ba vì mục đích quảng cáo thương mại. Mọi yêu cầu hỗ trợ dữ liệu vui lòng liên hệ <strong>noreply.homeappliance@gmail.com</strong>.
-                </p>
-              </section>
+                  <section className="space-y-3">
+                    <h5 className="font-black text-[#24263e] text-sm">1. Dữ Liệu Thu Thập</h5>
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#24263e]/85">
+                      <li>Thông tin tài khoản: Họ tên, Email, Số điện thoại, Ảnh đại diện.</li>
+                      <li>Dữ liệu định danh eKYC Người bán: Giấy tờ tùy thân và ảnh chân dung đối chiếu (mã hóa bảo mật).</li>
+                      <li>Dữ liệu giao dịch: Lịch sử thanh toán ký quỹ Escrow, thông tin giao nhận hàng và lịch sử chấp thuận điều khoản.</li>
+                    </ul>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h5 className="font-black text-[#24263e] text-sm">2. Cam Kết Bảo Mật</h5>
+                    <p className="text-xs text-[#24263e]/85">
+                      SecondLife cam kết không bán, trao đổi hoặc tiết lộ dữ liệu cá nhân của Người dùng cho bên thứ ba vì mục đích quảng cáo thương mại. Mọi yêu cầu hỗ trợ dữ liệu vui lòng liên hệ <strong>noreply.homeappliance@gmail.com</strong>.
+                    </p>
+                  </section>
+                </>
+              )}
             </div>
           )}
         </div>

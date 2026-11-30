@@ -36,5 +36,6 @@ export * from './returnShippingFeeService';
 export * from './videoService';
 export * from './userReportService';
 export * from './orderReviewService';
+export * from './policyService';
 
 

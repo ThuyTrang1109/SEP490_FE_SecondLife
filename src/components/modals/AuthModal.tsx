@@ -661,9 +661,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegisterPassword('');
       setConfirmPassword('');
       soundFx.playCancel();
-      if (err?.status === 409 && String(err?.message || '').toLowerCase().includes('chính sách')) {
-        await loadActivePolicy(true);
-        setAgreedTerms(false);
+      if (err?.status === 409) {
+        const previousPolicyId = activePolicy.id;
+        const refreshed = await loadActivePolicy(true);
+        const codeUpper = String(err?.code || '').toUpperCase();
+        const isExplicitDuplicateAccount =
+          codeUpper.includes('EMAIL') ||
+          codeUpper.includes('PHONE') ||
+          /email.*(exists|already|đã được đăng ký)|số điện thoại.*đã được sử dụng/i.test(String(err?.message || ''));
+        if (!isExplicitDuplicateAccount || (refreshed && refreshed.id !== previousPolicyId)) {
+          setAgreedTerms(false);
+        }
       }
       setErrorMsg(err.message || (lang === 'vi' ? 'Đăng ký không thành công. Email có thể đã được đăng ký trước đó.' : 'Registration failed. Email may already be registered.'));
     } finally {

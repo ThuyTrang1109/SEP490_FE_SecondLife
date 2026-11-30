@@ -167,26 +167,6 @@ export const generateUUID = (): string => {
   });
 };
 
-/**
- * Chuẩn hóa mô tả sản phẩm trước khi gửi sang Backend để AI kiểm duyệt (aiScanPost).
- * Lý do: AI Gemini ở Backend không được truyền năm hiện tại (2026) trong prompt,
- * dẫn đến AI Gemini bị nhầm lẫn năm hiện tại là "năm trong tương lai" và tự động từ chối (REJECTED).
- * Hàm này chuẩn hóa "Năm mua: 2026" thành "Thời gian mua: Mua mới đầu năm nay (đã qua sử dụng)"
- * giúp AI duyệt hợp lệ và người mua vẫn hiểu chính xác thời gian sản phẩm được mua.
- */
-export const sanitizeDescriptionForAiScan = (desc: string, currentYear: number = new Date().getFullYear()): string => {
-  if (!desc) return '';
-  let res = desc;
-  // Khớp: "Năm mua: 2026", "Mua năm: 2026", "Năm sản xuất: 2026",...
-  const yearHeaderRegex = new RegExp(`(năm\\s*mua|mua\\s*năm|thời\\s*gian\\s*mua|sản\\s*xuất\\s*năm|năm\\s*sản\\s*xuất)[:\\s]*${currentYear}`, 'gi');
-  res = res.replace(yearHeaderRegex, (match, prefix) => `${prefix}: Mua mới đầu năm nay (đã qua sử dụng)`);
-
-  // Khớp: "mua năm 2026", "mua vào năm 2026", "sở hữu từ năm 2026"
-  const buyInYearRegex = new RegExp(`(mua|sắm|tậu|dùng|sở hữu)\\s+(?:vào\\s+|trong\\s+)?(?:năm\\s+)?${currentYear}`, 'gi');
-  res = res.replace(buyInYearRegex, (match, verb) => `${verb} đầu năm nay (đã qua sử dụng)`);
-
-  return res;
-};
 
 interface CreateListingViewProps {
   onListingCreated: (newListing: Listing) => void;
@@ -1426,23 +1406,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   // Questionnaire Answers State
   const [questionAnswers, setQuestionAnswers] = useState<Record<number, string>>({});
 
-  // Tự động suy luận Tình trạng phân loại (Item Condition) từ câu trả lời khảo sát của người bán
-  useEffect(() => {
-    const allAnswers = Object.values(questionAnswers).join(' ').toLowerCase();
-    if (!allAnswers) return;
-
-    if (allAnswers.includes('mới 100%') || allAnswers.includes('nguyên hộp') || allAnswers.includes('chưa qua sử dụng') || allAnswers.includes('chưa dùng')) {
-      setItemCondition('NEW');
-    } else if (allAnswers.includes('like-new') || allAnswers.includes('like new') || allAnswers.includes('hàng lướt') || allAnswers.includes('99%') || allAnswers.includes('vài lần cất hộp')) {
-      setItemCondition('LIKE_NEW');
-    } else if (allAnswers.includes('xước nhẹ') || allAnswers.includes('cấn móp') || allAnswers.includes('tróc chống dính') || allAnswers.includes('trầy xước nhẹ') || allAnswers.includes('grade b')) {
-      setItemCondition('USED_FAIR');
-    } else if (allAnswers.includes('cũ bình thường') || allAnswers.includes('nhiều vết xước') || allAnswers.includes('hỏng nhẹ') || allAnswers.includes('grade c')) {
-      setItemCondition('USED');
-    } else if (allAnswers.includes('hoạt động tốt') || allAnswers.includes('nguyên bản') || allAnswers.includes('nấu chín đều') || allAnswers.includes('dùng đều đặn') || allAnswers.includes('grade a')) {
-      setItemCondition('USED_GOOD');
-    }
-  }, [questionAnswers]);
   const [isApplyingAnswers, setIsApplyingAnswers] = useState(false);
   const [isSubmittingAnswersToAi, setIsSubmittingAnswersToAi] = useState(false);
   const [applySuccessNotice, setApplySuccessNotice] = useState<string | null>(null);
@@ -1530,25 +1493,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       }
     }
 
-    // Trích xuất điểm nổi bật về tình trạng (Like New 99%, Hàng Lướt, Mới 99%...)
-    let conditionHighlight = '';
-    const allAnswers = Object.values(questionAnswers).join(' ').toLowerCase();
-    const isFurnitureOrWood = /phòng ngủ|phòng khách|tủ|giường|nệm|đệm|sofa|ghế|bàn|kệ|gỗ/i.test(`${itmName} ${selectedCat?.name || ''}`);
-
-    if (allAnswers.includes('mới 100%') || allAnswers.includes('nguyên hộp') || allAnswers.includes('chưa bóc')) {
-      conditionHighlight = isFurnitureOrWood ? 'Mới 100% Nguyên Kiện' : 'Mới 100% Nguyên Hộp';
-    } else if (allAnswers.includes('like-new') || allAnswers.includes('like new') || allAnswers.includes('hàng lướt') || allAnswers.includes('99%') || allAnswers.includes('vài lần')) {
-      conditionHighlight = 'Hàng lướt like new 99%';
-    } else if (allAnswers.includes('hoạt động tốt') || allAnswers.includes('nguyên bản') || allAnswers.includes('chưa từng sửa') || allAnswers.includes('chắc chắn')) {
-      conditionHighlight = isFurnitureOrWood ? 'Nguyên bản chắc chắn' : 'Nguyên bản chạy tốt';
-    } else if (allAnswers.includes('xước nhẹ') || allAnswers.includes('cấn móp nhẹ')) {
-      conditionHighlight = isFurnitureOrWood ? 'Bền đẹp giá tốt' : 'Hoạt động tốt giá tốt';
-    } else {
-      conditionHighlight = isFurnitureOrWood ? 'Bền đẹp chắc chắn' : 'Chính hãng đẹp bền';
-    }
-
-    const mainParts = [itmName, brandName, modelName, keySpec].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-    return `${mainParts} - ${conditionHighlight}`.trim();
+    return [itmName, brandName, modelName, keySpec].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   };
 
   // =========================================================================
@@ -1617,8 +1562,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (purchaseYear) {
       if (purchaseTimeNote && purchaseTimeNote.trim()) {
         basicSpecs.push(`• Thời gian mua: Năm ${purchaseYear} (${purchaseTimeNote.trim()})`);
-      } else if (purchaseYear >= currentYear) {
-        basicSpecs.push('• Thời gian mua: Mua mới đầu năm nay (đã qua sử dụng)');
       } else {
         basicSpecs.push(`• Năm mua: ${purchaseYear}`);
       }
@@ -1658,8 +1601,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       sections.push('**Hiện trạng thực tế từ người bán:**\n' + answerLines.join('\n'));
     }
 
-    // 4. Cam kết người bán
-    sections.push('**Cam kết:** Sản phẩm hoạt động tốt, đúng như hình ảnh và thông tin mô tả. Khách mua có thể kiểm tra hàng thoải mái khi nhận.');
 
     return sections.join('\n\n').trim();
   };
@@ -1712,8 +1653,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (purchaseYear) {
       if (purchaseTimeNote && purchaseTimeNote.trim()) {
         basicInfoParts.push(`Thời gian mua: Năm ${purchaseYear} (${purchaseTimeNote.trim()})`);
-      } else if (purchaseYear >= currentYear) {
-        basicInfoParts.push('Thời gian mua: Mua mới đầu năm nay (đã qua sử dụng)');
       } else {
         basicInfoParts.push(`Năm mua: ${purchaseYear}`);
       }
@@ -1724,7 +1663,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     const basicStr = basicInfoParts.length > 0 ? `Thông tin sản phẩm: ${basicInfoParts.join(', ')}.\n` : '';
     const visualStr = aiVisualReport ? `Ghi nhận ngoại quan từ ảnh chụp: ${aiVisualReport}.\n` : '';
     const surveyStr = formattedAnswers ? `Khảo sát hiện trạng thực tế từ người bán: ${formattedAnswers}.\n` : '';
-    const instructionStr = `Yêu cầu biên tập: Viết bài mô tả súc tích (khoảng 150-200 từ), kết câu trọn vẹn, không viết dở dang. Hãy trình bày gồm đoạn mở đầu giới thiệu và các gạch đầu dòng thông số, hiện trạng thực tế từ các câu trả lời trên.`;
+    const instructionStr = `Yêu cầu biên tập: Chỉ dùng dữ kiện đã cung cấp, giữ nguyên lỗi và vết trầy đã biết. Viết mô tả súc tích, kết câu trọn vẹn, không viết dở dang. Hãy trình bày gồm đoạn mở đầu giới thiệu và các gạch đầu dòng thông số, hiện trạng thực tế từ các câu trả lời trên.`;
     const promptMessage = `${basicStr}${visualStr}${surveyStr}${instructionStr}`.trim();
 
     try {
@@ -1754,8 +1693,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           if (purchaseYear) {
             if (purchaseTimeNote && purchaseTimeNote.trim()) {
               basicSpecs.push(`• Thời gian mua: Năm ${purchaseYear} (${purchaseTimeNote.trim()})`);
-            } else if (purchaseYear >= currentYear) {
-              basicSpecs.push('• Thời gian mua: Mua mới đầu năm nay (đã qua sử dụng)');
             } else {
               basicSpecs.push(`• Năm mua: ${purchaseYear}`);
             }
@@ -1792,8 +1729,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             supplementarySections.push('**Hiện trạng thực tế từ người bán:**\n' + answerLines.join('\n'));
           }
 
-          // Cam kết
-          supplementarySections.push('**Cam kết:** Sản phẩm hoạt động tốt, đúng như hình ảnh và thông tin mô tả. Khách mua có thể kiểm tra hàng thoải mái khi nhận.');
 
           cleanedReply = supplementarySections.join('\n\n').trim();
         }
@@ -2840,11 +2775,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           localStorage.setItem(`post_can_disassemble_${postId}`, String(canDisassemble));
         } catch { }
       }
-      const sanitizedDesc = sanitizeDescriptionForAiScan(description.trim(), currentYear);
-      if (sanitizedDesc !== description.trim()) {
-        setDescription(sanitizedDesc);
-      }
-      const cleanDesc = sanitizedDesc.replace(/<!--(?:sl_orig_price|ORIGINAL_PRICE):\d+-->/gi, '').trim();
+      const cleanDesc = description.replace(/<!--(?:sl_orig_price|ORIGINAL_PRICE):\d+-->/gi, '').trim();
       const descToSend = numOrig > 0 ? `${cleanDesc}\n\n<!--sl_orig_price:${numOrig}-->` : cleanDesc;
 
       // Cập nhật draft trước, sau đó mới xác nhận mô tả để tránh race condition làm descriptionAccepted bị ghi đè về false
@@ -3229,11 +3160,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
     try {
       const numericOrigPrice = typeof originalPriceVnd === 'number' && originalPriceVnd > 0 ? originalPriceVnd : Number(localStorage.getItem(`post_original_price_${postId}`) || 0);
-      const sanitizedDesc = sanitizeDescriptionForAiScan(description.trim(), currentYear);
-      if (sanitizedDesc !== description.trim()) {
-        setDescription(sanitizedDesc);
-      }
-      const cleanDesc = sanitizedDesc.replace(/<!--(?:sl_orig_price|ORIGINAL_PRICE):\d+-->/gi, '').trim();
+      const cleanDesc = description.replace(/<!--(?:sl_orig_price|ORIGINAL_PRICE):\d+-->/gi, '').trim();
       const descToSend = numericOrigPrice > 0 ? `${cleanDesc}\n\n<!--sl_orig_price:${numericOrigPrice}-->` : cleanDesc;
 
       const submitPayload = {
@@ -4473,12 +4400,23 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Nồi cơm điện blueStone 1.8L - hàng lướt like new 99%"
+                placeholder="VD: Nồi cơm điện BlueStone 1,8 lít"
                 className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none transition ${hasSubmittedStep2 && (!title || !title.trim())
                   ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
                   : 'border-gray-200 focus:border-[#c34c36]'
                   }`}
               />
+              <label className="block pt-2 text-xs font-semibold">
+                {lang === 'vi' ? 'Tình trạng sản phẩm' : 'Product condition'}
+                <select value={itemCondition} onChange={event => setItemCondition(event.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm">
+                  {Object.entries(lang === 'vi'
+                    ? { NEW: 'Chưa sử dụng', LIKE_NEW: 'Như mới', USED_GOOD: 'Đã dùng, còn tốt', USED_FAIR: 'Có hao mòn', USED: 'Đã qua sử dụng' }
+                    : { NEW: 'Unused', LIKE_NEW: 'Like new', USED_GOOD: 'Used, good condition', USED_FAIR: 'Visible wear', USED: 'Used' }
+                  ).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {!['NEW', 'LIKE_NEW', 'USED_GOOD', 'USED_FAIR', 'USED'].includes(itemCondition) && <option value={itemCondition}>{itemCondition}</option>}
+                </select>
+              </label>
               {hasSubmittedStep2 && (!title || !title.trim()) && (
                 <p className="text-[11px] text-rose-600 font-bold flex items-center gap-1 mt-1 animate-fadeIn">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -5929,9 +5867,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                           onClick={() => {
                             const reason = ((submitResult.reviewReason || submitResult.message || '') + '').toLowerCase();
                             setSubmitResult(null);
-                            if (reason.includes('tương lai') || reason.includes('năm mua') || reason.includes('2026')) {
-                              setDescription((prev) => sanitizeDescriptionForAiScan(prev, currentYear));
-                            }
                             if (
                               reason.includes('năm mua') ||
                               reason.includes('mua') ||
@@ -5964,15 +5899,13 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            const sanitized = sanitizeDescriptionForAiScan(description.trim(), currentYear);
-                            setDescription(sanitized);
                             setSubmitResult(null);
                             await handleSubmitPostFinal();
                           }}
                           className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Tối ưu mô tả & Gửi duyệt lại</span>
+                          <span>Gửi duyệt lại</span>
                         </button>
                       </>
                     )}

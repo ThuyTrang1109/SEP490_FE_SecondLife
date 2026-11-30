@@ -9,11 +9,25 @@ import {
   RefreshCw,
   AlertCircle,
   Clock,
+  Globe,
+  Users,
+  Info,
+  ExternalLink,
 } from 'lucide-react';
-import { PolicyVersionDto, policyService } from '../../services/policyService';
+import {
+  POLICY_AUDIENCE_LABELS,
+  POLICY_TYPE_LABELS,
+  PolicyAudience,
+  PolicyType,
+  PolicyVersionDto,
+  policyService,
+} from '../../services/policyService';
 
 interface PolicyDocumentViewProps {
   policy?: PolicyVersionDto | null;
+  policyType?: PolicyType;
+  audience?: PolicyAudience;
+  language?: string;
   compact?: boolean;
   onPolicyLoaded?: (policy: PolicyVersionDto) => void;
 }
@@ -24,11 +38,12 @@ interface TocItem {
 }
 
 type MarkdownBlock =
-  | { type: 'h1' | 'h2' | 'h3'; id: string; text: string }
+  | { type: 'h1' | 'h2' | 'h3' | 'h4'; id: string; text: string }
   | { type: 'hr' }
+  | { type: 'blockquote'; lines: string[] }
   | { type: 'ul' | 'ol'; items: string[] }
   | { type: 'table'; headers: string[]; alignments: ('left' | 'center' | 'right')[]; rows: string[][] }
-  | { type: 'p'; text: string };
+  | { type: 'p'; lines: string[] };
 
 function slugifyHeading(text: string, index: number): string {
   const normalized = text
@@ -82,18 +97,29 @@ function parseMarkdown(markdown: string): { blocks: MarkdownBlock[]; toc: TocIte
       continue;
     }
 
-    const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+    const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
     if (hMatch) {
       const level = hMatch[1].length;
       const text = hMatch[2].trim();
       headingIdx++;
       const id = slugifyHeading(text, headingIdx);
-      const type = level === 1 ? 'h1' : level === 2 ? 'h2' : 'h3';
+      const type = level === 1 ? 'h1' : level === 2 ? 'h2' : level === 3 ? 'h3' : 'h4';
       blocks.push({ type, id, text });
       if (type === 'h2') {
         toc.push({ id, title: text });
       }
       i++;
+      continue;
+    }
+
+    // Blockquote
+    if (/^>\s?/.test(line)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
+        i++;
+      }
+      blocks.push({ type: 'blockquote', lines: quoteLines });
       continue;
     }
 
@@ -133,37 +159,63 @@ function parseMarkdown(markdown: string): { blocks: MarkdownBlock[]; toc: TocIte
       continue;
     }
 
-    // Paragraph (join consecutive non-special lines)
-    const paraLines: string[] = [line];
+    // Paragraph (preserve explicit line breaks cleanly)
+    const paraLines: string[] = [raw.trimEnd().replace(/^\s+/, '')];
     i++;
     while (i < lines.length) {
-      const next = lines[i].trim();
+      const nextRaw = lines[i];
+      const next = nextRaw.trim();
       if (
         !next ||
-        /^#{1,3}\s+/.test(next) ||
+        /^#{1,4}\s+/.test(next) ||
+        /^>\s?/.test(next) ||
         /^-{3,}$/.test(next) ||
+        /^\*{3,}$/.test(next) ||
         /^[-*•]\s+/.test(next) ||
         /^\d+\.\s+/.test(next) ||
         (next.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
       ) {
         break;
       }
-      paraLines.push(next);
+      paraLines.push(nextRaw.trimEnd().replace(/^\s+/, ''));
       i++;
     }
-    blocks.push({ type: 'p', text: paraLines.join(' ') });
+    blocks.push({ type: 'p', lines: paraLines });
   }
 
   return { blocks, toc };
 }
 
 /**
- * XSS-safe inline formatter supporting **bold**, *italic*, and `inline code`.
+ * Strict URL sanitizer allowing only safe http(s), mailto, and relative single-slash URLs.
+ * Blocks javascript:, data:, vbscript:, protocol-relative //, and control characters.
+ */
+export function isSafeMarkdownHref(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  const cleaned = rawUrl.trim().replace(/[\u0000-\u001F\u007F]/g, '');
+  const lower = cleaned.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  ) {
+    return false;
+  }
+  return (
+    lower.startsWith('https://') ||
+    lower.startsWith('http://') ||
+    lower.startsWith('mailto:') ||
+    (cleaned.startsWith('/') && !cleaned.startsWith('//'))
+  );
+}
+
+/**
+ * XSS-safe inline formatter supporting [links](url), **bold**, ~~strikethrough~~, `inline code`, and *italic*.
  * Never uses dangerouslySetInnerHTML.
  */
 function renderInlineText(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+  const tokenRegex = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|~~[^~]+~~|`[^`]+`|\*[^*]+\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -173,11 +225,44 @@ function renderInlineText(text: string): React.ReactNode[] {
       nodes.push(text.slice(lastIndex, match.index));
     }
     const token = match[0];
-    if (token.startsWith('**') && token.endsWith('**')) {
+
+    if (token.startsWith('[')) {
+      const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      if (linkMatch) {
+        const label = linkMatch[1];
+        const href = linkMatch[2].trim();
+        if (isSafeMarkdownHref(href)) {
+          const isExternal = href.startsWith('http://') || href.startsWith('https://');
+          nodes.push(
+            <a
+              key={key++}
+              href={href}
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+              className="inline-flex items-center gap-0.5 text-[#c34c36] font-bold underline decoration-[#c34c36]/50 hover:decoration-[#c34c36] break-all"
+            >
+              <span>{label}</span>
+              {isExternal && <ExternalLink className="w-3 h-3 inline shrink-0" />}
+            </a>
+          );
+        } else {
+          // Blocked unsafe link scheme (e.g. javascript: / data:) — render plain text only
+          nodes.push(<span key={key++}>{label}</span>);
+        }
+      } else {
+        nodes.push(token);
+      }
+    } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
         <strong key={key++} className="font-bold text-[#24263e]">
           {token.slice(2, -2)}
         </strong>
+      );
+    } else if (token.startsWith('~~') && token.endsWith('~~')) {
+      nodes.push(
+        <del key={key++} className="line-through text-[#24263e]/60">
+          {token.slice(2, -2)}
+        </del>
       );
     } else if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(
@@ -204,6 +289,17 @@ function renderInlineText(text: string): React.ReactNode[] {
   return nodes;
 }
 
+function renderLinesWithBreaks(lines: string[]): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  lines.forEach((line, idx) => {
+    if (idx > 0) {
+      out.push(<br key={`br-${idx}`} />);
+    }
+    out.push(<React.Fragment key={`ln-${idx}`}>{renderInlineText(line)}</React.Fragment>);
+  });
+  return out;
+}
+
 function formatViDateTime(iso: string | null | undefined): string {
   if (!iso) return 'Chờ công bố ngày hiệu lực chính thức';
   const d = new Date(iso);
@@ -215,13 +311,23 @@ function formatViDateTime(iso: string | null | undefined): string {
   });
 }
 
+function formatLanguageLabel(lang?: string | null): string {
+  const normalized = String(lang || 'vi').trim().toLowerCase();
+  if (normalized === 'en') return 'English (EN)';
+  return 'Tiếng Việt (VI)';
+}
+
 export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
   policy: externalPolicy,
+  policyType = 'TERMS_OF_SERVICE',
+  audience,
+  language = 'vi',
   compact = false,
   onPolicyLoaded,
 }) => {
-  const [policy, setPolicy] = useState<PolicyVersionDto | null>(externalPolicy ?? null);
-  const [loading, setLoading] = useState(!externalPolicy);
+  const isControlled = externalPolicy !== undefined;
+  const [fetchedPolicy, setFetchedPolicy] = useState<PolicyVersionDto | null>(null);
+  const [loading, setLoading] = useState(!isControlled);
   const [error, setError] = useState<string | null>(null);
   const [tocOpen, setTocOpen] = useState(!compact);
   const [activeSection, setActiveSection] = useState<string>('');
@@ -230,8 +336,8 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await policyService.getCurrentPolicy(force);
-      setPolicy(data);
+      const data = await policyService.getCurrentPolicy(force, policyType, audience, language);
+      setFetchedPolicy(data);
       onPolicyLoaded?.(data);
     } catch (err: any) {
       setError(err?.message || 'Không thể tải nội dung Điều khoản sử dụng. Vui lòng thử lại.');
@@ -241,14 +347,16 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
   };
 
   useEffect(() => {
-    if (externalPolicy) {
-      setPolicy(externalPolicy);
+    if (isControlled) {
       setLoading(false);
       setError(null);
-    } else {
-      loadPolicy(false);
+      return;
     }
-  }, [externalPolicy?.id]);
+    void loadPolicy(false);
+  }, [isControlled, policyType, audience, language]);
+
+  // Always read directly from externalPolicy when passed so live previews update on every keystroke
+  const policy = isControlled ? externalPolicy ?? null : fetchedPolicy;
 
   const parsed = useMemo(() => {
     if (!policy?.contentMarkdown) return { blocks: [], toc: [] };
@@ -284,30 +392,48 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
         <p className="text-sm font-bold text-rose-900">
           {error || 'Chưa có phiên bản chính sách đang áp dụng.'}
         </p>
-        <button
-          type="button"
-          onClick={() => loadPolicy(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#24263e] text-white text-xs font-bold hover:bg-[#36395c] transition cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Tải lại chính sách</span>
-        </button>
+        {!isControlled && (
+          <button
+            type="button"
+            onClick={() => loadPolicy(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#24263e] text-white text-xs font-bold hover:bg-[#36395c] transition cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Tải lại chính sách</span>
+          </button>
+        )}
       </div>
     );
   }
+
+  const docTypeLabel = POLICY_TYPE_LABELS[policy.policyType] || policy.policyType;
+  const audienceLabel = policy.audience ? POLICY_AUDIENCE_LABELS[policy.audience] || policy.audience : 'Tất cả người dùng';
 
   return (
     <div className="space-y-5">
       {/* Document Metadata Banner */}
       <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#24263e]/15 shadow-xs space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-[#c34c36]/15 border border-[#c34c36]/30 flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5 text-[#c34c36]" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-[#24263e] leading-snug">
-                {policy.title}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#c34c36]/10 text-[#c34c36] text-[11px] font-extrabold uppercase tracking-wide">
+                  {docTypeLabel}
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-[#24263e] text-[11px] font-bold">
+                  <Users className="w-3 h-3 text-[#24263e]/70" />
+                  <span>{audienceLabel}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-[#24263e]/80 text-[11px] font-bold">
+                  <Globe className="w-3 h-3 text-[#24263e]/70" />
+                  <span>{formatLanguageLabel(policy.language)}</span>
+                </span>
+              </div>
+              <h2 className="text-base sm:text-lg font-black text-[#24263e] leading-snug break-words">
+                {policy.title || '(Chưa nhập tiêu đề tài liệu)'}
               </h2>
               <p className="text-xs text-[#24263e]/70 font-medium mt-0.5">
                 Tài liệu chính thức áp dụng thống nhất trên Website và Ứng dụng di động SecondLife
@@ -317,7 +443,7 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#24263e] text-white text-xs font-black tracking-wide shrink-0">
             <ShieldCheck className="w-3.5 h-3.5 text-[#fce5da]" />
-            <span>Phiên bản {policy.version}</span>
+            <span>Phiên bản {policy.version || '---'}</span>
           </span>
         </div>
 
@@ -335,6 +461,18 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
             </span>
           </div>
         </div>
+
+        {policy.changeSummary && policy.changeSummary.trim() !== '' && (
+          <div className="p-3 rounded-xl bg-[#faf8f5] border border-[#c34c36]/25 flex items-start gap-2.5 text-xs text-[#24263e]">
+            <Info className="w-4 h-4 text-[#c34c36] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <div className="font-extrabold text-[#24263e]">Tóm tắt thay đổi phiên bản</div>
+              <p className="text-[#24263e]/85 leading-relaxed whitespace-pre-line">
+                {policy.changeSummary}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Layout: Sticky TOC on Desktop full page, collapsible accordion in compact/mobile */}
@@ -386,11 +524,16 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
         {/* Policy Body */}
         <article
           className={
-            compact
-              ? 'space-y-4 bg-white rounded-2xl border border-gray-200 p-4 sm:p-6'
+            compact || parsed.toc.length === 0
+              ? 'lg:col-span-12 space-y-4 bg-white rounded-2xl border border-gray-200 p-4 sm:p-6'
               : 'lg:col-span-8 space-y-4 bg-white rounded-2xl border border-gray-200 p-5 sm:p-8 shadow-xs'
           }
         >
+          {parsed.blocks.length === 0 && (
+            <p className="text-xs sm:text-sm text-[#24263e]/50 italic text-center py-6">
+              Chưa có nội dung Markdown để hiển thị xem trước.
+            </p>
+          )}
           {parsed.blocks.map((block, idx) => {
             switch (block.type) {
               case 'h1':
@@ -423,12 +566,31 @@ export const PolicyDocumentView: React.FC<PolicyDocumentViewProps> = ({
                     {renderInlineText(block.text)}
                   </h3>
                 );
+              case 'h4':
+                return (
+                  <h4
+                    key={idx}
+                    id={block.id}
+                    className="text-xs sm:text-sm font-extrabold text-[#24263e]/90 pt-1.5 uppercase tracking-wide scroll-mt-24"
+                  >
+                    {renderInlineText(block.text)}
+                  </h4>
+                );
+              case 'blockquote':
+                return (
+                  <blockquote
+                    key={idx}
+                    className="pl-4 pr-3 py-2.5 border-l-4 border-[#c34c36] bg-[#faf8f5] rounded-r-xl text-xs sm:text-sm text-[#24263e]/85 italic leading-relaxed"
+                  >
+                    {renderLinesWithBreaks(block.lines)}
+                  </blockquote>
+                );
               case 'hr':
                 return <hr key={idx} className="border-gray-200 my-3" />;
               case 'p':
                 return (
                   <p key={idx} className="text-xs sm:text-sm text-[#24263e]/85 leading-relaxed">
-                    {renderInlineText(block.text)}
+                    {renderLinesWithBreaks(block.lines)}
                   </p>
                 );
               case 'ul':

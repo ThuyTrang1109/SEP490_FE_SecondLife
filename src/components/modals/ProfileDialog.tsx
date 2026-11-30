@@ -51,6 +51,8 @@ import {
   validateBankAccountFields,
 } from '../../utils/bankAccountValidation';
 import { WithdrawalModal } from './WithdrawalModal';
+import { PolicyModal } from './PolicyModal';
+import { policyService, PolicyVersionDto } from '../../services/policyService';
 import { SavedBankAccountsManager } from '../wallet/SavedBankAccountsManager';
 import { dialogService } from '../../utils/dialogService';
 import {
@@ -477,7 +479,24 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
     sanitizeBankAccountHolder(currentUser.bankAccount?.accountHolder || currentUser.name || '')
   );
   const [sellerProductTypes, setSellerProductTypes] = useState(currentUser.productTypes || '');
-  const [sellerTermsAgreed, setSellerTermsAgreed] = useState(true);
+  const [sellerTermsAgreed, setSellerTermsAgreed] = useState(false);
+  const [isSellerPolicyModalOpen, setIsSellerPolicyModalOpen] = useState(false);
+  const [sellerPolicyDoc, setSellerPolicyDoc] = useState<PolicyVersionDto | null>(null);
+
+  const handleOpenSellerPolicyReader = async () => {
+    setIsSellerPolicyModalOpen(true);
+    try {
+      const sellerDoc = await policyService.getCurrentPolicy(false, 'SELLER_TERMS');
+      setSellerPolicyDoc(sellerDoc);
+    } catch {
+      try {
+        const generalDoc = await policyService.getCurrentPolicy(false, 'TERMS_OF_SERVICE');
+        setSellerPolicyDoc(generalDoc);
+      } catch {
+        setSellerPolicyDoc(null);
+      }
+    }
+  };
   const [showSellerRegistrationForm, setShowSellerRegistrationForm] = useState(currentUser.role !== 'seller');
   const [sellerFormSuccess, setSellerFormSuccess] = useState<string | null>(null);
   const [sellerFormError, setSellerFormError] = useState<string | null>(null);
@@ -4065,7 +4084,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         </div>
                       </div>
 
-                      {/* Terms & Agreement */}
+                      {/* Terms & Agreement (explicit opt-in, default unchecked) */}
                       <label className="flex items-start gap-2.5 cursor-pointer pt-1">
                         <input
                           type="checkbox"
@@ -4075,8 +4094,23 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         />
                         <span className="text-[11px] text-slate-600 leading-relaxed">
                           {lang === 'vi'
-                            ? 'Tôi cam kết mọi thiết bị đăng bán là thật, đúng tình trạng, tuân thủ quy chế giải ngân qua quỹ tín thác Escrow của SecondLife.'
-                            : 'I commit that all listed appliances are authentic and match their described condition; I agree to hand them over to Lalamove couriers for Hub inspection and NFC sealing, and abide by the SecondLife Escrow payout terms.'}
+                            ? 'Tôi xác nhận đã đọc, hiểu và đồng ý với '
+                            : 'I confirm that I have read, understood, and agree to the '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              void handleOpenSellerPolicyReader();
+                            }}
+                            className="font-bold text-[#c34c36] underline hover:text-[#a93f2b] cursor-pointer"
+                          >
+                            {lang === 'vi'
+                              ? 'Điều khoản Người bán & Quy chế hoạt động SecondLife'
+                              : 'SecondLife Seller Terms & Operating Policy'}
+                          </button>
+                          {lang === 'vi'
+                            ? ', cam kết mọi thiết bị đăng bán là thật, đúng tình trạng và tuân thủ quy chế giải ngân qua quỹ tín thác Escrow.'
+                            : ', committing that all listed appliances are authentic, match their described condition, and abide by SecondLife Escrow payout terms.'}
                         </span>
                       </label>
                     </div>
@@ -4641,6 +4675,15 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
         onSuccess={() => {
           fetchWalletAndEscrow();
         }}
+      />
+
+      {/* Reader modal for Seller Terms / General Terms (never auto-checks checkbox on close) */}
+      <PolicyModal
+        isOpen={isSellerPolicyModalOpen}
+        focusPolicyOnly
+        policy={sellerPolicyDoc ?? undefined}
+        onClose={() => setIsSellerPolicyModalOpen(false)}
+        lang={lang}
       />
     </div>
   );

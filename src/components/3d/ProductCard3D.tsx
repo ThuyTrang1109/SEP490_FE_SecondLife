@@ -152,12 +152,6 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
 
         {/* Top Badges */}
         <div className="absolute top-2 left-2 flex items-center gap-1 z-20 flex-wrap">
-          {conditionLabel && <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-bold bg-[#24263e]/85 text-white backdrop-blur-md shadow-xs"
-          >
-            {conditionLabel}
-          </span>}
-
           {item.isInspectionGuaranteed && (
             <span
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-[#24263e]/85 text-white backdrop-blur-md shadow-xs"

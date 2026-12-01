@@ -47,7 +47,7 @@ import {
   UserProfile,
   UserCredit
 } from '../types';
-import { translations, formatVND } from '../utils/translations';
+import { translations, formatVND, formatConditionGrade } from '../utils/translations';
 import { numberToVietnameseWords, formatVndInput, cleanVndInput, handleVndInputChange, handleVndInputKeyDown } from '../utils/numberToWords';
 import {
   mediaService,
@@ -2889,7 +2889,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       } catch (firstErr: any) {
         // Nếu backend trả về 409 Conflict (yêu cầu accept description hoặc requestId bị trùng)
         if (
-          
+
           firstErr?.message?.toLowerCase().includes('accept') ||
           firstErr?.message?.toLowerCase().includes('requestid')
         ) {
@@ -4863,7 +4863,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
                 {city && (
                   <span className="text-[11px] text-slate-500">
-                    Khu vực: <span className="font-bold text-slate-700">{city.name || city.locode}</span> ({city.vehicles.length} phương tiện)
+
                   </span>
                 )}
               </div>
@@ -5048,7 +5048,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
             <div>
               <span className="text-[11px] font-bold text-slate-500 block">Phân loại tình trạng:</span>
-              <span className="text-xs font-bold text-slate-800">{itemCondition}</span>
+              <span className="text-xs font-bold text-slate-800">{formatConditionGrade(itemCondition, lang) || (lang === 'vi' ? 'Đã qua sử dụng' : 'Used')}</span>
             </div>
 
             <div>
@@ -5628,7 +5628,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 </span>
               </div>
 
-              {/* Tóm tắt phương tiện phù hợp theo catalog */}
+              {/* Cảnh báo nếu kích thước kiện hàng không hợp lệ hoặc không có phương tiện phù hợp (ẩn banner thông báo đủ xe Lalamove ở Bước 5) */}
               {isLengthLessThanWidth ? (
                 <div className="mt-2.5 p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -5645,27 +5645,14 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     Sửa ngay
                   </button>
                 </div>
-              ) : fitting.length > 0 ? (
-                <div className="mt-2.5 p-2.5 bg-emerald-50 border border-emerald-300 rounded-xl text-xs text-emerald-950 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>
-                      Phù hợp với <strong>{fitting.length}</strong> loại xe Lalamove
-                      {suggested ? ` (Gợi ý: ${suggested.description || suggested.serviceType})` : ''}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold bg-emerald-200/80 text-emerald-900 px-2.5 py-0.5 rounded-full">
-                    Đủ điều kiện
-                  </span>
-                </div>
-              ) : (
+              ) : fitting.length === 0 ? (
                 <div className="mt-2.5 p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span className="font-bold">
                     Chưa có phương tiện Lalamove nào phù hợp với kiện hàng tại điểm lấy hàng này.
                   </span>
                 </div>
-              )}
+              ) : null}
             </div>
 
 

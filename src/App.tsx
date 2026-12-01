@@ -28,7 +28,7 @@ import { SessionExpiredModal } from './components/modals/SessionExpiredModal';
 import { RealtimeNotificationToast } from './components/common/RealtimeNotificationToast';
 import { GlobalPopupModal } from './components/common/GlobalPopupModal';
 import type { PolicyTabKey } from './components/modals/PolicyModal';
-import { policyService, PolicyAcceptanceStatusDto } from './services/policyService';
+import { policyService, PolicyAcceptanceStatusDto, canManagePolicies } from './services/policyService';
 import './utils/dialogService';
 import { clearNotificationsOnLogout, saveScopedLocalNotification } from './utils/notificationStorage';
 import { NotificationItem } from './types/notification';
@@ -840,18 +840,30 @@ export default function App() {
     }
   }, [currentUser?.id]);
 
-  // Load high-value inspection policy threshold from backend (chỉ áp dụng cho seller/admin/staff)
+  // Load high-value inspection policy threshold from backend (đúng endpoint theo role)
   React.useEffect(() => {
     if (!currentUser) return;
     const roles = getUserRoles(currentUser);
-    if (!roles.includes('seller') && !roles.includes('admin') && !roles.includes('staff')) return;
-    inspectorService.getHighValueInspectionPolicy()
+    const canCallSellerEndpoint = roles.includes('seller');
+    const canCallAdminEndpoint = !canCallSellerEndpoint && canManagePolicies(currentUser);
+    if (!canCallSellerEndpoint && !canCallAdminEndpoint) return;
+
+    let cancelled = false;
+    const fetchPolicy = canCallSellerEndpoint
+      ? inspectorService.getHighValueInspectionPolicy()
+      : inspectorService.getAdminHighValueInspectionPolicy();
+
+    fetchPolicy
       .then((p) => {
-        if (p?.thresholdPrice && Number(p.thresholdPrice) > 0) {
+        if (!cancelled && p?.thresholdPrice && Number(p.thresholdPrice) > 0) {
           setSystemHighValueThreshold(Number(p.thresholdPrice));
         }
       })
       .catch(() => { });
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser]);
 
   // Modals

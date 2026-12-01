@@ -64,48 +64,48 @@ export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory }: Prop
       ref={dialogRef}
       aria-labelledby="wallet-balance-title"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className="m-auto max-h-[90vh] w-[calc(100%_-_2rem)] max-w-5xl overflow-auto rounded-2xl bg-white text-slate-800 shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[calc(100%_-_2rem)] max-w-5xl overflow-hidden rounded-2xl bg-white p-0 text-slate-800 shadow-xl backdrop:bg-black/50"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
-        <div>
-          <h3 id="wallet-balance-title" className="text-base font-bold text-slate-950">
-            {isShipping ? 'Đối soát số dư quỹ cước' : 'Đối soát tiền hàng đang giữ'}
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            {isShipping
-              ? 'Cước ròng bằng tổng bút toán cộng vào quỹ trừ tổng bút toán trừ khỏi quỹ, gồm đơn mua bán và đơn kiểm định.'
-              : 'Cộng số tiền hàng còn giữ trong Escrow của từng đơn mua bán.'}
-          </p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Đóng đối soát" className="shrink-0 rounded-lg p-1.5 hover:bg-slate-100">
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 p-5 text-sm text-rose-700">
-          {error}
-          <button type="button" onClick={() => setRetry((value) => value + 1)} className={controlStyle}>Thử lại</button>
-        </div>
-      ) : !details ? (
-        <p role="status" className="p-5 text-sm text-slate-500">Đang tải dữ liệu đối soát…</p>
-      ) : (
-        <div className="space-y-4 p-5">
-          <dl className={'grid grid-cols-2 gap-2 ' + (isShipping ? 'sm:grid-cols-4' : '')}>
-            {figures?.map(({ label, amount }) => (
-              <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <dt className="text-xs font-semibold text-slate-600">{label}</dt>
-                <dd className="mt-1 font-mono text-sm font-bold text-slate-900 sm:text-base">{formatVND(amount)}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="flex flex-wrap justify-between gap-2 text-xs">
-            <p className={difference === 0 ? 'font-semibold text-emerald-700' : 'font-semibold text-rose-700'}>
-              {difference === 0 ? 'Khớp số dư ví · Chênh lệch 0 ₫' : 'Chênh lệch giữa số dư ví và dữ liệu theo đơn ' + formatVND(difference)}
+      <div className="flex max-h-[90vh] flex-col overflow-hidden">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+          <div>
+            <h3 id="wallet-balance-title" className="text-base font-bold text-slate-950">
+              {isShipping ? 'Đối soát số dư quỹ cước' : 'Đối soát tiền hàng đang giữ'}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {isShipping
+                ? 'Cước ròng bằng tổng bút toán cộng vào quỹ trừ tổng bút toán trừ khỏi quỹ, gồm đơn mua bán và đơn kiểm định.'
+                : 'Cộng số tiền hàng còn giữ trong Escrow của từng đơn mua bán.'}
             </p>
-            <p className="text-slate-500">Ví cập nhật lúc {new Date(details.updatedAt).toLocaleString('vi-VN')}</p>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <button type="button" onClick={onClose} aria-label="Đóng đối soát" className="shrink-0 rounded-lg p-1.5 hover:bg-slate-100">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto subtle-scrollbar">
+          {error ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 p-5 text-sm text-rose-700">
+              {error}
+              <button type="button" onClick={() => setRetry((value) => value + 1)} className={controlStyle}>Thử lại</button>
+            </div>
+          ) : !details ? (
+            <p role="status" className="p-5 text-sm text-slate-500">Đang tải dữ liệu đối soát…</p>
+          ) : (
+            <div className="space-y-4 p-5">
+              <dl className={'grid grid-cols-2 gap-2 ' + (isShipping ? 'sm:grid-cols-4' : '')}>
+                {figures?.map(({ label, amount }) => (
+                  <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+                    <dd className="mt-1 font-mono text-sm font-bold text-slate-900 sm:text-base">{formatVND(amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex flex-wrap justify-between gap-2 text-xs">
+
+                <p className="text-slate-500">Ví cập nhật lúc {new Date(details.updatedAt).toLocaleString('vi-VN')}</p>
+              </div>
+              <div className="overflow-x-auto subtle-scrollbar rounded-xl border border-slate-200">
             <table className="w-full whitespace-nowrap text-left text-xs">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
@@ -154,12 +154,14 @@ export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory }: Prop
                 <button type="button" disabled={details.entries.isLast} onClick={() => setPage(page + 1)} className={controlStyle}>Trang sau</button>
               </div>
             )}
-            <button type="button" onClick={() => onViewHistory()} className="font-semibold text-blue-700 hover:underline">
-              Mở lịch sử giao dịch
-            </button>
-          </div>
+              <button type="button" onClick={() => onViewHistory()} className="font-semibold text-blue-700 hover:underline">
+                Mở lịch sử giao dịch
+              </button>
+            </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </dialog>
   );
 }

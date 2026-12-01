@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vẽ sơ đồ cơ sở dữ liệu Crow’s Foot và tải ảnh từ lược đồ SQL.">
+  <title>Trình vẽ ERD</title>
+  <link rel="stylesheet" href="./erd.css">
+  <script src="./schema.js" defer></script>
+  <script src="./erd.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="7" height="10" rx="1.5" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="14.5" y="10.5" width="7" height="10" rx="1.5" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M9.5 8.5h2.7v7h2.3M14.5 12.5l-2.3 3 2.3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><h1>Trình vẽ ERD</h1><p>Sơ đồ cơ sở dữ liệu · Crow’s Foot</p></div>
+    </div>
+    <div class="exports" aria-label="Tải ảnh sơ đồ">
+      <button id="download-svg" type="button">Tải SVG</button>
+      <button id="download-png" class="primary" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Tải PNG
+      </button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="editor" aria-labelledby="schema-heading">
+      <div class="editor-heading">
+        <h2 id="schema-heading">Lược đồ SQL</h2>
+        <p id="schema-help">Dán <code>CREATE TABLE</code> và các khóa ngoại để vẽ sơ đồ.</p>
+      </div>
+      <div class="editor-actions">
+        <button id="open-file" type="button">Mở file .sql</button>
+        <input id="sql-file" type="file" accept=".sql,.ddl,.txt,text/plain,application/sql" hidden>
+        <button id="load-example" class="plain" type="button">Dùng ví dụ</button>
+      </div>
+      <textarea id="sql" aria-labelledby="schema-heading" aria-describedby="schema-help" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+      <div class="editor-footer">
+        <div id="schema-status" role="status"></div>
+        <button id="draw" class="primary" type="button">Vẽ sơ đồ <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+    <section class="preview" aria-labelledby="preview-heading">
+      <div class="preview-bar">
+        <div class="preview-heading"><h2 id="preview-heading">Sơ đồ</h2><span id="summary"></span></div>
+        <div class="zoom-controls" aria-label="Thu phóng sơ đồ">
+          <button id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
+          <output id="zoom-level" aria-label="Mức thu phóng">100%</output>
+          <button id="zoom-in" type="button" aria-label="Phóng to">+</button>
+          <button id="zoom-fit" type="button">Vừa khung</button>
+        </div>
+      </div>
+      <div id="viewport" class="viewport" aria-label="Sơ đồ bảng và quan hệ">
+        <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ quan hệ cơ sở dữ liệu"></svg>
+        <p id="empty" hidden>Nhập SQL hợp lệ và bấm Vẽ sơ đồ.</p>
+      </div>
+      <div class="preview-footer">
+        <div><b>PK</b> Khóa chính <b>FK</b> Khóa ngoại <b>UQ</b> Khóa duy nhất</div>
+        <span>Kéo để di chuyển · Cuộn để thu phóng</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

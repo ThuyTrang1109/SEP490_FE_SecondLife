@@ -34,7 +34,7 @@ interface MarketplaceViewProps {
   refreshVersion: number;
 }
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 const INITIAL_QUERY: MarketplaceSearchQuery = { sort: 'newest', page: 0, size: PAGE_SIZE };
 const SLIDER_MIN = 0;
 const SLIDER_MAX = 100_000_000;

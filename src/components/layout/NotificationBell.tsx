@@ -23,9 +23,11 @@ import { notificationWsClient } from '../../services/notificationWsClient';
 import { Language, UserProfile, UserRole } from '../../types';
 import {
   compareNotificationsNewestFirst,
+  filterDuplicateLocalNotifications,
   getScopedLocalNotifications,
   isNotificationForUser,
   markScopedLocalNotificationRead,
+  pruneDuplicateLocalOrderNotifications,
 } from '../../utils/notificationStorage';
 
 const QUICK_NOTIFICATION_LIMIT = 6;
@@ -72,7 +74,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     }
     try {
       const count = await notificationService.getUnreadCount();
-      const localNotifs = getScopedLocalNotifications(currentUser, currentRole);
+      const localNotifs = getScopedLocalNotifications(currentUser, currentRole).filter(
+        (n) => !/^(?:notif-buyer-|notif-seller-|notif-center-|notif-inspector-|notif-insp-|notif-confirm-purchase-)/.test(String(n.id || ''))
+      );
       const localUnread = localNotifs.filter((n) => !n.isRead).length;
       setUnreadCount(count + localUnread);
     } catch {
@@ -89,8 +93,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     setIsLoading(true);
     try {
       const res = await notificationService.getNotifications({ page: 0, size: 20 });
-      const localNotifs = getScopedLocalNotifications(currentUser, currentRole);
-      const combined = [...localNotifs, ...(res.content || [])];
+      const backendNotifs = res.content || [];
+      pruneDuplicateLocalOrderNotifications(currentUser, backendNotifs);
+      const localNotifs = filterDuplicateLocalNotifications(
+        getScopedLocalNotifications(currentUser, currentRole),
+        backendNotifs
+      );
+      const combined = [...localNotifs, ...backendNotifs];
       const seen = new Set<string>();
       const unique = combined.filter((n) => {
         if (!n?.id || seen.has(n.id)) return false;
@@ -158,14 +167,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         return;
       }
 
-      // Increment unread count
-      setUnreadCount((prev) => prev + 1);
-
       // Trigger bell shaking animation
       setHasNewAnim(true);
       setTimeout(() => setHasNewAnim(false), 2000);
 
       addQuickNotification(item);
+      // Authoritative unread count is refreshed via secondlife_resource_changed -> loadUnreadCount()
     });
 
     return () => {
@@ -207,6 +214,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           prev.map((n) => (n.id === item.id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n))
         );
         setUnreadCount((prev) => Math.max(0, prev - 1));
+        window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
       } catch (err) {
         console.warn('Failed to mark notification as read:', err);
       }
@@ -226,6 +234,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       markScopedLocalNotificationRead(currentUser);
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() })));
       setUnreadCount(0);
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     } catch (err) {
       console.warn('Failed to mark all as read:', err);
     } finally {

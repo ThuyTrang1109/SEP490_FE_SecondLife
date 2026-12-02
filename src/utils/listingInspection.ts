@@ -167,7 +167,7 @@ export function getListingInspectionBadgeText(
   }
   if (normalized === 'AT_CENTER') {
     return lang === 'vi'
-      ? 'Đã đạt kiểm định tại Hub'
+      ? 'Đã đạt kiểm định tại trung tâm kiểm định'
       : (short ? 'Hub Inspected' : 'Hub Inspected & Passed');
   }
   return lang === 'vi'

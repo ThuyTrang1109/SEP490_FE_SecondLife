@@ -455,7 +455,7 @@ export function OrderStatusBadge({
         {progress.step === 3 ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Truck className="h-3.5 w-3.5" />}
         <span>
           {progress.step === 3
-            ? (lang === 'vi' ? 'Đã đến Hub kiểm định' : 'Delivered to Hub')
+            ? (lang === 'vi' ? 'Đã đến trung tâm kiểm định kiểm định' : 'Delivered to Hub')
             : (lang === 'vi' ? 'Đang vận chuyển đến trung tâm kiểm định' : 'Shipping to Hub')}
         </span>
       </span>
@@ -466,7 +466,7 @@ export function OrderStatusBadge({
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-500 animate-pulse">
         <Truck className="h-3.5 w-3.5 text-slate-400" />
-        <span>{lang === 'vi' ? 'Đang cập nhật vận đơn Hub...' : 'Updating Hub shipment...'}</span>
+        <span>{lang === 'vi' ? 'Đang cập nhật vận đơn trung tâm kiểm định...' : 'Updating Hub shipment...'}</span>
       </span>
     );
   }
@@ -586,7 +586,7 @@ export function OrderStatusBadge({
           return (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">
               <CalendarSync className="w-3.5 h-3.5 text-amber-700" />
-              <span>{lang === 'vi' ? 'Hub đề xuất lịch mới • Cần phản hồi' : 'Hub Proposed New Time • Response Needed'}</span>
+              <span>{lang === 'vi' ? 'Trung tâm kiểm định đề xuất lịch mới • Cần phản hồi' : 'Hub Proposed New Time • Response Needed'}</span>
             </span>
           );
         }
@@ -594,7 +594,7 @@ export function OrderStatusBadge({
           return (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
               <Clock className="w-3.5 h-3.5 text-blue-600" />
-              <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ Hub duyệt' : 'Visit Proposed • Awaiting Hub Approval'}</span>
+              <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt' : 'Visit Proposed • Awaiting Hub Approval'}</span>
             </span>
           );
         }
@@ -633,7 +633,7 @@ export function OrderStatusBadge({
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
         <Clock className="w-3.5 h-3.5 text-blue-600" />
         <span>
-          {lang === 'vi' ? 'Chờ người bán gửi hàng đến Hub' : 'Awaiting seller shipment to Hub'}
+          {lang === 'vi' ? 'Chờ người bán gửi hàng đến trung tâm kiểm định' : 'Awaiting seller shipment to Hub'}
         </span>
       </span>
     );
@@ -695,7 +695,7 @@ export function OrderStatusBadge({
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
           <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
-          <span>{lang === 'vi' ? (isAtCenter ? 'Đã điều phối vận chuyển Hub' : 'Đã điều phối KTV / Hub') : 'Dispatched'}</span>
+          <span>{lang === 'vi' ? (isAtCenter ? 'Đã điều phối vận chuyển trung tâm kiểm định' : 'Đã điều phối KTV / Trung tâm kiểm định') : 'Dispatched'}</span>
         </span>
       );
     }
@@ -703,7 +703,7 @@ export function OrderStatusBadge({
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
           <Truck className="w-3.5 h-3.5 text-cyan-600" />
-          <span>{lang === 'vi' ? 'Đang giao đến Hub kiểm định' : 'Shipping to Hub'}</span>
+          <span>{lang === 'vi' ? 'Đang giao đến trung tâm kiểm định kiểm định' : 'Shipping to Hub'}</span>
         </span>
       );
     }
@@ -836,7 +836,7 @@ export function OrderStatusBadge({
             return (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">
                 <CalendarSync className="w-3.5 h-3.5 text-amber-700" />
-                <span>{lang === 'vi' ? 'Hub đề xuất lịch mới • Cần phản hồi' : 'Hub Proposed New Time • Response Needed'}</span>
+                <span>{lang === 'vi' ? 'Trung tâm kiểm định đề xuất lịch mới • Cần phản hồi' : 'Hub Proposed New Time • Response Needed'}</span>
               </span>
             );
           }
@@ -844,7 +844,7 @@ export function OrderStatusBadge({
             return (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
                 <Clock className="w-3.5 h-3.5 text-blue-600" />
-                <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ Hub duyệt' : 'Visit Proposed • Awaiting Hub Approval'}</span>
+                <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt' : 'Visit Proposed • Awaiting Hub Approval'}</span>
               </span>
             );
           }
@@ -886,8 +886,8 @@ export function OrderStatusBadge({
           <span>
             {lang === 'vi'
               ? isSellerForThisOrder
-                ? 'Đã xác nhận • Đang chuẩn bị gửi Hub'
-                : (isSellerPaysAll ? 'Chờ người bán gửi hàng đến Hub' : 'Người bán đã đồng Ý • Đang điều phối Hub')
+                ? 'Đã xác nhận • Đang chuẩn bị gửi trung tâm kiểm định'
+                : (isSellerPaysAll ? 'Chờ người bán gửi hàng đến trung tâm kiểm định' : 'Người bán đã đồng Ý • Đang điều phối trung tâm kiểm định')
               : isSellerForThisOrder
                 ? 'Confirmed • Preparing Hub Dispatch'
                 : (isSellerPaysAll ? 'Awaiting seller shipment to Hub' : 'Seller Confirmed • Dispatching to Hub')}
@@ -970,8 +970,8 @@ export function OrderStatusBadge({
             <span>
               {lang === 'vi'
                 ? isSellerForThisOrder
-                  ? 'Đã xác nhận • Đang chuẩn bị gửi Hub'
-                  : (isSellerPaysAll ? 'Chờ người bán gửi hàng đến Hub' : 'Người bán đã đồng Ý • Đang điều phối Hub')
+                  ? 'Đã xác nhận • Đang chuẩn bị gửi trung tâm kiểm định'
+                  : (isSellerPaysAll ? 'Chờ người bán gửi hàng đến trung tâm kiểm định' : 'Người bán đã đồng Ý • Đang điều phối trung tâm kiểm định')
                 : isSellerForThisOrder
                   ? 'Confirmed • Preparing Hub Dispatch'
                   : (isSellerPaysAll ? 'Awaiting seller shipment to Hub' : 'Seller Confirmed • Dispatching to Hub')}
@@ -1022,7 +1022,7 @@ export function OrderStatusBadge({
             <span>
               {isAtHomeProg
                 ? (lang === 'vi' ? 'Kỹ thuật viên đã đến và đang kiểm tra' : 'Technician has arrived and is inspecting')
-                : (lang === 'vi' ? 'Đang kiểm định tại Hub' : 'In Hub Inspection')}
+                : (lang === 'vi' ? 'Đang kiểm định tại trung tâm kiểm định' : 'In Hub Inspection')}
             </span>
           </span>
         );

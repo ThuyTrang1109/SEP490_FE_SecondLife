@@ -125,7 +125,7 @@ export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory }: Prop
                       <td className="px-3 py-3 font-mono" title={orderId ?? undefined}>
                         {orderId ? orderId.slice(0, 8) + '…' + orderId.slice(-4) : '—'}
                       </td>
-                      {isShipping && <td className="px-3 py-3">{entry.inspectionOrderId ? 'Kiểm định Hub' : 'Mua bán sàn'}</td>}
+                      {isShipping && <td className="px-3 py-3">{entry.inspectionOrderId ? 'Kiểm định trung tâm kiểm định' : 'Mua bán sàn'}</td>}
                       {isShipping && <td className="px-3 py-3 text-right font-mono text-emerald-700">{formatVND(entry.credited ?? 0)}</td>}
                       {isShipping && <td className="px-3 py-3 text-right font-mono text-rose-700">{formatVND(entry.debited ?? 0)}</td>}
                       <td className="px-3 py-3 text-right font-mono font-semibold">{formatVND(entry.amount)}</td>

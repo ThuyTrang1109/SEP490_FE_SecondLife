@@ -19,7 +19,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     categoryKeyword: 'Bếp & Phòng ăn',
     icon: '🧊',
     title: 'Tiêu Chuẩn Kiểm Định Tủ Lạnh & Thiết Bị Làm Lạnh Inverter',
-    description: 'Quy chuẩn kiểm tra Block máy nén, môi chất lạnh R600a/R134a, độ kín gioăng cửa, bo mạch điều khiển biến tần và xả đá tự động theo tiêu chuẩn SecondLife Hub.',
+    description: 'Quy chuẩn kiểm tra Block máy nén, môi chất lạnh R600a/R134a, độ kín gioăng cửa, bo mạch điều khiển biến tần và xả đá tự động theo tiêu chuẩn Trung tâm kiểm định SecondLife.',
     items: [
       {
         itemTitle: 'Đo dòng khởi động & kiểm tra Block máy nén (Compressor)',

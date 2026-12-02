@@ -47,6 +47,8 @@ const customerRoutes = (role: 'buyer' | 'seller'): AppRoute[] => [
   { path: `/${role}/orders/:orderId`, role, tab: 'orders' },
   { path: `/${role}/chat`, role, tab: 'chat' },
   { path: `/${role}/chat/:conversationId`, role, tab: 'chat' },
+  { path: `/${role}/negotiations`, role, allowedRoles: ['buyer', 'seller'], tab: 'chat', section: 'negotiations' },
+  { path: `/${role}/negotiations/:negotiationId`, role, allowedRoles: ['buyer', 'seller'], tab: 'chat', section: 'negotiations' },
   { path: `/${role}/disputes`, role, tab: 'disputes' },
   { path: `/${role}/disputes/:reportId`, role, tab: 'disputes' },
   { path: `/${role}/withdrawals`, role, tab: 'withdrawals' },

@@ -66,7 +66,7 @@ function getInspectionProgressLabel(order: InspectionOrderDto, inbound: Shipment
     if (inspecting || status === 'RECEIVED_AT_CENTER' || progress?.step === 3) {
       return 'Hàng đã đến trung tâm · Chờ kiểm định';
     }
-    if (status === 'SHIPPING_TO_CENTER') return 'Đang giao hàng đến Hub';
+    if (status === 'SHIPPING_TO_CENTER') return 'Đang giao hàng đến trung tâm kiểm định';
     return progress?.label ?? 'Chờ gửi hàng đến trung tâm';
   }
 
@@ -268,7 +268,7 @@ function InspectionOrderFeeDetails({
             {isAtCenter ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span>{vi ? '• Cước Lalamove chặng 1 (Kho người bán ➔ Hub):' : '• Leg 1 Lalamove courier (to Hub):'}</span>
+                  <span>{vi ? '• Cước Lalamove chặng 1 (Kho người bán ➔ Trung tâm kiểm định):' : '• Leg 1 Lalamove courier (to Hub):'}</span>
                   <span className="font-bold text-slate-800">{formatVND(shippingFee)}</span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -1133,19 +1133,19 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   )}
                 </div>
                 <div>
-                  <h4 className="font-black text-sm text-slate-900">Tại trung tâm HUB</h4>
+                  <h4 className="font-black text-sm text-slate-900">Tại trung tâm kiểm định</h4>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Gửi máy qua Lalamove tới SecondLife Hub. Trung tâm kiểm định chuyên sâu và gửi trả lại bạn.
+                    Gửi máy qua Lalamove tới Trung tâm kiểm định SecondLife. Trung tâm kiểm định chuyên sâu và gửi trả lại bạn.
                   </p>
                 </div>
               </button>
             </div>
 
             {orderType === 'AT_CENTER' && (
-              <section aria-label="Hub hệ thống chỉ định" className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <section aria-label="Trung tâm kiểm định hệ thống chỉ định" className="flex gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
                 <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#c34c36]" />
                 <div className="min-w-0 space-y-1">
-                  <h4 className="font-bold text-slate-700">Hub hệ thống chỉ định</h4>
+                  <h4 className="font-bold text-slate-700">Trung tâm kiểm định hệ thống chỉ định</h4>
                   {quotedCenterName ? (
                     <>
                       <p className="font-bold text-slate-900">{quotedCenterName}</p>
@@ -1157,7 +1157,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       )}
                     </>
                   ) : (
-                    <p className="text-slate-600">Hệ thống chọn Hub gần nhất đủ điều kiện theo địa chỉ lấy hàng của bạn.</p>
+                    <p className="text-slate-600">Hệ thống chọn trung tâm kiểm định gần nhất đủ điều kiện theo địa chỉ lấy hàng của bạn.</p>
                   )}
                 </div>
               </section>
@@ -1543,7 +1543,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 <div className="space-y-2 border-t border-slate-200 pt-2">
                   <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                     <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                    Chặng 1 · Gửi hàng tới Hub qua Lalamove
+                    Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
                   </h4>
 
                   {inboundShipment && (
@@ -1561,7 +1561,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   {canBookInbound && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-slate-600">
-                        {inboundShipment ? 'Bạn có thể tạo vận đơn mới.' : 'Chưa tạo vận đơn gửi hàng tới Hub.'}
+                        {inboundShipment ? 'Bạn có thể tạo vận đơn mới.' : 'Chưa tạo vận đơn gửi hàng tới trung tâm kiểm định.'}
                       </span>
                       <button
                         type="button"
@@ -1604,7 +1604,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
               <span className="font-bold text-slate-900 flex items-center gap-2">
                 <RotateCcw className="w-4 h-4 text-purple-600" />
-                <span>Chặng 2 · Hub gửi trả hàng cho bạn</span>
+                <span>Chặng 2 · Trung tâm kiểm định gửi trả hàng cho bạn</span>
               </span>
 
               {returnShipment && (
@@ -1692,7 +1692,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       <div className="space-y-2 border-t border-slate-200 pt-2.5">
                         <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                           <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                          Chặng 1 · Gửi hàng tới Hub qua Lalamove
+                          Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
                         </h4>
                         {inboundShipment ? (
                           <ShipmentStatusDetails
@@ -1705,7 +1705,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                             lang={lang}
                           />
                         ) : (
-                          <p className="text-slate-500 italic text-[11px]">Đã hoàn tất gửi hàng đến Hub</p>
+                          <p className="text-slate-500 italic text-[11px]">Đã hoàn tất gửi hàng đến trung tâm kiểm định</p>
                         )}
                       </div>
 
@@ -1713,7 +1713,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       <div className="space-y-2 border-t border-slate-200 pt-2.5">
                         <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                           <RotateCcw aria-hidden="true" className="size-4 text-purple-600" />
-                          Chặng 2 · Hub gửi trả hàng cho bạn
+                          Chặng 2 · Trung tâm kiểm định gửi trả hàng cho bạn
                         </h4>
                         {returnShipment ? (
                           <ShipmentStatusDetails
@@ -1791,7 +1791,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   </span>
                 </div>
                 <p className="text-xs text-rose-800 mt-0.5 leading-snug">
-                  Sản phẩm của bạn không đáp ứng tiêu chuẩn kiểm định kỹ thuật tại SecondLife Hub. Thiết bị sẽ được Hub đóng gói hoàn trả về địa chỉ của bạn.
+                  Sản phẩm của bạn không đáp ứng tiêu chuẩn kiểm định kỹ thuật tại Trung tâm kiểm định SecondLife. Thiết bị sẽ được trung tâm kiểm định đóng gói hoàn trả về địa chỉ của bạn.
                 </p>
                 {failureReason && (
                   <div className="mt-2 p-2.5 rounded-xl bg-white/80 border border-rose-200 text-rose-900 font-semibold text-[11px] leading-snug break-words">
@@ -1829,7 +1829,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   <div className="space-y-2 border-t border-slate-200 pt-2.5">
                     <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                       <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                      Chặng 1 · Gửi hàng tới Hub qua Lalamove
+                      Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
                     </h4>
                     {inboundShipment ? (
                       <ShipmentStatusDetails
@@ -1842,7 +1842,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                         lang={lang}
                       />
                     ) : (
-                      <p className="text-slate-500 italic text-[11px]">Đã hoàn tất gửi hàng đến Hub</p>
+                      <p className="text-slate-500 italic text-[11px]">Đã hoàn tất gửi hàng đến trung tâm kiểm định</p>
                     )}
                   </div>
 
@@ -1850,7 +1850,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   <div className="space-y-2 border-t border-slate-200 pt-2.5">
                     <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                       <RotateCcw aria-hidden="true" className="size-4 text-purple-600" />
-                      Chặng 2 · Hub gửi trả hàng cho bạn
+                      Chặng 2 · Trung tâm kiểm định gửi trả hàng cho bạn
                     </h4>
                     {returnShipment ? (
                       <ShipmentStatusDetails
@@ -1864,7 +1864,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       />
                     ) : (
                       <p className="text-slate-500 italic text-[11px]">
-                        Hub đang chuẩn bị đóng gói và điều phối tài xế Lalamove gửi hoàn trả thiết bị về địa chỉ của bạn.
+                        Trung tâm kiểm định đang chuẩn bị đóng gói và điều phối tài xế Lalamove gửi hoàn trả thiết bị về địa chỉ của bạn.
                       </p>
                     )}
                   </div>

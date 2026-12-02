@@ -560,7 +560,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                           {inspectedMethod === 'AT_HOME'
                             ? (lang === 'vi' ? 'Sản phẩm đã đạt kiểm định tại nhà' : 'On-site Inspected & Passed Product')
                             : inspectedMethod === 'AT_CENTER'
-                              ? (lang === 'vi' ? 'Sản phẩm đã đạt kiểm định tại Hub' : 'Hub Inspected & Passed Product')
+                              ? (lang === 'vi' ? 'Sản phẩm đã đạt kiểm định tại trung tâm kiểm định' : 'Hub Inspected & Passed Product')
                               : (lang === 'vi' ? 'Sản phẩm đã được kiểm định đạt chuẩn' : 'Inspected & Passed Product')}
                         </span>
                       </div>
@@ -575,26 +575,12 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                           : 'This device passed on-site technical hardware inspection by SecondLife technicians and meets verified transaction standards.')
                         : inspectedMethod === 'AT_CENTER'
                           ? (lang === 'vi'
-                            ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật phần cứng nghiêm ngặt tại SecondLife Hub và đạt chuẩn chất lượng giao dịch.'
+                            ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật phần cứng nghiêm ngặt tại Trung tâm kiểm định SecondLife và đạt chuẩn chất lượng giao dịch.'
                             : 'This device passed technical hardware inspection at SecondLife Hub and meets verified transaction standards.')
                           : (lang === 'vi'
                             ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật phần cứng nghiêm ngặt của SecondLife và đạt chuẩn chất lượng giao dịch.'
                             : 'This device passed SecondLife technical hardware inspection and meets verified transaction standards.')}
                     </p>
-                  </div>
-                )}
-
-                {(minEstimate > 0 && maxEstimate >= minEstimate) && (
-                  <div className="p-2.5 rounded-xl bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200/80 space-y-1">
-                    <div className="flex items-center justify-between text-[10px]">
-                      <span className="font-extrabold text-purple-900 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-purple-600" />
-                        <span>Khoảng giá gợi Ý Bởi AI:</span>
-                      </span>
-                    </div>
-                    <div className="text-xs font-black text-purple-950 font-mono">
-                      {formatVND(minEstimate)} ~ {formatVND(maxEstimate)}
-                    </div>
                   </div>
                 )}
 
@@ -736,7 +722,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                                           ? (isInspected
                                             ? (lang === 'vi' ? '● Đã kiểm định · Chờ nhận lại hàng' : '● Inspected · Awaiting return')
                                             : (lang === 'vi' ? '● Chờ kiểm định' : '● Pending Inspection'))
-                                          : (lang === 'vi' ? '● Chờ duyệt Hub' : '● Pending')}
+                                          : (lang === 'vi' ? '● Chờ duyệt trung tâm kiểm định' : '● Pending')}
                       </span>
                     </div>
 
@@ -838,42 +824,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               )}
             </div>
           </div>
-
-          {/* AI Price Estimation & Valuation Deep-Dive */}
-          {listing.aiPriceEstimation && (
-            <div className="rounded-xl bg-[#faf8f5] p-3 border border-gray-200 space-y-2.5">
-              <div className="flex items-center justify-between flex-wrap gap-1.5">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-6 h-6 rounded-md bg-[#24263e] text-white flex items-center justify-center shadow-xs font-bold text-xs shrink-0">
-                    <Sparkles className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-black text-[#24263e]">
-                      {lang === 'vi' ? 'Khoảng giá AI tham khảo' : 'AI price estimate'}
-                    </h3>
-                  </div>
-                </div>
-
-
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="bg-[#FFFFFF] rounded-lg p-2 border border-gray-200 shadow-2xs">
-                  <div className="text-[10px] text-[#24263e]/70 font-semibold">{t.fairRange}</div>
-                  <div className="text-xs sm:text-sm font-black text-[#24263e]">
-                    {formatVND(listing.aiPriceEstimation.minVnd)} - {formatVND(listing.aiPriceEstimation.maxVnd)}
-                  </div>
-                </div>
-
-                <div className="bg-[#FFFFFF] rounded-lg p-2 border border-gray-200 shadow-2xs">
-                  <div className="text-[10px] text-[#24263e]/70 font-semibold">{t.suggestedPrice}</div>
-                  <div className="text-xs sm:text-sm font-black text-[#24263e]">
-                    {formatVND(listing.aiPriceEstimation.suggestedVnd)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Thông Số Kiện Hàng Vận Chuyển (Shipping & Package Specifications) */}
           <div className="rounded-xl bg-[#faf8f5] p-3 border border-gray-200 space-y-2">
@@ -1148,7 +1098,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-[#24263e] text-xs">
-                  {lang === 'vi' ? 'Dịch vụ kiểm định trung tâm secondLife Hub' : 'SecondLife Certified Inspection Service'}
+                  {lang === 'vi' ? 'Dịch vụ kiểm định trung tâm Trung tâm kiểm định SecondLife' : 'SecondLife Certified Inspection Service'}
                 </div>
                 <div className="text-[10px] text-[#24263e]/70 font-medium">
                   {lang === 'vi'

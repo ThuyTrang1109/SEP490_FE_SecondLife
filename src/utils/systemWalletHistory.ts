@@ -113,7 +113,7 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
   const deltaAction = transaction.deltaAction ?? (ledgerDelta > 0 ? 'PLUS' : ledgerDelta < 0 ? 'MINUS' : 'ZERO');
   const signedDelta = deltaAction === 'PLUS' ? totalDelta : deltaAction === 'MINUS' ? -totalDelta : 0;
   const typeLabel = isCommission ? 'Hoa hồng sàn'
-    : fundCategory === 'HUB_PAYOUT' ? 'Thanh toán ví Hub' : transactionLabels[type] ?? type;
+    : fundCategory === 'HUB_PAYOUT' ? 'Thanh toán ví trung tâm kiểm định' : transactionLabels[type] ?? type;
 
   const breakdownItems: SystemWalletBreakdownItem[] = [];
   if (sellerPayout) {

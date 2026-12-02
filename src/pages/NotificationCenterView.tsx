@@ -27,11 +27,13 @@ import { Language, UserProfile, UserRole } from '../types';
 import { dialogService } from '../utils/dialogService';
 import {
   compareNotificationsNewestFirst,
+  filterDuplicateLocalNotifications,
   getScopedLocalNotifications,
   isNotificationForUser,
   isLegacySellerDisputeLink,
   markScopedLocalNotificationRead,
   deleteScopedLocalNotification,
+  pruneDuplicateLocalOrderNotifications,
 } from '../utils/notificationStorage';
 import { translateSystemNotification } from '../utils/systemNotificationTranslator';
 
@@ -100,7 +102,11 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       }
 
       // Merge local notifications (scoped strictly to current user)
-      const localNotifs = getScopedLocalNotifications(currentUser, currentRole).filter((n) => {
+      pruneDuplicateLocalOrderNotifications(currentUser, listContent);
+      const localNotifs = filterDuplicateLocalNotifications(
+        getScopedLocalNotifications(currentUser, currentRole),
+        listContent
+      ).filter((n) => {
         if (selectedType && selectedType !== 'ALL') {
           if ((n.type || '').toUpperCase() !== selectedType.toUpperCase()) return false;
         }
@@ -166,6 +172,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       prev.map((n) => (n.id === item.id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n))
     );
     setUnreadCount((prev) => Math.max(0, prev - 1));
+    window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     showNotice(lang === 'vi' ? 'Đã đánh dấu thông báo là đã đọc.' : 'Marked as read.');
   };
 
@@ -178,6 +185,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
 
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() })));
       setUnreadCount(0);
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
       showNotice(lang === 'vi' ? 'Đã đánh dấu tất cả thông báo là đã đọc!' : 'Marked all as read!');
     } catch (err: any) {
       showNotice(err?.message || 'Không thể đánh dấu tất cả.', true);
@@ -202,6 +210,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
 
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     setTotalElements((prev) => Math.max(0, prev - 1));
+    window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     showNotice(lang === 'vi' ? 'Đã xóa thông báo.' : 'Notification deleted.');
   };
 
@@ -218,6 +227,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       deleteScopedLocalNotification(currentUser, undefined, false);
 
       showNotice(lang === 'vi' ? 'Đã dọn dẹp các thông báo đã đọc!' : 'Cleared read notifications!');
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
       await loadData(0);
     } catch (err: any) {
       showNotice(err?.message || 'Không thể xóa thông báo đã đọc.', true);
@@ -242,6 +252,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       setNotifications([]);
       setTotalElements(0);
       setUnreadCount(0);
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     } catch (err: any) {
       showNotice(err?.message || 'Không thể dọn sạch thông báo.', true);
     } finally {

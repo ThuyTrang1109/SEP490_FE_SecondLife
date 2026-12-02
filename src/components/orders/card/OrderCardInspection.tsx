@@ -200,7 +200,7 @@ export function OrderCardInspection({
                                         : isRejected
                                           ? (lang === 'vi' ? 'Lịch hẹn bị từ chối • Vui lòng hẹn lại' : 'Appointment Rejected • Please Reschedule')
                                           : isOrderCountered
-                                            ? (lang === 'vi' ? 'Hub từ chối lịch cũ & đề xuất lịch mới • Cần phản hồi' : 'Center Proposed New Schedule • Action Needed')
+                                            ? (lang === 'vi' ? 'Trung tâm kiểm định từ chối lịch cũ & đề xuất lịch mới • Cần phản hồi' : 'Center Proposed New Schedule • Action Needed')
                                             : missedAppointment
                                               ? (lang === 'vi' ? 'Quá hạn check-in • Chờ hẹn lại' : 'Check-in Expired • Reschedule Needed')
                                               : isArrived
@@ -309,7 +309,7 @@ export function OrderCardInspection({
                           </div>
                           {effectiveCounterNote && (
                             <div className="text-[11px] text-amber-900 italic">
-                              <strong>Lý do từ Hub:</strong> "{effectiveCounterNote}"
+                              <strong>Lý do từ trung tâm kiểm định:</strong> "{effectiveCounterNote}"
                             </div>
                           )}
                         </div>
@@ -458,7 +458,7 @@ export function OrderCardInspection({
                           <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                           <div className="text-[11px] text-amber-900 leading-relaxed">
                             {lang === 'vi'
-                              ? 'Kỹ thuật viên chưa đến check-in đúng hẹn. Mã tiếp nhận tạm ẩn, Trung tâm SecondLife Hub sẽ sớm liên hệ gửi lịch mới cho bạn.'
+                              ? 'Kỹ thuật viên chưa đến check-in đúng hẹn. Mã tiếp nhận tạm ẩn, Trung tâm Trung tâm kiểm định SecondLife sẽ sớm liên hệ gửi lịch mới cho bạn.'
                               : 'Technician did not check in on time. Intake code is temporarily hidden; Hub will reschedule with you soon.'}
                           </div>
                         </div>
@@ -570,7 +570,7 @@ export function OrderCardInspection({
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1 shadow-2xs">
                         <Truck className="w-3.5 h-3.5" />
-                        <span>{lang === 'vi' ? 'Kiểm định qua Hub (Ship 2 Chặng)' : 'Hub Inspection (2-Leg Delivery)'}</span>
+                        <span>{lang === 'vi' ? 'Kiểm định qua trung tâm kiểm định (Ship 2 Chặng)' : 'Hub Inspection (2-Leg Delivery)'}</span>
                       </span>
                       <span className="text-xs font-bold text-blue-900">
                         {isInspFailed
@@ -593,12 +593,12 @@ export function OrderCardInspection({
                                   : isLeg2InTransit
                                     ? (lang === 'vi' ? 'Đang thực hiện Chặng 2 đến Người mua' : 'Leg 2 In Progress to Buyer')
                                     : isAccepted
-                                      ? (lang === 'vi' ? 'Người mua đã mua tiếp • Hub đang chuẩn bị giao hàng' : 'Buyer confirmed purchase • Hub preparing shipment')
+                                      ? (lang === 'vi' ? 'Người mua đã mua tiếp • Trung tâm kiểm định đang chuẩn bị giao hàng' : 'Buyer confirmed purchase • Hub preparing shipment')
                                       : (lang === 'vi' ? 'Đã kiểm định ĐẠT • Chờ điều phối giao người mua' : 'Passed • Awaiting Dispatch'))
                               : ord.inspectionStatus === 'INSPECTING'
                                 ? buyerInspectionStageLabel('inspecting', lang)
                                 : ordShipment && getInboundShipmentProgress(ordShipment, lang).step === 3
-                                  ? (lang === 'vi' ? 'Kiện hàng đã đến Hub • Chờ kiểm định' : 'Delivered to Hub • Pending Inspection')
+                                  ? (lang === 'vi' ? 'Kiện hàng đã đến trung tâm kiểm định • Chờ kiểm định' : 'Delivered to Hub • Pending Inspection')
                                   : isWaitingFeePayment
                                     ? (lang === 'vi' ? 'Chờ hoàn tất nộp phí kiểm định' : 'Awaiting Inspection Fee Payment')
                                     : isWaitingSellerApproval
@@ -606,13 +606,13 @@ export function OrderCardInspection({
                                       : isWaitingBuyerApproval
                                         ? (lang === 'vi' ? 'Chờ người mua xác nhận phương án chia phí' : 'Awaiting Buyer Confirmation')
                                         : ordShipment && (String(ordShipment.status).toUpperCase() === 'CANCELLED' || String(ordShipment.status).toUpperCase() === 'CANCELED' || String(ordShipment.providerStatus).toUpperCase() === 'CANCELLED' || String(ordShipment.providerStatus).toUpperCase() === 'CANCELED')
-                                          ? (lang === 'vi' ? 'Vận đơn Chặng 1 đến Hub đã hủy' : 'Leg 1 shipment to Hub cancelled')
+                                          ? (lang === 'vi' ? 'Vận đơn Chặng 1 đến trung tâm kiểm định đã hủy' : 'Leg 1 shipment to Hub cancelled')
                                           : ordShipment && (String(ordShipment.status).toUpperCase() === 'FAILED' || String(ordShipment.providerStatus).toUpperCase() === 'FAILED' || String(ordShipment.providerStatus).toUpperCase() === 'REJECTED' || String(ordShipment.providerStatus).toUpperCase() === 'EXPIRED')
-                                            ? (lang === 'vi' ? 'Vận đơn Chặng 1 đến Hub thất bại' : 'Leg 1 shipment to Hub failed')
+                                            ? (lang === 'vi' ? 'Vận đơn Chặng 1 đến trung tâm kiểm định thất bại' : 'Leg 1 shipment to Hub failed')
                                             : ordShipment && getInboundShipmentProgress(ordShipment, lang).step !== null && getInboundShipmentProgress(ordShipment, lang).step >= 1
-                                              ? (lang === 'vi' ? 'Đang thực hiện Chặng 1 đến Hub' : 'Leg 1 In Progress to Hub')
+                                              ? (lang === 'vi' ? 'Đang thực hiện Chặng 1 đến trung tâm kiểm định' : 'Leg 1 In Progress to Hub')
                                               : isOrderSellerConfirmed(ord)
-                                                ? (lang === 'vi' ? 'Đã xác nhận • Chờ gửi hàng Chặng 1 đến Hub' : 'Confirmed • Awaiting Leg 1 Dispatch')
+                                                ? (lang === 'vi' ? 'Đã xác nhận • Chờ gửi hàng Chặng 1 đến trung tâm kiểm định' : 'Confirmed • Awaiting Leg 1 Dispatch')
                                                 : (lang === 'vi' ? 'Chờ người bán xác nhận gửi hàng Chặng 1' : 'Awaiting Seller Confirmation for Leg 1')}
                       </span>
                     </div>
@@ -623,7 +623,7 @@ export function OrderCardInspection({
                     {/* Chặng 1 */}
                     <div className="p-2.5 rounded-lg bg-white/90 border border-blue-200 text-blue-950 space-y-1">
                       <div className="flex items-center justify-between font-bold">
-                        <span className="text-blue-700">{lang === 'vi' ? 'Chặng 1: Gửi hàng đến Hub' : 'Leg 1: Send to Hub'}</span>
+                        <span className="text-blue-700">{lang === 'vi' ? 'Chặng 1: Gửi hàng đến trung tâm kiểm định' : 'Leg 1: Send to Hub'}</span>
                         <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${(() => {
                           if (isWaitingFeePayment) return 'bg-amber-100 text-amber-800';
                           if (isWaitingSellerApproval || isWaitingBuyerApproval) return 'bg-slate-100 text-slate-700';
@@ -649,12 +649,12 @@ export function OrderCardInspection({
                                 return lang === 'vi' ? 'Thất bại' : 'Failed';
                               }
                               const p = getInboundShipmentProgress(ordShipment, lang);
-                              if (p.step === 3) return lang === 'vi' ? 'Đã đến Hub' : 'Delivered to Hub';
-                              if (p.step === 2) return lang === 'vi' ? 'Đang giao Hub' : 'In Transit';
+                              if (p.step === 3) return lang === 'vi' ? 'Đã đến trung tâm kiểm định' : 'Delivered to Hub';
+                              if (p.step === 2) return lang === 'vi' ? 'Đang giao trung tâm kiểm định' : 'In Transit';
                               return lang === 'vi' ? 'Chờ lấy hàng' : 'Pickup Pending';
                             }
                             if (ord.inspectionStatus === 'INSPECTING') return lang === 'vi' ? 'Đã phân công kỹ thuật viên' : 'Technician assigned';
-                            if (isRejected || isInspFailed || isInspPassed) return lang === 'vi' ? 'Đã đến Hub' : 'Delivered to Hub';
+                            if (isRejected || isInspFailed || isInspPassed) return lang === 'vi' ? 'Đã đến trung tâm kiểm định' : 'Delivered to Hub';
                             return isOrderSellerConfirmed(ord) ? (lang === 'vi' ? 'Đang chuẩn bị' : 'In Progress') : (lang === 'vi' ? 'Cần xác nhận' : 'Pending');
                           })()}
                         </span>
@@ -687,7 +687,7 @@ export function OrderCardInspection({
                         }>
                           {isInspFailed || isRejected
                             ? (lang === 'vi' ? 'Chặng 2: Hoàn trả người bán' : 'Leg 2: Return to Seller')
-                            : (lang === 'vi' ? 'Chặng 2: Hub giao người mua' : 'Leg 2: Hub to Buyer')}
+                            : (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua' : 'Leg 2: Hub to Buyer')}
                         </span>
                         <span className={`px-1.5 py-0.2 rounded text-[10px] font-extrabold ${isInspFailed || isRejected
                           ? 'bg-rose-100 text-rose-800'
@@ -741,7 +741,7 @@ export function OrderCardInspection({
                               : 'Buyer declined purchase. Center handles return to seller.')
                             : isPendingDecision
                               ? (lang === 'vi'
-                                ? 'KTV Hub kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
+                                ? 'KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
                                 : 'Inspection passed. Awaiting buyer review and decision.')
                               : isLeg2Delivered
                                 ? (lang === 'vi'
@@ -749,14 +749,14 @@ export function OrderCardInspection({
                                   : 'Leg 2 successfully delivered to buyer.')
                                 : isLeg2InTransit
                                   ? (lang === 'vi'
-                                    ? 'Hub đang thực hiện chuyển phát trực tiếp kiện hàng đã kiểm định đến tận tay người mua.'
+                                    ? 'Trung tâm kiểm định đang thực hiện chuyển phát trực tiếp kiện hàng đã kiểm định đến tận tay người mua.'
                                     : 'Hub is delivering inspected item to buyer.')
                                   : isInspPassed
                                     ? (lang === 'vi'
-                                      ? 'KTV Hub kiểm định ĐẠT chuẩn và dán tem niêm phong. Hub tiến hành chuyển phát trực tiếp đến người mua.'
+                                      ? 'KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn và dán tem niêm phong. Trung tâm kiểm định tiến hành chuyển phát trực tiếp đến người mua.'
                                       : 'Passed inspection with seal applied. Hub dispatches directly to buyer.')
                                     : (lang === 'vi'
-                                      ? 'Sau khi KTV Hub kiểm định ĐẠT chuẩn 48 bước và dán tem niêm phong, Hub sẽ tự động chuyển phát tiếp đến tận tay người mua.'
+                                      ? 'Sau khi KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn 48 bước và dán tem niêm phong, Trung tâm kiểm định sẽ tự động chuyển phát tiếp đến tận tay người mua.'
                                       : 'Once item passes 48-step Hub inspection and seal is applied, Hub dispatches package directly to buyer.')}
                       </div>
                     </div>

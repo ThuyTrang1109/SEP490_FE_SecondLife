@@ -1749,7 +1749,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {lang === 'vi'
-                    ? 'Các thiết bị thuộc diện kiểm định giá trị cao tại SecondLife Hub trước khi chính thức niêm yết lên sàn.'
+                    ? 'Các thiết bị thuộc diện kiểm định giá trị cao tại Trung tâm kiểm định SecondLife trước khi chính thức niêm yết lên sàn.'
                     : 'Items subject to mandatory high-value inspection at SecondLife Hub prior to marketplace listing.'}
                 </p>
               </div>
@@ -1815,7 +1815,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
               </p>
               <p className="text-xs text-[#24263e]/70">
                 {lang === 'vi'
-                  ? 'Các sản phẩm đồ gia dụng giá trị cao cần kiểm định tại Hub trước khi niêm yết sẽ hiển thị tại đây.'
+                  ? 'Các sản phẩm đồ gia dụng giá trị cao cần kiểm định tại trung tâm kiểm định trước khi niêm yết sẽ hiển thị tại đây.'
                   : 'High-value home appliances requiring inspection before publishing will appear here.'}
               </p>
             </div>

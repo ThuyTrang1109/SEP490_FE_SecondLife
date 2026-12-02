@@ -559,7 +559,7 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
                   Mã hồ sơ đơn hàng: <strong className="font-mono text-slate-700 font-medium">#{order.id}</strong>
                 </div>
                 <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                  Hình thức kiểm định: <strong className="text-slate-700 font-medium">{isAtCenter ? 'Tại trung tâm kiểm định (Hub)' : 'Tại Nhà (At Home)'}</strong>
+                  Hình thức kiểm định: <strong className="text-slate-700 font-medium">{isAtCenter ? 'Tại trung tâm kiểm định (Trung tâm kiểm định)' : 'Tại Nhà (At Home)'}</strong>
                 </div>
               </div>
             </div>
@@ -678,7 +678,7 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
                 <p className="text-[11px] print:text-[9px] text-slate-500">
                   {report?.summaryNotes
                     ? `Ghi chú thẩm định: ${report.summaryNotes}`
-                    : 'Thiết bị được thẩm định toàn diện theo quy trình đo kiểm tại Hub SecondLife. Kết quả được phê duyệt trực tiếp bởi Kỹ thuật viên phụ trách.'}
+                    : 'Thiết bị được thẩm định toàn diện theo quy trình đo kiểm tại Trung tâm kiểm định SecondLife. Kết quả được phê duyệt trực tiếp bởi Kỹ thuật viên phụ trách.'}
                 </p>
               </div>
             )}

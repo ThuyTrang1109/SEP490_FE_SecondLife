@@ -1101,7 +1101,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         city: newHubData.city,
         address: newHubData.address
       });
-      triggerNotice('Tạo tài khoản trạm kiểm định Hub thành công!');
+      triggerNotice('Tạo tài khoản trung tâm kiểm định thành công!');
       setShowAddHubModal(false);
       setNewHubData({
         hubCenterName: '',
@@ -1113,7 +1113,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       });
       void loadHubCenters();
     } catch (err: any) {
-      dialogService.error(err.message || 'Tạo tài khoản Trạm Hub thất bại', 'Lỗi tạo trạm Hub');
+      dialogService.error(err.message || 'Tạo tài khoản Trung tâm kiểm định thất bại', 'Lỗi tạo trung tâm kiểm định');
     }
   };
 
@@ -1274,7 +1274,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     },
     {
       id: 'hubs' as AdminTab,
-      label: lang === 'vi' ? 'TRẠM KIỂM ĐỊNH HUB' : 'HUB CENTERS',
+      label: lang === 'vi' ? 'TRUNG TÂM KIỂM ĐỊNH' : 'HUB CENTERS',
       icon: Building2,
       badge: null
     },
@@ -2313,7 +2313,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* ======================================================== */}
           {/* TAB: CUSTOMERS (QUẢN LÝ KHÁCH HÀNG & NGƯỜI DÙNG)        */}
           {/* ======================================================== */}
-          {activeTab === 'customers' && (
+          {activeTab === 'customers' && (() => {
+            const filteredBackendUsers = backendUsers.filter((u) =>
+              !userSearchTerm ||
+              u.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+              (u.fullName && u.fullName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
+              (u.phone && u.phone.includes(userSearchTerm))
+            );
+            return (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#fce5da] p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-100">
                 <div className="shrink-0">
@@ -2337,7 +2344,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-[11px] border-collapse">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold">
                       <th className="py-2.5 px-3 whitespace-nowrap">Khách hàng</th>
@@ -2350,14 +2357,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {backendUsers.length > 0 ? (
-                      backendUsers
-                        .filter((u) =>
-                          !userSearchTerm ||
-                          u.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
-                          (u.fullName && u.fullName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
-                          (u.phone && u.phone.includes(userSearchTerm))
-                        )
-                        .map((user, i) => (
+                      filteredBackendUsers.map((user, i) => (
                           <tr key={user.id || i} className="hover:bg-slate-50/70 transition">
                             <td className="py-3 px-3 max-w-[240px]">
                               <div
@@ -2487,38 +2487,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </table>
               </div>
 
-              {/* Pagination (10 sản phẩm / trang) */}
               <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <span>
-                  Hiển thị <strong className="text-slate-900 font-mono">{filteredListings.length}</strong> / tổng số{' '}
-                  <strong className="text-slate-900 font-mono">{postsTotalElements || filteredListings.length}</strong> sản phẩm (10 sản phẩm/trang)
+                  Hiển thị <strong className="text-slate-900 font-mono">{filteredBackendUsers.length}</strong> / tổng số{' '}
+                  <strong className="text-slate-900 font-mono">{backendUsers.length}</strong> thành viên
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPostsPage((p) => Math.max(0, p - 1))}
-                    disabled={postsPage === 0 || isLoadingPosts}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                    title="Trang trước"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="px-3 py-1 font-mono font-bold text-slate-800">
-                    Trang {postsPage + 1} / {Math.max(1, postsTotalPages)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPostsPage((p) => Math.min(postsTotalPages - 1, p + 1))}
-                    disabled={postsPage >= postsTotalPages - 1 || isLoadingPosts}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                    title="Trang sau"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ======================================================== */}
           {/* TAB: HUBS (QUẢN LÝ TRẠM HUB KIỂM ĐỊNH)                   */}
@@ -2529,7 +2506,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-slate-900 uppercase flex items-center gap-2">
                     <Building2 className="w-5 h-5 text-[#c34c36]" />
-                    <span>Danh sách trạm kiểm định Hub & quản lý kỹ thuật viên</span>
+                    <span>Danh sách trung tâm kiểm định & quản lý kỹ thuật viên</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Quản trị đối tác trạm kiểm định và điều phối kỹ thuật viên trên hệ thống
@@ -2616,7 +2593,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <div className="p-2 rounded-lg bg-gradient-to-r from-[#c34c36] to-[#fce5da] text-white flex items-center gap-1.5">
                           <Building2 className="w-4 h-4" />
                           <span className="text-[10px] font-bold font-mono opacity-90">
-                            {hub.city || 'Trạm Hub'}
+                            {hub.city || 'Trung tâm kiểm định'}
                           </span>
                         </div>
                         {hub.shippingAddressConfigured !== false ? (
@@ -4003,7 +3980,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-[#fce5da]" />
                 <h3 className="font-bold text-sm text-slate-900">
-                  Tạo tài khoản trạm kiểm định (Hub) Mới
+                  Tạo tài khoản trạm kiểm định (Trung tâm kiểm định) Mới
                 </h3>
               </div>
               <button
@@ -4016,19 +3993,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
             <form onSubmit={handleCreateHubAccount} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Tên trạm Hub / trung tâm:</label>
+                <label className="block text-slate-700 font-bold mb-1">Tên trung tâm kiểm định / trung tâm:</label>
                 <input
                   type="text"
                   required
                   value={newHubData.hubCenterName}
                   onChange={(e) => setNewHubData({ ...newHubData, hubCenterName: e.target.value })}
-                  placeholder="Ví dụ: Trạm kiểm định Hub tân bình"
+                  placeholder="Ví dụ: Trung tâm kiểm định tân bình"
                   className="w-full p-2.5 rounded-xl border border-slate-300 outline-none focus:border-[#fce5da]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Email đăng nhập Quản lý Hub:</label>
+                <label className="block text-slate-700 font-bold mb-1">Email đăng nhập Quản lý trung tâm kiểm định:</label>
                 <input
                   type="email"
                   required
@@ -4077,7 +4054,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Địa chỉ chi tiết trạm Hub:</label>
+                <label className="block text-slate-700 font-bold mb-1">Địa chỉ chi tiết trung tâm kiểm định:</label>
                 <input
                   type="text"
                   required
@@ -4100,7 +4077,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#c34c36] to-[#fce5da] text-white text-xs font-bold transition cursor-pointer shadow-sm hover:opacity-95"
                 >
-                  Tạo tài khoản Hub
+                  Tạo tài khoản Trung tâm kiểm định
                 </button>
               </div>
             </form>

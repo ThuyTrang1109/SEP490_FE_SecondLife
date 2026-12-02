@@ -285,7 +285,7 @@ export function useCenterOrders({ currentUser, initialOrders, lang, loadingShipm
       window.dispatchEvent(new CustomEvent('secondlife_hub_package_received', { detail: { orderId } }));
       showNotice(
         lang === 'vi'
-          ? `Đã xác nhận tiếp nhận kiện hàng "${orderTitle || orderId.slice(0, 8)}" tại Hub thành công! Đơn hiện đã sẵn sàng giao task cho KTV.`
+          ? `Đã xác nhận tiếp nhận kiện hàng "${orderTitle || orderId.slice(0, 8)}" tại trung tâm kiểm định thành công! Đơn hiện đã sẵn sàng giao task cho KTV.`
           : `Package received at Hub successfully! Ready to dispatch to technician.`
       );
     } catch (e) {

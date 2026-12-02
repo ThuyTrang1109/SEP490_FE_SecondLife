@@ -13,6 +13,17 @@ export interface GetNotificationsParams {
   type?: string;
 }
 
+/**
+ * Chuẩn hóa NotificationItem từ Backend DTO (Jackson @JsonProperty("read") -> isRead).
+ */
+export function normalizeNotificationItem(raw: any): NotificationItem {
+  if (!raw || typeof raw !== 'object') return raw;
+  return {
+    ...raw,
+    isRead: Boolean(raw.isRead ?? raw.read ?? false),
+  };
+}
+
 export const notificationService = {
   /**
    * Lấy số lượng thông báo chưa đọc để hiển thị badge quả chuông
@@ -56,7 +67,8 @@ export const notificationService = {
 
     const d = (res as any)?.data ?? res;
     // Map backend PageResponse format (content, page, size, totalElements, totalPages)
-    const items = d?.content || d?.items || (Array.isArray(d) ? d : []);
+    const rawItems = d?.content || d?.items || (Array.isArray(d) ? d : []);
+    const items = Array.isArray(rawItems) ? rawItems.map(normalizeNotificationItem) : [];
     return {
       content: items,
       page: d?.page ?? page,
@@ -78,7 +90,7 @@ export const notificationService = {
       method: 'PATCH',
       requiresAuth: true,
     });
-    return ((res as any)?.data ?? res) as NotificationItem;
+    return normalizeNotificationItem((res as any)?.data ?? res);
   },
 
   /**

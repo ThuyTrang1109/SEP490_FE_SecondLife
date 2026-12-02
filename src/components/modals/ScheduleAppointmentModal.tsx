@@ -3,7 +3,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Clock, MapPin, X, Check, RefreshCw, AlertCircle, ShieldCheck, UserCheck, Sun, Sunset, Info } from 'lucide-react';
 import { Language } from '../../types';
 import { inspectorService } from '../../services/inspectorService';
-import { saveScopedLocalNotification } from '../../utils/notificationStorage';
 import { INSPECTION_SHIFT_HOURS, isInspectionTimeInShift, type InspectionShift } from '../../utils/inspectionAppointmentTime';
 
 export interface RejectedAppointmentSlot {
@@ -494,59 +493,9 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
       }
     } catch {}
 
-    // 3. Gửi thông báo cho Người mua
-    const buyerNotif = {
-      id: `notif-buyer-appt-${orderId}-${Date.now()}`,
-      recipientId: buyerId,
-      recipientRole: 'buyer',
-      title: 'Người bán đã hẹn lịch đón KTV kiểm định tại nhà',
-      message: `Người bán đã lên lịch hẹn đón KTV SecondLife đến kiểm tra máy vào ${formattedDate} (${shiftLabel}). Đơn hàng #${orderCode || orderId.slice(0, 8)} đang được tiến hành!`,
-      type: 'INSPECTION' as const,
-      referenceId: orderId,
-      referenceType: 'INSPECTION_ORDER',
-      actionUrl: paths.orders('buyer', orderId) + '?filter=inspecting',
-      isRead: false,
-      readAt: null,
-      createdAt: new Date().toISOString(),
-    };
-    saveScopedLocalNotification(buyerNotif, buyerId, 'buyer');
-
-    // 4. Gửi thông báo cho Trung tâm kiểm định Hub
-    const centerNotif = {
-      id: `notif-center-appt-${orderId}-${Date.now()}`,
-      recipientRole: 'inspection_center',
-      title: `Người bán đã đặt lịch hẹn kiểm định tại nhà: #${orderCode || orderId.slice(0, 8)}`,
-      message: `Người bán đã chọn lịch đón KTV vào ${formattedDate} (${shiftLabel}). Vui lòng vào hàng đợi điều phối để xác nhận lịch và phân công KTV phụ trách! Ghi chú: ${noteText || 'Không có'}`,
-      type: 'INSPECTION_TASK' as const,
-      referenceId: orderId,
-      referenceType: 'INSPECTION_ORDER',
-      actionUrl: '/inspection-center/dispatch',
-      isRead: false,
-      readAt: null,
-      createdAt: new Date().toISOString(),
-    };
-    saveScopedLocalNotification(centerNotif, undefined, 'inspection_center');
-
-    // 5. Gửi thông báo trực tiếp cho Kỹ thuật viên (KTV)
-    if (assignedInspector?.inspectorId) {
-      const inspectorNotif = {
-        id: `notif-inspector-appt-${orderId}-${Date.now()}`,
-        recipientId: assignedInspector.inspectorId,
-        recipientRole: 'inspector',
-        title: `Lịch hẹn kiểm định tận nơi: #${orderCode || orderId.slice(0, 8)}`,
-        message: `Người bán đã hẹn đón bạn đến thẩm định máy vào ${formattedDate} (${shiftLabel}). Ghi chú: ${noteText || 'Không có'}`,
-        type: 'INSPECTION_TASK' as const,
-        referenceId: orderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: `/inspector/inspections/${encodeURIComponent(orderId)}`,
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(inspectorNotif, assignedInspector.inspectorId, 'inspector');
-    }
-
+    // Backend (scheduleAppointment) already persists & pushes authoritative notifications.
     try {
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
       window.dispatchEvent(new CustomEvent('secondlife_appointment_scheduled', {
         detail: {
           orderId,

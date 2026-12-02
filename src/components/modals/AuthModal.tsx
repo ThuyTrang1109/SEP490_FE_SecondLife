@@ -834,76 +834,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="absolute top-0 right-0 -mt-16 -mr-16 w-80 h-80 rounded-full bg-white/5 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 -mb-16 -ml-16 w-80 h-80 rounded-full bg-white/5 blur-3xl pointer-events-none" />
 
-          {/* Top Brand Identity Header */}
-          <div className="relative z-10 space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="logo-badge bg-white p-2 rounded-2xl shadow-sm border border-white/80 flex items-center justify-center shrink-0">
-                <img
-                  src={logoImg}
-                  alt="SecondLife Logo"
-                  className="h-11 sm:h-12 w-auto object-contain"
-                />
-              </div>
-              <div>
-                <h2 className="text-xl font-black tracking-tight text-white flex items-center gap-2">
-                  Second<span className="text-[#c34c36]">Life</span>
-                  <span className="text-[10px] font-black tracking-widest uppercase bg-[#c34c36] text-white px-2.5 py-0.5 rounded-full shadow-xs">
-                    VERIFIED
-                  </span>
-                </h2>
-                <p className="text-xs text-[#fce5da] font-bold">Safe Recommerce Ecosystem</p>
-              </div>
+          {/* Centered Brand Identity Hero */}
+          <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center space-y-6 py-6">
+            <div className="logo-badge bg-[#faf8f5] p-5 rounded-3xl shadow-xl border border-white/80 flex items-center justify-center">
+              <img
+                src={logoImg}
+                alt="SecondLife Logo"
+                className="h-32 w-32 object-contain"
+              />
             </div>
 
-            <div className="space-y-2 pt-1">
-              <h3 className="text-xl font-black leading-snug text-white tracking-tight">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-center gap-2.5">
+                <h2 className="text-3xl font-black tracking-tight text-white">
+                  Second<span className="text-[#c34c36]">Life</span>
+                </h2>
+                <span className="text-[10px] font-black tracking-widest uppercase bg-[#c34c36] text-white px-2.5 py-1 rounded-full shadow-xs">
+                  VERIFIED
+                </span>
+              </div>
+              <p className="text-xs uppercase tracking-[0.2em] text-[#fce5da] font-bold">
+                Safe Recommerce Ecosystem
+              </p>
+            </div>
+
+            <div className="w-14 h-1 rounded-full bg-[#c34c36]/80" />
+
+            <div className="space-y-2 max-w-xs">
+              <h3 className="text-lg font-extrabold leading-snug text-white tracking-tight">
                 {lang === 'vi'
                   ? 'Sàn đồ cũ an toàn & định giá minh bạch'
                   : 'Certified Recommerce & Transparent AI Pricing'}
               </h3>
-              <p className="text-xs text-white/80 leading-relaxed font-medium">
-                {lang === 'vi'
-                  ? ''
-                  : 'Financial protection guaranteed via Escrow trust fund & certified hardware inspection.'}
-              </p>
-            </div>
-
-            <div className="bg-white/10 p-3.5 rounded-2xl border border-white/15 space-y-2 shadow-xs">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="inline-flex items-center gap-1.5 font-black text-white">
-                  <span className="w-2 h-2 rounded-full bg-[#c34c36] animate-pulse" />
-                  {lang === 'vi' ? 'Bảo vệ tài chính Escrow' : 'Escrow Money Guarantee'}
-                </span>
-                <span className="text-[10px] text-white bg-[#c34c36] px-2 py-0.5 rounded-md font-bold"> Active</span>
-              </div>
-              <p className="text-[11px] text-white/70 leading-normal font-medium">
-                {lang === 'vi'
-                  ? 'Tiền mua hàng được phong tỏa an toàn trong quỹ tín thác. Người bán chỉ nhận thanh toán khi kỹ sư Hub duyệt ĐẠT và bạn hài lòng.'
-                  : 'Funds locked in escrow until Hub engineers certify condition and buyer confirms satisfaction.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Center Trust Micro-Badges */}
-          <div className="relative z-10 space-y-2.5 my-6">
-            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/10 border border-white/15 text-xs shadow-xs">
-              <div className="w-8 h-8 rounded-lg bg-[#c34c36] flex items-center justify-center text-white shrink-0 font-black">
-                ✓
-              </div>
-              <div>
-                <div className="font-black text-white">{lang === 'vi' ? 'Kiểm định 48 bước' : '48-point Hub Testing'}</div>
-                <div className="text-[11px] text-white/70 font-semibold">{lang === 'vi' ? 'Kỹ sư chuyên trách dán tem NFC' : 'Engineers seal tamper-proof NFC'}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/10 border border-white/15 text-xs shadow-xs">
-              <div className="w-8 h-8 rounded-lg bg-[#c34c36] flex items-center justify-center text-white shrink-0 font-black">
-                ★
-              </div>
-              <div>
-                <div className="font-black text-white">{lang === 'vi' ? 'AI định giá chuẩn xác' : 'Machine Learning Valuation'}</div>
-                <div className="text-[11px] text-white/70 font-semibold">{lang === 'vi' ? 'Đối chiếu dữ liệu thị trường thực' : 'Calibrated on actual sales data'}</div>
-              </div>
+              {lang !== 'vi' && (
+                <p className="text-xs text-white/75 leading-relaxed font-medium">
+                  Financial protection guaranteed via Escrow trust fund & certified hardware inspection.
+                </p>
+              )}
             </div>
           </div>
 
@@ -911,7 +878,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-white/70 font-bold">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-
             </div>
             <span>v1.0.0</span>
           </div>

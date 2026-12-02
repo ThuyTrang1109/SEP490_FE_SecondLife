@@ -150,7 +150,7 @@ export function CenterOrders({
                 const isInboundDelivered = isAtCenter && (inboundProgress
                   ? inboundProgress.step === 3
                   : isOrderReceivedAtHub(ord));
-                const inboundLabel = isInboundDelivered ? 'Đã nhận tại Hub' : inboundProgress?.label;
+                const inboundLabel = isInboundDelivered ? 'Đã nhận tại trung tâm kiểm định' : inboundProgress?.label;
                 const inboundInterrupted = !isInboundDelivered && isShipmentInterrupted(shipment);
 
                 // Khi đơn đang ở trạng thái "Chờ Người Bán Gửi Hub" (chưa giao hàng và chưa có vận đơn),
@@ -193,7 +193,7 @@ export function CenterOrders({
                         <div className="mt-1 space-y-0.5 text-[11px] text-slate-600 xl:hidden">
                           <div>Bán: {ord.sellerName || 'Người bán'}</div>
                           <div>Mua: {ord.buyerName || 'Khách mua'}</div>
-                          <div>{ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Hub'} · {ord.inspectorName || 'Chưa phân công KTV'}</div>
+                          <div>{ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại trung tâm kiểm định'} · {ord.inspectorName || 'Chưa phân công KTV'}</div>
                         </div>
                       </td>
                       <td role="cell" className="hidden py-3 px-4 text-[11px] text-slate-600 xl:table-cell">
@@ -201,7 +201,7 @@ export function CenterOrders({
                         <div>Mua: {ord.buyerName || 'Khách mua'}</div>
                       </td>
                       <td role="cell" className="hidden py-3 px-4 text-[11px] xl:table-cell">
-                        {ord.orderType === 'AT_HOME' ? 'Tại nhà khách' : 'Tại Lab Hub'}
+                        {ord.orderType === 'AT_HOME' ? 'Tại nhà khách' : 'Tại Lab trung tâm kiểm định'}
                       </td>
                       <td role="cell" className="hidden py-3 px-4 xl:table-cell">
                         {ord.inspectorName ? (
@@ -236,7 +236,7 @@ export function CenterOrders({
                             <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold text-blue-950">
                               <span className="flex items-center gap-1.5">
                                 <Truck className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                                Chặng 1: Người bán → Hub
+                                Chặng 1: Người bán → Trung tâm kiểm định
                               </span>
                               {inboundLabel && (
                                 <span className={`rounded-md border px-2 py-0.5 text-[10px] ${inboundInterrupted
@@ -270,7 +270,7 @@ export function CenterOrders({
                                   className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline cursor-pointer"
                                 >
                                   <Eye className="h-3 w-3" />
-                                  Vận đơn gửi đến Hub
+                                  Vận đơn gửi đến trung tâm kiểm định
                                 </button>
                               )}
                             </div>
@@ -283,7 +283,7 @@ export function CenterOrders({
                             <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold text-amber-950">
                               <span className="flex items-center gap-1.5">
                                 <RotateCcw className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                                Chặng hoàn trả: Hub → Người bán
+                                Chặng hoàn trả: Trung tâm kiểm định → Người bán
                               </span>
                               {returnShipment ? (
                                 <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold border ${canBookHubBuyerDelivery(returnShipment) ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-amber-100 text-amber-900 border-amber-300'}`}>
@@ -339,7 +339,7 @@ export function CenterOrders({
                             <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold text-teal-950">
                               <span className="flex items-center gap-1.5">
                                 <Truck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
-                                Chặng giao hàng: Hub → Người mua
+                                Chặng giao hàng: Trung tâm kiểm định → Người mua
                               </span>
                               {buyerShipment && (
                                 <span className="rounded-md bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-900 border border-teal-300">

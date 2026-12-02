@@ -106,7 +106,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
           </h3>
           <p className="text-sm text-slate-600 leading-relaxed">
             {lang === 'vi'
-              ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư Hub (Inspector) không được phép đăng ký làm Người Bán trên sàn SecondLife nhằm đảm bảo tính minh bạch, độc lập và bảo mật hệ thống.'
+              ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư trung tâm kiểm định (Inspector) không được phép đăng ký làm Người Bán trên sàn SecondLife nhằm đảm bảo tính minh bạch, độc lập và bảo mật hệ thống.'
               : 'Administrator, Staff, and Hub Inspector accounts are restricted from registering as Sellers on the platform to maintain system integrity and compliance.'}
           </p>
           <div className="pt-2">
@@ -1283,7 +1283,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
     if (!sellerTermsAgreed) {
       setErrorMsg(
         lang === 'vi'
-          ? 'Vui lòng đồng ý với cam kết chất lượng Hub và cơ chế Escrow.'
+          ? 'Vui lòng đồng ý với cam kết chất lượng Trung tâm kiểm định và cơ chế Escrow.'
           : 'Please agree to Hub inspection and Escrow terms.'
       );
       return;
@@ -1991,7 +1991,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
                     </h5>
                     <p className="text-[11px] text-slate-500">
                       {lang === 'vi'
-                        ? 'Điền thông tin để Kỹ sư Hub và đơn vị vận chuyển đến nhận thiết bị giám định'
+                        ? 'Điền thông tin để Kỹ sư trung tâm kiểm định và đơn vị vận chuyển đến nhận thiết bị giám định'
                         : 'Fill in details so Hub inspectors and couriers can collect devices for inspection'}
                     </p>
                   </div>
@@ -2822,7 +2822,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
 
         {/* Footer */}
         <div className="px-6 py-3.5 bg-slate-50 border-t border-gray-100 flex items-center justify-between text-xs text-slate-500">
-          <span>{lang === 'vi' ? 'Đăng ký người bán được bảo lãnh bởi SecondLife Hub' : 'Seller registration secured by SecondLife Hub'}</span>
+          <span>{lang === 'vi' ? 'Đăng ký người bán được bảo lãnh bởi Trung tâm kiểm định SecondLife' : 'Seller registration secured by SecondLife Hub'}</span>
           {/* <button
             onClick={onClose}
             className="px-4 py-1.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-slate-700 text-xs font-bold transition cursor-pointer"

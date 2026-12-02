@@ -96,7 +96,7 @@ export function getCancellationReasonDisplay(ord: EscrowOrder | null | undefined
       en: 'Payment expired: Escrow deposit was not completed within time limit.',
     },
     INSPECTION_FAILED: {
-      vi: 'Kiểm định không đạt: Sản phẩm không đúng mô tả hoặc không vượt qua quy chuẩn kiểm định tại Hub.',
+      vi: 'Kiểm định không đạt: Sản phẩm không đúng mô tả hoặc không vượt qua quy chuẩn kiểm định tại trung tâm kiểm định.',
       en: 'Inspection failed: Item did not match description or failed Hub inspection.',
     },
     SELLER_REJECTED_INSPECTION: {

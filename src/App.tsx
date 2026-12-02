@@ -30,7 +30,7 @@ import { GlobalPopupModal } from './components/common/GlobalPopupModal';
 import type { PolicyTabKey } from './components/modals/PolicyModal';
 import { policyService, PolicyAcceptanceStatusDto, canManagePolicies } from './services/policyService';
 import './utils/dialogService';
-import { clearNotificationsOnLogout, saveScopedLocalNotification } from './utils/notificationStorage';
+import { clearNotificationsOnLogout } from './utils/notificationStorage';
 import { NotificationItem } from './types/notification';
 import { canOpenOrderDispute } from './utils/orders/orderDispute';
 import { notificationWsClient } from './services/notificationWsClient';
@@ -1037,7 +1037,7 @@ export default function App() {
     if (tab === 'create-listing') {
       if (currentUser && ['admin', 'inspector', 'inspection_center'].includes(currentUser.role)) {
         showToast(lang === 'vi'
-          ? 'Tài khoản Quản trị viên và Kỹ sư Hub không được đăng ký làm Người Bán.'
+          ? 'Tài khoản Quản trị viên và Kỹ sư trung tâm kiểm định không được đăng ký làm Người Bán.'
           : 'Admin and Inspector roles cannot register as sellers.');
         return;
       }
@@ -2709,7 +2709,7 @@ export default function App() {
               ? {}
               : {
                 cancellationReasonCode: 'INSPECTION_FAILED',
-                cancellationReason: `Sản phẩm không đạt kiểm định Hub: ${meta?.inspectorNotes || summary || 'Không đạt quy chuẩn kỹ thuật'}`,
+                cancellationReason: `Sản phẩm không đạt kiểm định trung tâm kiểm định: ${meta?.inspectorNotes || summary || 'Không đạt quy chuẩn kỹ thuật'}`,
               }),
           };
         }
@@ -2735,7 +2735,7 @@ export default function App() {
                 ? {}
                 : {
                   cancellationReasonCode: 'INSPECTION_FAILED',
-                  cancellationReason: `Sản phẩm không đạt kiểm định Hub: ${meta?.inspectorNotes || summary || 'Không đạt quy chuẩn kỹ thuật'}`,
+                  cancellationReason: `Sản phẩm không đạt kiểm định trung tâm kiểm định: ${meta?.inspectorNotes || summary || 'Không đạt quy chuẩn kỹ thuật'}`,
                 }),
             };
           }
@@ -2781,83 +2781,11 @@ export default function App() {
     }
 
     // 4. Phát thông báo tình trạng đến Người mua (Buyer) và Người bán (Seller)
-    const productTitle = targetOrder?.listing?.title || 'Sản phẩm kiểm định';
     const shortOrderId = orderId.length > 8 ? orderId.slice(0, 8).toUpperCase() : orderId;
-    const targetBuyerId = targetOrder?.buyerId || 'buyer-current';
-    const targetSellerId = targetOrder?.sellerId || targetOrder?.listing?.sellerId || 'seller-01';
 
-    // A. Thông báo cho Người mua (Buyer)
-    if (isPass) {
-      const buyerNotif: NotificationItem = {
-        id: `notif-insp-buyer-pass-${orderId}-${Date.now()}`,
-        title: `Kết quả kiểm định: ĐẠT TIÊU CHUẨN (${conditionGrade} • ${conditionScore}/100)`,
-        message: `Sản phẩm "${productTitle}" (Đơn #${shortOrderId}) đã được kiểm định ĐẠT TIÊU CHUẨN tại Hub SecondLife và dán tem niêm phong #${tamperSeal}. Vui lòng xem biên bản kiểm định chi tiết và xác nhận quyết định nhận hàng!`,
-        type: 'INSPECTION',
-        referenceId: orderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.decision('buyer', orderId),
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-        recipientId: targetBuyerId,
-        recipientRole: 'buyer',
-      };
-      saveScopedLocalNotification(buyerNotif, targetBuyerId, 'buyer');
-    } else {
-      const buyerNotif: NotificationItem = {
-        id: `notif-insp-buyer-fail-${orderId}-${Date.now()}`,
-        title: `Kết quả kiểm định: KHÔNG ĐẠT TIÊU CHUẨN`,
-        message: `Sản phẩm "${productTitle}" (Đơn #${shortOrderId}) KHÔNG ĐẠT tiêu chuẩn chất lượng tại Hub. Lý do: ${meta?.inspectorNotes || summary || 'Không đúng mô tả kỹ thuật'}. Phí kiểm định và vận chuyển được chia theo tỷ lệ đã thống nhất. Nếu có khoản dự phòng cước trả hàng, phần dư sẽ được hoàn theo tỷ lệ này sau khi trừ cước thực tế.`,
-        type: 'INSPECTION',
-        referenceId: orderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('buyer', orderId) + '?filter=disputed',
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-        recipientId: targetBuyerId,
-        recipientRole: 'buyer',
-      };
-      saveScopedLocalNotification(buyerNotif, targetBuyerId, 'buyer');
-    }
-
-    // B. Thông báo cho Người bán (Seller)
-    if (isPass) {
-      const sellerNotif: NotificationItem = {
-        id: `notif-insp-seller-pass-${orderId}-${Date.now()}`,
-        title: `Sản phẩm của bạn đã ĐẠT CHUẨN kiểm định Hub`,
-        message: `Thiết bị "${productTitle}" (Đơn #${shortOrderId}) của bạn đã được Hub kiểm định ĐẠT CHUẨN (${conditionGrade} • ${conditionScore}/100) và niêm phong bằng mã tem #${tamperSeal}. Đơn hàng đang được gửi thông báo đến Người mua để xác nhận giao hàng.`,
-        type: 'INSPECTION',
-        referenceId: orderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('seller', orderId) + '?filter=inspecting',
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-        recipientId: targetSellerId,
-        recipientRole: 'seller',
-      };
-      saveScopedLocalNotification(sellerNotif, targetSellerId, 'seller');
-    } else {
-      const sellerNotif: NotificationItem = {
-        id: `notif-insp-seller-fail-${orderId}-${Date.now()}`,
-        title: `Sản phẩm KHÔNG ĐẠT tiêu chuẩn kiểm định Hub`,
-        message: `Thiết bị "${productTitle}" (Đơn #${shortOrderId}) không vượt qua thẩm định tại Hub. Lý do: ${meta?.inspectorNotes || summary || 'Không đúng mô tả kỹ thuật'}. Trung tâm sẽ liên hệ để làm thủ tục hoàn trả thiết bị về địa chỉ kho của bạn.`,
-        type: 'INSPECTION',
-        referenceId: orderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('seller', orderId) + '?filter=disputed',
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-        recipientId: targetSellerId,
-        recipientRole: 'seller',
-      };
-      saveScopedLocalNotification(sellerNotif, targetSellerId, 'seller');
-    }
-
-    // 5. Phát tín hiệu toàn cục để cập nhật chuông và danh sách đơn hàng
+    // 5. Phát tín hiệu toàn cục để cập nhật chuông (lấy thông báo thật từ backend) và danh sách đơn hàng
     try {
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
       window.dispatchEvent(
         new CustomEvent('secondlife_inspection_completed', {
           detail: { orderId, verdict, tamperSeal, inspectionReport },
@@ -3111,7 +3039,7 @@ export default function App() {
             onOpenSellerRegister={() => {
               if (currentUser && ['admin', 'inspector'].includes(currentUser.role)) {
                 showToast(lang === 'vi'
-                  ? 'Tài khoản Quản trị viên và Kỹ sư Hub không được đăng ký làm Người Bán.'
+                  ? 'Tài khoản Quản trị viên và Kỹ sư trung tâm kiểm định không được đăng ký làm Người Bán.'
                   : 'Admin and Inspector roles cannot register as sellers.');
                 return;
               }
@@ -3232,7 +3160,7 @@ export default function App() {
                         : 'Please log in to experience AI valuation and create listings.');
                     } else if (['admin', 'inspector'].includes(currentUser.role)) {
                       showToast(lang === 'vi'
-                        ? 'Tài khoản Quản trị viên và Kỹ sư Hub không được đăng ký làm Người Bán.'
+                        ? 'Tài khoản Quản trị viên và Kỹ sư trung tâm kiểm định không được đăng ký làm Người Bán.'
                         : 'Admin and Inspector roles cannot register as sellers.');
                     } else if (currentUser.role !== 'seller' && currentUser.role !== 'staff') {
                       setIsSellerRegistrationModalOpen(true);
@@ -3283,7 +3211,7 @@ export default function App() {
                     </h3>
                     <p className="text-sm text-slate-500">
                       {lang === 'vi'
-                        ? 'Để đảm bảo chất lượng kiểm định Hub và an toàn giao dịch qua quỹ Escrow, vui lòng hoàn tất đăng ký thông tin gian hàng và xác thực eKYC trước khi đăng bán sản phẩm.'
+                        ? 'Để đảm bảo chất lượng kiểm định trung tâm kiểm định và an toàn giao dịch qua quỹ Escrow, vui lòng hoàn tất đăng ký thông tin gian hàng và xác thực eKYC trước khi đăng bán sản phẩm.'
                         : 'To ensure Hub inspection quality and Escrow transaction safety, please register your store profile and complete eKYC before posting listings.'}
                     </p>
                     <div className="flex items-center justify-center gap-3 pt-2">
@@ -3297,7 +3225,7 @@ export default function App() {
                         onClick={() => {
                           if (['admin', 'inspector'].includes(currentUser.role)) {
                             showToast(lang === 'vi'
-                              ? 'Tài khoản Quản trị viên và Kỹ sư Hub không được đăng ký làm Người Bán.'
+                              ? 'Tài khoản Quản trị viên và Kỹ sư trung tâm kiểm định không được đăng ký làm Người Bán.'
                               : 'Admin and Inspector roles cannot register as sellers.');
                             return;
                           }
@@ -3463,7 +3391,7 @@ export default function App() {
                     if (!currentUser) {
                       setPendingCheckoutItem(item);
                       requireAuth(undefined, lang === 'vi'
-                        ? 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định Hub.'
+                        ? 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định trung tâm kiểm định.'
                         : 'Please log in to purchase with Escrow protection.');
                       return;
                     }
@@ -3591,7 +3519,7 @@ export default function App() {
                 if (!currentUser) {
                   setPendingCheckoutItem(item);
                   requireAuth(undefined, lang === 'vi'
-                    ? 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định Hub.'
+                    ? 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định trung tâm kiểm định.'
                     : 'Please log in to purchase with Escrow protection.');
                   return;
                 }
@@ -3698,7 +3626,7 @@ export default function App() {
             );
             showToast(
               lang === 'vi'
-                ? `Chào mừng ${user.name}${['buyer', 'seller'].includes(user.role) ? '' : ` (${user.role === 'inspector' ? 'Kỹ sư Hub' : user.role === 'staff' ? 'Nhân viên vận hành' : 'Quản trị'})`} đã đăng nhập!`
+                ? `Chào mừng ${user.name}${['buyer', 'seller'].includes(user.role) ? '' : ` (${user.role === 'inspector' ? 'Kỹ sư trung tâm kiểm định' : user.role === 'staff' ? 'Nhân viên vận hành' : 'Quản trị'})`} đã đăng nhập!`
                 : `Welcome ${user.name}! Logged in successfully${['buyer', 'seller'].includes(user.role) ? '' : ` as ${user.role.toUpperCase()}`}.`
             );
             setIsAuthModalOpen(false);

@@ -102,7 +102,7 @@ export function translateSystemNotification(rawMsg: string | null | undefined): 
     return 'Tài khoản Kiểm định viên chỉ truy cập trung tâm kiểm định.';
   }
   if (lower.includes('please log in to purchase with escrow protection')) {
-    return 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định Hub.';
+    return 'Vui lòng đăng nhập để tiến hành mua hàng bảo đảm Escrow và kiểm định trung tâm kiểm định.';
   }
   if (lower.includes('you cannot buy your own product')) {
     return 'Bạn không thể tự mua sản phẩm của chính mình.';

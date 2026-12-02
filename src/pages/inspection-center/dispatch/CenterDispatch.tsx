@@ -126,7 +126,7 @@ export function CenterDispatch({
               {dispatchOrders.length} đơn
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-slate-600">Tiếp nhận kiện hàng tại Hub, giao task và đổi kỹ thuật viên phụ trách.</p>
+          <p className="mt-0.5 text-xs text-slate-600">Tiếp nhận kiện hàng tại trung tâm kiểm định, giao task và đổi kỹ thuật viên phụ trách.</p>
         </div>
       </header>
 
@@ -149,7 +149,7 @@ export function CenterDispatch({
           className="h-10 w-full min-w-0 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus-visible:outline-[#c34c36]"
         >
           <option value="ALL">Tất cả hình thức</option>
-          <option value="AT_CENTER">Kiểm định tại Hub</option>
+          <option value="AT_CENTER">Kiểm định tại trung tâm kiểm định</option>
           <option value="AT_HOME">Kiểm định tại nhà</option>
         </select>
         <select
@@ -159,10 +159,10 @@ export function CenterDispatch({
           className="h-10 w-full min-w-0 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus-visible:outline-[#c34c36]"
         >
           <option value="ALL">Tất cả giai đoạn</option>
-          <option value="WAITING_CENTER_APPROVAL">Chờ Hub duyệt lịch hẹn (Tại nhà)</option>
+          <option value="WAITING_CENTER_APPROVAL">Chờ trung tâm kiểm định duyệt lịch hẹn (Tại nhà)</option>
           <option value="WAITING_SELLER_APPROVAL">Chờ Seller phản hồi lịch (Tại nhà)</option>
           <option value="WAITING_SELLER_APPOINTMENT">Chờ người bán hẹn lịch (Tại nhà)</option>
-          <option value="WAITING_HUB_RECEIPT">Chờ hàng đến Hub</option>
+          <option value="WAITING_HUB_RECEIPT">Chờ hàng đến trung tâm kiểm định</option>
           <option value="READY_TO_ASSIGN">Sẵn sàng giao KTV</option>
           <option value="ASSIGNED">Đã phân công KTV</option>
         </select>
@@ -217,7 +217,7 @@ export function CenterDispatch({
               const waitingCenterApproval = stage === 'WAITING_CENTER_APPROVAL';
               const waitingSellerCounter = stage === 'WAITING_SELLER_APPROVAL';
               const actionLabel = waitingHubReceipt
-                ? 'Chờ hàng đến Hub'
+                ? 'Chờ hàng đến trung tâm kiểm định'
                 : waitingSellerAppt
                   ? 'Chờ hẹn lịch'
                   : waitingCenterApproval
@@ -260,7 +260,7 @@ export function CenterDispatch({
                   </td>
                   <td role="cell" className="min-w-0 @[56rem]:px-4 @[56rem]:py-3">
                     <div className="mb-0.5 text-[10px] font-bold uppercase text-slate-500 @[56rem]:hidden">Hình thức &amp; phí</div>
-                    <div className="font-semibold text-slate-800">{order.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Hub'}</div>
+                    <div className="font-semibold text-slate-800">{order.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại trung tâm kiểm định'}</div>
                     {order.orderType === 'AT_HOME' && (() => {
                       let apptTime = waitingSellerCounter
                         ? order.counterScheduledAt || order.appointmentScheduledAt

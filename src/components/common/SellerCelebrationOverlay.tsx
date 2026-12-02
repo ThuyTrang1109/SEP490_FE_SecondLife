@@ -295,7 +295,7 @@ export const SellerCelebrationOverlay: React.FC<SellerCelebrationOverlayProps> =
               </div>
               <div>
                 <p className="font-bold text-slate-900">
-                  {lang === 'vi' ? '3. Kiểm định Hub / Lalamove lấy tận kho & Giải ngân Escrow' : '3. Hub inspection / pickup & Escrow payout'}
+                  {lang === 'vi' ? '3. Kiểm định trung tâm kiểm định / Lalamove lấy tận kho & Giải ngân Escrow' : '3. Hub inspection / pickup & Escrow payout'}
                 </p>
                 <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                   {lang === 'vi'

@@ -200,7 +200,7 @@ export function OrderCardSummary({
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>
                     {hasInspection
-                      ? (lang === 'vi' ? 'Bảo đảm kép: Escrow + kiểm định Hub' : 'Dual Protection: Escrow + Hub Inspected')
+                      ? (lang === 'vi' ? 'Bảo đảm kép: Escrow + kiểm định trung tâm kiểm định' : 'Dual Protection: Escrow + Hub Inspected')
                       : (lang === 'vi' ? 'Bảo vệ người mua (Escrow)' : 'Buyer Protection (Escrow)')}
                   </span>
                 </div>
@@ -215,7 +215,7 @@ export function OrderCardSummary({
                   <span>
                     {ord.inspectionMethod === 'AT_HOME'
                       ? (lang === 'vi' ? 'Kiểm định tận nhà' : 'At-Home Inspection')
-                      : (lang === 'vi' ? 'Kiểm định tại Hub secondLife' : 'Hub Inspection')}
+                      : (lang === 'vi' ? 'Kiểm định tại Trung tâm kiểm định SecondLife' : 'Hub Inspection')}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">

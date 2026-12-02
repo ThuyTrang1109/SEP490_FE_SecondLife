@@ -1596,7 +1596,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                             <span className="text-slate-500">Hình thức kiểm tra:</span>
                             <strong className="text-slate-800 flex items-center gap-1">
                               {prop.method === 'AT_HOME' ? <Home className="w-3.5 h-3.5 text-orange-600" /> : <Building2 className="w-3.5 h-3.5 text-blue-600" />}
-                              <span>{prop.method === 'AT_HOME' ? 'Kỹ thuật viên đến tận nhà' : 'Gửi về Hub SecondLife'}</span>
+                              <span>{prop.method === 'AT_HOME' ? 'Kỹ thuật viên đến tận nhà' : 'Gửi về Trung tâm kiểm định SecondLife'}</span>
                             </strong>
                           </div>
 
@@ -2019,9 +2019,9 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                     >
                       <div className="flex items-center gap-1.5">
                         <Building2 className="w-4 h-4 text-blue-600" />
-                        <span>Tại Hub secondLife</span>
+                        <span>Tại Trung tâm kiểm định SecondLife</span>
                       </div>
-                      <div className="text-[10px] text-slate-500 mt-1">Theo biểu phí kiểm định Hub</div>
+                      <div className="text-[10px] text-slate-500 mt-1">Theo biểu phí kiểm định trung tâm kiểm định</div>
                     </button>
 
                     <button

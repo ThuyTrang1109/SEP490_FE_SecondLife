@@ -171,7 +171,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                 {/* Hub đã nhận */}
                 <div className="p-3.5 rounded-xl bg-sky-50/50 border border-sky-200 space-y-1">
                   <div className="flex items-center justify-between text-sky-800">
-                    <span className="text-[10px] uppercase font-bold tracking-wider">Hub đã nhận</span>
+                    <span className="text-[10px] uppercase font-bold tracking-wider">Trung tâm kiểm định đã nhận</span>
                     <Building2 className="w-3.5 h-3.5 text-sky-600" />
                   </div>
                   <div className="text-lg font-black font-mono text-sky-950">
@@ -182,7 +182,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                   <span className="text-[10px] text-sky-700 block">
                     {funds.settlement?.centerPayoutAmount != null
                       ? 'Đã chi trả vào ví trung tâm'
-                      : 'Chưa có khoản chi cho Hub'}
+                      : 'Chưa có khoản chi cho trung tâm kiểm định'}
                   </span>
                 </div>
               </div>
@@ -356,7 +356,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                           Cước hoàn thực tế
                         </span>
                         <span className="text-[10px] text-slate-400 block leading-tight mb-1">
-                          (Hub → Người bán)
+                          (Trung tâm kiểm định → Người bán)
                         </span>
                         {isInterruptedReturn ? (
                           <div className="leading-tight">
@@ -604,7 +604,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
-                      <span className="text-[10px] text-slate-400 block">Tiền trả Hub</span>
+                      <span className="text-[10px] text-slate-400 block">Tiền trả trung tâm kiểm định</span>
                       <span className="font-bold font-mono text-slate-900">
                         {formatVND(funds.settlement.centerPayoutAmount ?? 0)}
                       </span>

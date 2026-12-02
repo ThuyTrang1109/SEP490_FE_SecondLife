@@ -261,7 +261,7 @@ export function OrderCardActions({
                               }}
                               disabled={orderActionLoading === ord.id}
                               className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-md hover:shadow-lg active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0"
-                              title="Xác nhận đồng ý kiểm định và chuẩn bị gửi hàng Chặng 1 đến Trung tâm Hub SecondLife"
+                              title="Xác nhận đồng ý kiểm định và chuẩn bị gửi hàng Chặng 1 đến Trung tâm kiểm định SecondLife"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
                               <span>

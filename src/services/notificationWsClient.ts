@@ -3,6 +3,7 @@ import type { ChatMessageDto } from './chatService';
 import { Client, IMessage, ReconnectionTimeMode } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { NotificationItem } from '../types/notification';
+import { normalizeNotificationItem } from './notificationService';
 
 function getWsUrl(): string {
   const rawEnv =
@@ -153,7 +154,7 @@ class NotificationWebSocketClient {
         // 1. Subscribe kênh thông báo cá nhân của user
         this.client?.subscribe('/user/queue/notifications', (message: IMessage) => {
           try {
-            const notification: NotificationItem = JSON.parse(message.body);
+            const notification: NotificationItem = normalizeNotificationItem(JSON.parse(message.body));
             if (this.currentToken !== token || !this.accept(notification.id)) return;
             window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
             // Notify all registered notification listeners

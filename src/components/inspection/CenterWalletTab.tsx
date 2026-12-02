@@ -553,7 +553,7 @@ export function CenterWalletTab({ lang: _lang = 'vi', onNavigateToOrder }: Cente
           </div>
           <div className="pt-2 border-t border-slate-100 text-[10px] text-blue-700 font-semibold flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-blue-600" />
-            <span>Đối soát hoàn cước vận chuyển Hub</span>
+            <span>Đối soát hoàn cước vận chuyển trung tâm kiểm định</span>
           </div>
         </div>
 
@@ -587,7 +587,7 @@ export function CenterWalletTab({ lang: _lang = 'vi', onNavigateToOrder }: Cente
         <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
         <div className="space-y-1 leading-relaxed">
           <p>
-            Phí kiểm định được ghi có khi hệ thống quyết toán đơn. Cước Sandbox do Hub ứng sẽ xuất hiện trong ví sau khi được hoàn ứng. Cước trả hàng thanh toán từ dự phòng được theo dõi ở chi tiết vận đơn.
+            Phí kiểm định được ghi có khi hệ thống quyết toán đơn. Cước Sandbox do trung tâm kiểm định ứng sẽ xuất hiện trong ví sau khi được hoàn ứng. Cước trả hàng thanh toán từ dự phòng được theo dõi ở chi tiết vận đơn.
           </p>
           <p className="text-[11px] text-blue-800">
             Bạn có thể bấm vào mã tham chiếu đơn kiểm định (<span className="font-semibold">Mã đơn #...</span>) trong bảng để kiểm tra nhanh chi tiết đơn kiểm định gốc.

@@ -390,7 +390,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
         className: 'custom-center-marker',
         html: `<div style="position: relative; width: 100%; height: 100%;">
           <div style="position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); background: #c34c36; color: white; padding: 3px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.25); white-space: nowrap;">
-            Cửa tiếp nhận Hub
+            Cửa tiếp nhận trung tâm kiểm định
           </div>
           <div style="position: absolute; bottom: 5px; left: 50%; box-sizing: border-box; width: 26px; height: 26px; background: #c34c36; border: 3px solid white; border-radius: 50% 50% 50% 0; transform: translateX(-50%) rotate(-45deg); box-shadow: 0 4px 8px rgba(0,0,0,0.35);"></div>
         </div>`,
@@ -655,7 +655,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
             <span>Yêu cầu cấu hình địa chỉ tiếp nhận & tọa độ GPS</span>
           </div>
           <p className="text-amber-800 leading-relaxed font-medium">
-            Hồ sơ trung tâm kiểm định hiện chưa có địa chỉ chi tiết hoặc tọa độ GPS xác nhận. Hệ thống điều phối vận tải Lalamove (chặng Seller → Hub) và tính cước di chuyển KTV cần tọa độ GPS này để lấy giá và định tuyến chính xác. Vui lòng chọn vị trí trên bản đồ để hệ thống tự động quy đổi địa chỉ tiếp nhận.
+            Hồ sơ trung tâm kiểm định hiện chưa có địa chỉ chi tiết hoặc tọa độ GPS xác nhận. Hệ thống điều phối vận tải Lalamove (chặng Seller → Trung tâm kiểm định) và tính cước di chuyển KTV cần tọa độ GPS này để lấy giá và định tuyến chính xác. Vui lòng chọn vị trí trên bản đồ để hệ thống tự động quy đổi địa chỉ tiếp nhận.
           </p>
         </div>
       )}
@@ -749,7 +749,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:border-[#c34c36] focus:ring-1 focus:ring-[#c34c36] outline-none disabled:bg-slate-50 disabled:text-slate-600 transition"
                   />
                   <p className="text-[10px] text-slate-400">
-                    Từ 2 đến 100 ký tự. Tên này đồng thời là tên hiển thị của tài khoản và tên Hub của các kỹ thuật viên.
+                    Từ 2 đến 100 ký tự. Tên này đồng thời là tên hiển thị của tài khoản và tên trung tâm kiểm định của các kỹ thuật viên.
                   </p>
                 </div>
 

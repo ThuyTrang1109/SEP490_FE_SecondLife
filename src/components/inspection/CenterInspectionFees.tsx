@@ -84,7 +84,7 @@ function CenterPayoutSection({ order, fees }: { order: InspectionOrderDto; fees:
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 py-2">
         <dt className="font-semibold text-slate-800">Quyết toán cho trung tâm</dt>
-        <dd className="text-amber-700 text-[11px]">Đã quyết toán phí · Chưa có dữ liệu ghi có cho Hub</dd>
+        <dd className="text-amber-700 text-[11px]">Đã quyết toán phí · Chưa có dữ liệu ghi có cho trung tâm kiểm định</dd>
       </div>
     );
   }

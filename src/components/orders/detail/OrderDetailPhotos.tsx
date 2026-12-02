@@ -140,7 +140,7 @@ export function OrderDetailPhotos({
                       : 'text-[#24263e]/70'
                       }`}
                   >
-                    2. Kiểm định Hub{inspectorPhotos.length > 0 ? ` (${inspectorPhotos.length})` : ''}
+                    2. Kiểm định trung tâm kiểm định{inspectorPhotos.length > 0 ? ` (${inspectorPhotos.length})` : ''}
                   </button>
                 )}
               </div>
@@ -156,7 +156,7 @@ export function OrderDetailPhotos({
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
                     <div className="absolute bottom-1.5 left-1.5 bg-[#24263e]/85 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded border border-white/20 font-bold">
-                      {activePhotoStage === 'inspector' ? (lang === 'vi' ? 'Ảnh soi Hub' : 'Hub Inspect Photo') : (lang === 'vi' ? 'Ảnh rao bán' : 'Listing Photo')}
+                      {activePhotoStage === 'inspector' ? (lang === 'vi' ? 'Ảnh soi trung tâm kiểm định' : 'Hub Inspect Photo') : (lang === 'vi' ? 'Ảnh rao bán' : 'Listing Photo')}
                     </div>
                   </div>
                 ))}
@@ -170,7 +170,7 @@ export function OrderDetailPhotos({
                         <Clock className="w-4 h-4 animate-pulse" />
                       </div>
                       <p className="text-xs font-bold text-amber-900">
-                        {lang === 'vi' ? 'Chưa có ảnh kiểm định tại Hub' : 'Hub inspection photos pending'}
+                        {lang === 'vi' ? 'Chưa có ảnh kiểm định tại trung tâm kiểm định' : 'Hub inspection photos pending'}
                       </p>
                       <p className="text-[11px] text-amber-700/80 max-w-sm mt-0.5">
                         {lang === 'vi'

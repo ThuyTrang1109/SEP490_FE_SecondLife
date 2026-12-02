@@ -210,7 +210,7 @@ export function InspectionCashReviewPanel({ allowManualConfirmation = true }: { 
         <p role="status" className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
           {hubShipments.length > 0
             ? 'Các vận đơn của đơn này dùng luồng cước thông thường. Xác nhận biên nhận áp dụng cho vận đơn ứng tiền mặt Sandbox.'
-            : 'Đơn này chưa có vận đơn từ người bán đến Hub hoặc từ Hub trả về người bán.'}
+            : 'Đơn này chưa có vận đơn từ người bán đến trung tâm kiểm định hoặc từ trung tâm kiểm định trả về người bán.'}
         </p>
       )}
       {visibleResult && cashShipments.map((shipment) => (

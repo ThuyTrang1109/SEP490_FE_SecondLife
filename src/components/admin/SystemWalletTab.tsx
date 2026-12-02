@@ -520,7 +520,8 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     } else if (activeFilter === 'HUB_PAYOUT') {
       list = list.filter((item) =>
         item.fundCategory === 'HUB_PAYOUT' ||
-        item.typeLabel === 'Thanh toán ví Hub'
+        item.typeLabel === 'Thanh toán ví Hub' ||
+        item.typeLabel === 'Thanh toán ví trung tâm kiểm định'
       );
     } else if (activeFilter === 'PACKAGE_REVENUE') {
       list = list.filter((item) => item.fundCategory === 'PACKAGE_REVENUE');
@@ -544,7 +545,8 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
           item.fundCategory !== 'COMMISSION' &&
           item.fundCategory !== 'HUB_PAYOUT' &&
           item.typeLabel !== 'Hoa hồng sàn' &&
-          item.typeLabel !== 'Thanh toán ví Hub'
+          item.typeLabel !== 'Thanh toán ví Hub' &&
+          item.typeLabel !== 'Thanh toán ví trung tâm kiểm định'
         )
       );
     } else if (activeFilter === 'REFUND') {
@@ -1101,14 +1103,14 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                 ? 'border-purple-500 ring-2 ring-purple-400 bg-purple-50/25'
                 : 'border-slate-200 hover:border-purple-300 bg-white'
                 }`}
-              title="Bấm để lọc lịch sử tiền đã thanh toán cho các Trung tâm Hub"
+              title="Bấm để lọc lịch sử tiền đã thanh toán cho các Trung tâm kiểm định"
             >
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-bold">
                 <span className="flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5 text-purple-600" />
-                  <span>Đã thanh toán cho Hub</span>
+                  <span>Đã thanh toán cho trung tâm kiểm định</span>
                   <span className="px-1 py-0.2 rounded text-[8px] font-extrabold bg-purple-100 text-purple-800">
-                    Chi trả Hub
+                    Chi trả TTKĐ
                   </span>
                 </span>
               </div>
@@ -1116,8 +1118,8 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                 {formatVND(totalHubPaid)}
               </div>
               <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
-                <span>Tiền công kiểm định đã chi trả vào ví các Hub</span>
-                <span className="text-purple-700 font-bold">{activeFilter === 'HUB_PAYOUT' ? '✓ Đang xem' : 'Lọc trả Hub →'}</span>
+                <span>Tiền công kiểm định đã chi trả vào ví các trung tâm kiểm định</span>
+                <span className="text-purple-700 font-bold">{activeFilter === 'HUB_PAYOUT' ? '✓ Đang xem' : 'Lọc trả TTKĐ →'}</span>
               </div>
             </div>
 
@@ -1193,7 +1195,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                     }`}
                 >
                   <Building2 className="w-3 h-3 shrink-0" />
-                  <span>Đơn kiểm định Hub ({inspectionOrders.length})</span>
+                  <span>Đơn trung tâm kiểm định ({inspectionOrders.length})</span>
                 </button>
               </div>
 
@@ -1306,7 +1308,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                   : 'bg-white text-purple-900 border-purple-200 hover:bg-purple-50'
                   }`}
               >
-                Chi trả Hub
+                Chi trả trung tâm kiểm định
               </button>
 
               <span className="h-3.5 w-px bg-slate-200 hidden sm:inline-block" />
@@ -1414,7 +1416,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                               ) : (
                                 <span className="inline-flex items-center justify-center gap-1 w-[124px] h-6 px-2 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                                   <Building2 className="w-3 h-3 text-amber-600 shrink-0" />
-                                  <span>Hub (Kiểm định)</span>
+                                  <span>Trung tâm kiểm định (Kiểm định)</span>
                                 </span>
                               )}
                             </td>
@@ -1695,7 +1697,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                         <th className="py-2.5 px-3">Mã đơn kiểm định</th>
                         <th className="py-2.5 px-3">Sản Phẩm &amp; Đối Tác</th>
                         <th className="py-2.5 px-3 text-right">Phí kiểm định</th>
-                        <th className="py-2.5 px-3 text-right">Cước gửi Hub</th>
+                        <th className="py-2.5 px-3 text-right">Cước gửi trung tâm kiểm định</th>
                         <th className="py-2.5 px-3 text-right">Dự phòng hoàn</th>
                         <th className="py-2.5 px-3 text-right">Tổng đã thu</th>
                         <th className="py-2.5 px-3 text-center">Trạng thái quỹ</th>
@@ -1744,7 +1746,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                                 </button>
                                 {ord.orderType && (
                                   <span className="text-[10px] text-slate-400 block font-sans">
-                                    {ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Lab Hub'}
+                                    {ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Lab trung tâm kiểm định'}
                                   </span>
                                 )}
                               </td>
@@ -1811,10 +1813,10 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                 {/* Pinned Footer for View 3 */}
                 <div className="shrink-0 py-1.5 px-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
                   <div>
-                    Hiển thị <strong>{displayedInspectionOrders.length}</strong> / <strong>{inspectionOrders.length}</strong> đơn kiểm định Hub
+                    Hiển thị <strong>{displayedInspectionOrders.length}</strong> / <strong>{inspectionOrders.length}</strong> đơn trung tâm kiểm định
                   </div>
                   <span className="text-[10px] text-slate-400">
-                    Đồng bộ quỹ kiểm định và dự phòng cước hoàn từ API Hub
+                    Đồng bộ quỹ kiểm định và dự phòng cước hoàn từ API Trung tâm kiểm định
                   </span>
                 </div>
               </div>

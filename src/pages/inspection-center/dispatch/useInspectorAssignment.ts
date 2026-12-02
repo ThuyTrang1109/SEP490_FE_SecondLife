@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { paths } from '../../../app/router/paths';
 import { inspectorService, InspectionOrderDto } from '../../../services';
 import { getCenterDispatchStage, isInspectorAssignmentLocked } from '../../../utils/inspectionCenterData';
-import { saveScopedLocalNotification } from '../../../utils/notificationStorage';
 import type { useCenterOrders } from '../orders/useCenterOrders';
 import type { useCenterShipments } from '../orders/useCenterShipments';
 import type { useCenterStaff } from '../staff/useCenterStaff';
@@ -94,7 +93,7 @@ export function useInspectorAssignment({ isOrderReceivedAtHub, orders, setOrders
     const stage = getCenterDispatchStage(currentOrder, isOrderReceivedAtHub(currentOrder));
     if (!stage || stage === 'WAITING_HUB_RECEIPT') {
       setAssignError(stage === 'WAITING_HUB_RECEIPT'
-        ? 'Chờ hàng đến Hub trước khi phân công kỹ thuật viên.'
+        ? 'Chờ hàng đến trung tâm kiểm định trước khi phân công kỹ thuật viên.'
         : 'Đơn kiểm định hiện không ở giai đoạn điều phối.');
       return;
     }
@@ -259,57 +258,8 @@ export function useInspectorAssignment({ isOrderReceivedAtHub, orders, setOrders
         }
       } catch { }
 
-      // Send local scoped notification for the Seller and Inspector
-      try {
-        const isAtHome = assignModalOrder.orderType === 'AT_HOME';
-        const sellerId = (assignModalOrder as any).sellerId || (assignModalOrder as any).listing?.sellerId;
-        const codeDisplay = (assignModalOrder.id || '').slice(0, 8);
-
-        // Seller notification
-        const sellerNotif = {
-          id: `notif-seller-assign-${assignModalOrder.id}-${Date.now()}`,
-          recipientId: sellerId,
-          recipientRole: 'seller',
-          title: isAtHome
-            ? 'Trung tâm đã xác nhận lịch hẹn và phân công KTV kiểm định tận nơi'
-            : 'Hub đã phân công KTV kiểm định đơn hàng',
-          message: isAtHome
-            ? `Trung tâm SecondLife đã xác nhận lịch hẹn và phân công KTV ${inspectorName} phụ trách kiểm định cho đơn #${codeDisplay}. Vui lòng chuẩn bị máy và đưa mã tiếp nhận cho KTV khi đến!`
-            : `Đơn hàng #${codeDisplay} đã được phân công cho KTV ${inspectorName} kiểm định tại trạm Hub.`,
-          type: 'INSPECTION' as const,
-          referenceId: assignModalOrder.id,
-          referenceType: 'INSPECTION_ORDER',
-          actionUrl: paths.orders('seller', assignModalOrder.id) + '?filter=inspecting',
-          isRead: false,
-          readAt: null,
-          createdAt: new Date().toISOString(),
-        };
-        saveScopedLocalNotification(sellerNotif, sellerId, 'seller');
-
-        // Inspector notification with full seller address and contact details
-        const formattedAppt = assignModalOrder.appointmentScheduledAt
-          ? new Date(assignModalOrder.appointmentScheduledAt).toLocaleString('vi-VN')
-          : 'Đã hẹn trước';
-        const inspectorNotif = {
-          id: `notif-inspector-task-${assignModalOrder.id}-${Date.now()}`,
-          recipientId: selectedInspectorId,
-          recipientRole: 'inspector',
-          title: isAtHome
-            ? `Nhiệm vụ mới: Kiểm định tại nhà khách (#${codeDisplay})`
-            : `Nhiệm vụ mới: Đo kiểm tại Hub Lab (#${codeDisplay})`,
-          message: isAtHome
-            ? `Bạn được phân công kiểm định tại nhà cho thiết bị "${assignModalOrder.postTitle || 'Thiết bị'}".\n📍 Địa chỉ đến: ${resolvedSellerAddress}\n👤 Người bán: ${resolvedSellerName} (SĐT: ${resolvedSellerPhone})\n🕒 Lịch hẹn: ${formattedAppt}${trimmedDispatchNote ? `\n📝 Hướng dẫn từ Hub: ${trimmedDispatchNote}` : ''}`
-            : `Bạn được phân công đo kiểm thiết bị "${assignModalOrder.postTitle || 'Thiết bị'}" tại trạm Hub.${trimmedDispatchNote ? ` Ghi chú: ${trimmedDispatchNote}` : ''}`,
-          type: 'INSPECTION_TASK' as const,
-          referenceId: assignModalOrder.id,
-          referenceType: 'INSPECTION_ORDER',
-          actionUrl: `/inspector/inspections/${encodeURIComponent(assignModalOrder.id)}`,
-          isRead: false,
-          readAt: null,
-          createdAt: new Date().toISOString(),
-        };
-        saveScopedLocalNotification(inspectorNotif, selectedInspectorId, 'inspector');
-      } catch { }
+      // Backend (assignInspector) already persists & pushes authoritative notifications to inspector, buyer, and seller.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       // Notify other tabs and inspector workstation
       window.dispatchEvent(

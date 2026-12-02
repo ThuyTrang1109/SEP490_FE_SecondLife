@@ -142,7 +142,7 @@ export function OrderFeeBreakdown({
         const purchaseTotalBeforeDeposit = purchaseDeliveryFee == null ? null : purchaseItemPrice + purchaseDeliveryFee;
         const purchaseDeliveryLabel = isAtHome
           ? (lang === 'vi' ? 'Cước giao thẳng' : 'Direct delivery fee')
-          : (lang === 'vi' ? 'Cước giao hàng (Hub → Người mua)' : 'Delivery fee (Hub → Buyer)');
+          : (lang === 'vi' ? 'Cước giao hàng (Trung tâm kiểm định → Người mua)' : 'Delivery fee (Hub → Buyer)');
 
         const totalInspectionCalculatedFee = isAtHome
           ? (baseInspectionFee + travelFee)
@@ -250,7 +250,7 @@ export function OrderFeeBreakdown({
               <span className="px-2 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-800">
                 {isAtHome
                   ? (lang === 'vi' ? 'Kiểm định tại nhà' : 'At-Home Inspection')
-                  : (lang === 'vi' ? 'Kiểm định tại Hub' : 'Hub Inspection')}
+                  : (lang === 'vi' ? 'Kiểm định tại trung tâm kiểm định' : 'Hub Inspection')}
               </span>
             </div>
 
@@ -264,7 +264,7 @@ export function OrderFeeBreakdown({
             {isAtCenter && (
               <>
                 <div className="flex justify-between items-center text-[#24263e]/70">
-                  <span>{lang === 'vi' ? 'Cước người bán → Hub:' : 'Người bán → Hub Shipping (Lalamove):'}</span>
+                  <span>{lang === 'vi' ? 'Cước người bán → Trung tâm kiểm định:' : 'Người bán → Trung tâm kiểm định Shipping (Lalamove):'}</span>
                   <div className="text-right">
                     <span className="font-semibold text-[#24263e]">{formatVND(shippingFeeToHub)}</span>
                     {isCashShipping && feePayerSplit === 'SELLER_100' ? (
@@ -281,7 +281,7 @@ export function OrderFeeBreakdown({
 
                 {returnReserveFee > 0 && (
                   <div className="flex justify-between items-center text-[#24263e]/70">
-                    <span>{lang === 'vi' ? 'Dự phòng cước hoàn (Hub → Người bán):' : 'Return Shipping Reserve (Hub → Seller):'}</span>
+                    <span>{lang === 'vi' ? 'Dự phòng cước hoàn (Trung tâm kiểm định → Người bán):' : 'Return Shipping Reserve (Hub → Seller):'}</span>
                     <div className="text-right">
                       <span className="font-semibold text-[#24263e]">{formatVND(returnReserveFee)}</span>
                       {isInspectionFailed || isInspectionRejected || isInspectionCancelled ? (
@@ -409,7 +409,7 @@ export function OrderFeeBreakdown({
                   <span>
                     {inboundCashShipment?.cashConfirmedAt
                       ? (lang === 'vi' ? `Đã hoàn ứng: ${formatVND(inboundCashShipment.cashReimbursedAmount || 0)}` : `Reimbursed: ${formatVND(inboundCashShipment.cashReimbursedAmount || 0)}`)
-                      : (lang === 'vi' ? 'Chờ hoàn ứng sau khi giao Hub' : 'Pending reimbursement')}
+                      : (lang === 'vi' ? 'Chờ hoàn ứng sau khi giao trung tâm kiểm định' : 'Pending reimbursement')}
                   </span>
                 </div>
               )}
@@ -428,7 +428,7 @@ export function OrderFeeBreakdown({
             {/* Phase 2 Hub -> Buyer shipping quote before payment */}
             {isInspectionPassed && !isPhase2Paid && hubToBuyerShippingFee > 0 && (
               <div className="flex justify-between items-center text-[#24263e]/70">
-                <span>{lang === 'vi' ? 'Cước giao hàng tận tay (Hub → Buyer):' : 'Hub → Buyer Delivery Fee:'}</span>
+                <span>{lang === 'vi' ? 'Cước giao hàng tận tay (Trung tâm kiểm định → Buyer):' : 'Hub → Buyer Delivery Fee:'}</span>
                 <div className="text-right">
                   <span className="font-semibold text-[#24263e]">{formatVND(hubToBuyerShippingFee)}</span>
                   <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded font-bold bg-blue-100 text-blue-800">
@@ -519,7 +519,7 @@ export function OrderFeeBreakdown({
                 </div>
                 {hubToBuyerShippingFee > 0 && (
                   <div className="flex justify-between text-slate-700 text-[11px]">
-                    <span>{lang === 'vi' ? 'Cước giao hàng tận tay (Hub → Người mua):' : 'Hub → Buyer Delivery Fee:'}</span>
+                    <span>{lang === 'vi' ? 'Cước giao hàng tận tay (Trung tâm kiểm định → Người mua):' : 'Hub → Buyer Delivery Fee:'}</span>
                     <span className="font-semibold">{formatVND(hubToBuyerShippingFee)}</span>
                   </div>
                 )}

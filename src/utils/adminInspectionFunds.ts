@@ -209,16 +209,16 @@ export function resolveShipmentLegLabel(leg?: string | null): string {
   switch (norm) {
     case 'SELLER_TO_CENTER':
     case 'SELLER_TO_HUB':
-      return 'Chặng 1: Người bán → Hub';
+      return 'Chặng 1: Người bán → Trung tâm kiểm định';
     case 'CENTER_TO_SELLER':
     case 'HUB_TO_SELLER':
-      return 'Chặng hoàn: Hub → Người bán';
+      return 'Chặng hoàn: Trung tâm kiểm định → Người bán';
     case 'CENTER_TO_BUYER':
     case 'HUB_TO_BUYER':
-      return 'Chặng 2: Hub → Người mua';
+      return 'Chặng 2: Trung tâm kiểm định → Người mua';
     case 'BUYER_TO_CENTER':
     case 'BUYER_TO_HUB':
-      return 'Người mua → Hub';
+      return 'Người mua → Trung tâm kiểm định';
     default:
       return leg;
   }

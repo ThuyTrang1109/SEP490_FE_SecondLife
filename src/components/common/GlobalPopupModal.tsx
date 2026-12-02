@@ -132,7 +132,7 @@ export const GlobalPopupModal: React.FC = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-bold text-blue-700 uppercase tracking-wider block">
-                  {dialogState.routeDetails.originTitle || 'Điểm lấy hàng (Từ Hub)'}
+                  {dialogState.routeDetails.originTitle || 'Điểm lấy hàng (Từ trung tâm kiểm định)'}
                 </span>
                 {dialogState.routeDetails.originName && (
                   <span className="font-bold text-slate-900 block text-xs mt-0.5">

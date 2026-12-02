@@ -438,7 +438,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                 {lang === 'vi' ? 'Đề xuất kiểm định tại trung tâm' : 'Center Inspection Proposal'}
               </h3>
               <p className="text-[11px] text-blue-200 font-medium">
-                {lang === 'vi' ? 'Thương lượng chi phí kiểm định an toàn 100% qua Escrow Hub' : 'Negotiate inspection fee safely via Escrow Hub'}
+                {lang === 'vi' ? 'Thương lượng chi phí kiểm định an toàn 100% qua Escrow Trung tâm kiểm định' : 'Negotiate inspection fee safely via Escrow Hub'}
               </p>
             </div>
           </div>
@@ -483,7 +483,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                 <span>{lang === 'vi' ? '1. Trung tâm kiểm định tiếp nhận' : '1. Assigned Inspection Hub'}</span>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-xs">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  {lang === 'vi' ? 'Hệ thống trạm Hub chính thức' : 'Official Verified Hubs'}
+                  {lang === 'vi' ? 'Hệ thống trung tâm kiểm định chính thức' : 'Official Verified Hubs'}
                 </span>
               </label>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -579,7 +579,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                   {inspectionMethod === 'AT_CENTER' && <Check className="w-3.5 h-3.5 text-blue-600" />}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
-                  {lang === 'vi' ? 'Lalamove giao hàng tới Hub' : 'Lalamove to Hub'}
+                  {lang === 'vi' ? 'Lalamove giao hàng tới trung tâm kiểm định' : 'Lalamove to Hub'}
                 </div>
                 <div className="mt-1 font-black text-xs text-blue-700">
                   {formatQuotedFee(atCenterQuotedTotal)}

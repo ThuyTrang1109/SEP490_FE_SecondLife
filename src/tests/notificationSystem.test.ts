@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   isNotificationForUser,
   compareNotificationsNewestFirst,
+  filterDuplicateLocalNotifications,
 } from '../utils/notificationStorage';
+import { normalizeNotificationItem } from '../services/notificationService';
 import { NotificationItem } from '../types/notification';
 import { UserProfile } from '../types';
 
@@ -164,4 +166,70 @@ test('compareNotificationsNewestFirst correctly sorts newest items to the top', 
   tieList.sort(compareNotificationsNewestFirst);
   assert.equal(tieList[0].id, 'notif-b');
   assert.equal(tieList[1].id, 'notif-a');
+});
+
+test('filterDuplicateLocalNotifications removes legacy local checkout notification when backend notification exists for same order', () => {
+  const orderId = '174d553c-041a-47b0-8781-bc8f7aa6687c';
+  const localDup: NotificationItem = {
+    id: `notif-buyer-${orderId}`,
+    title: 'Đặt đơn hàng thành công',
+    message: 'Bạn đã đặt mua sản phẩm "Máy xay sinh tố". Đang chờ Người bán xác nhận!',
+    type: 'ORDER',
+    referenceId: orderId,
+    referenceType: 'ORDER',
+    actionUrl: `/buyer/orders/${orderId}`,
+    isRead: false,
+    readAt: null,
+    createdAt: '2026-12-01T04:30:00.000Z',
+  };
+  const localOther: NotificationItem = {
+    id: 'notif-local-other-1',
+    title: 'Thông báo khác',
+    message: 'Không trùng',
+    type: 'SYSTEM',
+    referenceId: 'other-ref',
+    referenceType: 'SYSTEM',
+    actionUrl: null,
+    isRead: false,
+    readAt: null,
+    createdAt: '2026-12-01T04:29:00.000Z',
+  };
+  const backendNotif: NotificationItem = {
+    id: '99999999-1111-2222-3333-444444444444',
+    title: 'Đặt hàng thành công',
+    message: `Đơn hàng #${orderId} cho sản phẩm 'Máy xay sinh tố' đã được tạo thành công và giữ tiền ký quỹ an toàn.`,
+    type: 'ORDER',
+    referenceId: orderId,
+    referenceType: 'ORDER',
+    actionUrl: `/buyer/orders/${orderId}`,
+    isRead: false,
+    readAt: null,
+    createdAt: '2026-12-01T04:30:01.000Z',
+  };
+
+  const filtered = filterDuplicateLocalNotifications([localDup, localOther], [backendNotif]);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, 'notif-local-other-1');
+});
+
+test('normalizeNotificationItem maps backend "read" property to "isRead"', () => {
+  const fromBackendRead = normalizeNotificationItem({
+    id: '111',
+    title: 'Test',
+    message: 'Msg',
+    type: 'ORDER',
+    read: true,
+    createdAt: '2026-12-02T07:00:00Z',
+  });
+  assert.equal(fromBackendRead.isRead, true);
+
+  const fromBackendUnread = normalizeNotificationItem({
+    id: '222',
+    title: 'Test 2',
+    message: 'Msg 2',
+    type: 'ORDER',
+    read: false,
+    createdAt: '2026-12-02T07:00:00Z',
+  });
+  assert.equal(fromBackendUnread.isRead, false);
 });

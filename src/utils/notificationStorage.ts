@@ -319,6 +319,79 @@ export function deleteScopedLocalNotification(
   } catch {}
 }
 
+const LOCAL_ORDER_NOTIF_PREFIXES = [
+  'notif-buyer-',
+  'notif-seller-',
+  'notif-center-',
+  'notif-inspector-',
+  'notif-insp-',
+  'notif-confirm-purchase-',
+];
+
+function isLegacyLocalOrderNotification(item: NotificationItem): boolean {
+  const id = String(item?.id || '');
+  return LOCAL_ORDER_NOTIF_PREFIXES.some((prefix) => id.startsWith(prefix));
+}
+
+/**
+ * Loại bỏ các thông báo cục bộ trùng lặp khi backend đã trả về thông báo thật
+ * cho cùng một đơn hàng (referenceId).
+ */
+export function filterDuplicateLocalNotifications(
+  localNotifs: NotificationItem[],
+  backendNotifs: NotificationItem[]
+): NotificationItem[] {
+  const backendOrderRefIds = new Set<string>();
+  for (const item of backendNotifs) {
+    if (item?.referenceId) {
+      backendOrderRefIds.add(String(item.referenceId));
+    }
+  }
+
+  return localNotifs.filter((localItem) => {
+    if (!isLegacyLocalOrderNotification(localItem)) return true;
+    if (localItem.referenceId && backendOrderRefIds.has(String(localItem.referenceId))) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Dọn các thông báo đặt hàng cục bộ cũ đã có bản ghi tương ứng từ backend trong localStorage.
+ */
+export function pruneDuplicateLocalOrderNotifications(
+  currentUser: UserProfile | null | undefined,
+  backendNotifs: NotificationItem[]
+): void {
+  if (!currentUser || backendNotifs.length === 0) return;
+  const backendOrderRefIds = new Set<string>();
+  for (const item of backendNotifs) {
+    if (item?.referenceId) {
+      backendOrderRefIds.add(String(item.referenceId));
+    }
+  }
+  if (backendOrderRefIds.size === 0) return;
+
+  const currentUserId = String(currentUser.id || '');
+  const keys = [`secondlife_local_notifications_${currentUserId}`, 'secondlife_local_notifications'];
+
+  for (const key of keys) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const list: NotificationItem[] = JSON.parse(raw);
+      if (!Array.isArray(list)) continue;
+      const cleaned = list.filter(
+        (n) => !(isLegacyLocalOrderNotification(n) && n.referenceId && backendOrderRefIds.has(String(n.referenceId)))
+      );
+      if (cleaned.length !== list.length) {
+        localStorage.setItem(key, JSON.stringify(cleaned));
+      }
+    } catch {}
+  }
+}
+
 /**
  * Dọn dẹp toàn bộ dữ liệu thông báo khi đăng xuất tài khoản
  */

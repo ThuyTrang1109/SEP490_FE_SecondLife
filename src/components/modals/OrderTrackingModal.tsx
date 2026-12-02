@@ -1064,7 +1064,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     : 'bg-gray-100 hover:bg-gray-200 text-slate-700'
                     }`}
                 >
-                  Kiện {idx + 1} ({s.leg === 'SELLER_TO_CENTER' ? 'Chặng 1: Hub' : s.leg === 'CENTER_TO_SELLER' ? 'Hoàn trả' : s.leg === 'CENTER_TO_BUYER' ? 'Giao khách' : s.leg === 'SELLER_TO_BUYER' ? 'Giao trực tiếp' : s.leg === 'BUYER_TO_SELLER' ? 'Hoàn về người bán' : s.leg || 'Lalamove'})
+                  Kiện {idx + 1} ({s.leg === 'SELLER_TO_CENTER' ? 'Chặng 1: Trung tâm kiểm định' : s.leg === 'CENTER_TO_SELLER' ? 'Hoàn trả' : s.leg === 'CENTER_TO_BUYER' ? 'Giao khách' : s.leg === 'SELLER_TO_BUYER' ? 'Giao trực tiếp' : s.leg === 'BUYER_TO_SELLER' ? 'Hoàn về người bán' : s.leg || 'Lalamove'})
                 </button>
               ))}
             </div>
@@ -1180,9 +1180,9 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       <Truck className="w-3.5 h-3.5 text-orange-600" />
                       <span>
                         {activeShipment.leg === 'SELLER_TO_CENTER'
-                          ? 'Chặng 1: Người Bán ➔ Lab Hub'
+                          ? 'Chặng 1: Người Bán ➔ Lab trung tâm kiểm định'
                           : activeShipment.leg === 'CENTER_TO_BUYER'
-                            ? 'Chặng 2: Lab Hub ➔ Người mua'
+                            ? 'Chặng 2: Lab trung tâm kiểm định ➔ Người mua'
                             : activeShipment.leg === 'CENTER_TO_SELLER'
                               ? 'Chặng 2: Hoàn trả ➔ Người bán'
                               : activeShipment.leg === 'SELLER_TO_BUYER'
@@ -1377,7 +1377,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
               </div>
 
               <LalamoveProgress
-                routeBadge={returnOnly ? 'Hub → Người bán' : undefined}
+                routeBadge={returnOnly ? 'Trung tâm kiểm định → Người bán' : undefined}
                 currentStep={currentStep}
                 completeCurrentStep={hubProgress ? currentStep === 3 : currentStep === 4}
                 finalStep={hubProgress ? undefined : settlementStep}

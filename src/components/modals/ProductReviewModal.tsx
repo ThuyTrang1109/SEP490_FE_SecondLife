@@ -30,7 +30,7 @@ interface ProductReviewModalProps {
 const DEFAULT_TAGS = [
   'Đúng như mô tả',
   'Máy chạy êm ái',
-  'Kiểm định Hub chuẩn xác',
+  'Kiểm định trung tâm kiểm định chuẩn xác',
   'Đóng gói cẩn thận',
   'Giao hàng siêu tốc',
   'Người bán hỗ trợ nhiệt tình',
@@ -53,7 +53,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
   const [comment, setComment] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([
     'Đúng như mô tả',
-    'Kiểm định Hub chuẩn xác'
+    'Kiểm định trung tâm kiểm định chuẩn xác'
   ]);
   const [photos, setPhotos] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -66,12 +66,12 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
     if (existingReview) {
       setRating(existingReview.rating || 5);
       setComment(existingReview.comment || '');
-      setSelectedTags(existingReview.tags && existingReview.tags.length > 0 ? existingReview.tags : ['Đúng như mô tả', 'Kiểm định Hub chuẩn xác']);
+      setSelectedTags(existingReview.tags && existingReview.tags.length > 0 ? existingReview.tags : ['Đúng như mô tả', 'Kiểm định trung tâm kiểm định chuẩn xác']);
       setPhotos(existingReview.photos || []);
     } else {
       setRating(5);
       setComment('');
-      setSelectedTags(['Đúng như mô tả', 'Kiểm định Hub chuẩn xác']);
+      setSelectedTags(['Đúng như mô tả', 'Kiểm định trung tâm kiểm định chuẩn xác']);
       setPhotos([]);
     }
     setErrorMsg(null);
@@ -455,7 +455,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
                       }}
                       placeholder={
                         lang === 'vi'
-                          ? 'Hãy chia sẻ cảm nhận về tình trạng máy thực tế, khả năng vận hành, độ chính xác so với báo cáo kiểm định Hub và sự hỗ trợ của người bán...'
+                          ? 'Hãy chia sẻ cảm nhận về tình trạng máy thực tế, khả năng vận hành, độ chính xác so với báo cáo kiểm định trung tâm kiểm định và sự hỗ trợ của người bán...'
                           : 'Share your thoughts on the real condition, operation, Hub inspection accuracy, and seller support...'
                       }
                       className={`w-full p-2.5 bg-[#faf8f5] border border-gray-200 rounded-2xl text-xs text-[#24263e] placeholder-gray-400 focus:outline-none focus:border-[#c34c36] transition leading-relaxed resize-none ${

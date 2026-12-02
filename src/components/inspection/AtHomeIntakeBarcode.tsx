@@ -67,7 +67,7 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
         <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
         <p className="text-[11px] text-amber-900 leading-relaxed">
           {lang === 'vi'
-            ? 'Kỹ thuật viên chưa đến check-in đúng hẹn. Mã tiếp nhận tạm ẩn, Trung tâm SecondLife Hub sẽ sớm liên hệ gửi lịch mới cho bạn.'
+            ? 'Kỹ thuật viên chưa đến check-in đúng hẹn. Mã tiếp nhận tạm ẩn, Trung tâm Trung tâm kiểm định SecondLife sẽ sớm liên hệ gửi lịch mới cho bạn.'
             : 'Technician did not check in on time. Intake code is temporarily hidden; Hub will reschedule with you soon.'}
         </p>
       </div>
@@ -115,7 +115,7 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
         </div>
         <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-200/80 flex items-center gap-1 shrink-0">
           <ShieldCheck className="w-3 h-3 text-amber-600" />
-          <span>{lang === 'vi' ? 'Xác thực đúng KTV Hub' : 'Hub Verified'}</span>
+          <span>{lang === 'vi' ? 'Xác thực đúng KTV Trung tâm kiểm định' : 'Hub Verified'}</span>
         </span>
       </div>
 

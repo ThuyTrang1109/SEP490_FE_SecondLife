@@ -1401,7 +1401,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                 className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer border border-white/15"
               >
                 <Building2 className="w-3.5 h-3.5 text-[#fce5da]" />
-                <span>Về Hub quản lý</span>
+                <span>Về trung tâm kiểm định quản lý</span>
               </button>
             )}
 
@@ -2073,10 +2073,10 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                         <>
                           <div className="text-blue-900 font-bold flex items-center gap-1">
                             <Building2 className="w-3.5 h-3.5 text-blue-600" />
-                            Bàn giao nhận tại phòng Lab Hub
+                            Bàn giao nhận tại phòng Lab trung tâm kiểm định
                           </div>
                           <div className="text-gray-600">
-                            Bưu tá giao hàng tới quầy tiếp nhận Hub.
+                            Bưu tá giao hàng tới quầy tiếp nhận trung tâm kiểm định.
                           </div>
                         </>
                       )}
@@ -2088,7 +2088,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                     <div className="p-3.5 bg-amber-50/90 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-start gap-2.5 shadow-2xs">
                       <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
-                        <div className="font-bold text-amber-950">Ghi chú hướng dẫn kỹ thuật từ Hub:</div>
+                        <div className="font-bold text-amber-950">Ghi chú hướng dẫn kỹ thuật từ trung tâm kiểm định:</div>
                         <p className="leading-relaxed text-amber-900 font-medium">{dispatchNote}</p>
                       </div>
                     </div>
@@ -2454,7 +2454,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                     <div>
                       {isAtCenterOrder ? (
                         <>
-                          <strong>Bước 4 - ảnh bằng chứng hiện trạng tại Hub:</strong> Chụp và tải lên từ 1 đến 10 ảnh hiện trạng máy (ảnh toàn cảnh, chi tiết linh kiện, số serial nếu có) trực tiếp tại Trạm kiểm định.
+                          <strong>Bước 4 - ảnh bằng chứng hiện trạng tại trung tâm kiểm định:</strong> Chụp và tải lên từ 1 đến 10 ảnh hiện trạng máy (ảnh toàn cảnh, chi tiết linh kiện, số serial nếu có) trực tiếp tại Trạm kiểm định.
                         </>
                       ) : (
                         <>
@@ -2633,7 +2633,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                       <div>
                         <strong className="text-emerald-950 text-sm block">
                           {isAtCenterOrder
-                            ? 'Đơn hàng đã có kết quả kiểm định chính thức từ Hub'
+                            ? 'Đơn hàng đã có kết quả kiểm định chính thức từ trung tâm kiểm định'
                             : 'Đơn hàng đã có kết quả kiểm định chính thức & niêm phong số hóa'}
                         </strong>
                         <span className="text-[11px] text-emerald-800">
@@ -2825,7 +2825,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                         </div>
                         <div className="text-[11px] text-gray-500 font-mono">
                           {isAtCenterOrder ? (
-                            <span>Chứng thư số: • Hình thức: Kiểm định tại Lab Hub</span>
+                            <span>Chứng thư số: • Hình thức: Kiểm định tại Lab trung tâm kiểm định</span>
                           ) : (
                             <span>Chứng thư số: • Hình thức: Kiểm định tận nơi tại nhà</span>
                           )}

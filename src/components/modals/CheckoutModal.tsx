@@ -50,7 +50,6 @@ import {
 import { orderService, walletService, shippingService, GhnLocation, inspectorService, InspectionQuoteResponse, InspectionTravelTierDto } from '../../services';
 import { translateApiError, ApiError } from '../../services/apiClient';
 import { LalamoveAddressPicker, getCityCoordinates, normalizeCityKey } from '../common/LalamoveAddressPicker';
-import { saveScopedLocalNotification } from '../../utils/notificationStorage';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 import { formatLalamoveVehicle, formatShippingLeg } from '../../utils/lalamoveVehicle';
@@ -1716,12 +1715,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               trackingNumber: '',
               status: 'PENDING',
               origin: listing.sellerAddress || listing.location || 'Địa chỉ kho người bán',
-              destination: selectedCenter?.address ? `${selectedCenter.name} (${selectedCenter.address})` : (selectedCenter?.name || 'Trạm kiểm định secondLife Hub Lab'),
+              destination: selectedCenter?.address ? `${selectedCenter.name} (${selectedCenter.address})` : (selectedCenter?.name || 'Trạm kiểm định Trung tâm kiểm định SecondLife Lab'),
               estimatedDelivery: 'Trong ngày',
               timeline: [
                 {
                   timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-                  description: `Khởi tạo đơn hàng kiểm định Hub (${selectedCenter?.name || 'Hub'}). Chờ bưu tá Lalamove điều phối lấy hàng chuyển về Hub.`,
+                  description: `Khởi tạo đơn hàng kiểm định trung tâm kiểm định (${selectedCenter?.name || 'Hub'}). Chờ bưu tá Lalamove điều phối lấy hàng chuyển về trung tâm kiểm định.`,
                   location: selectedCenter?.address || selectedCenter?.name || 'Hệ thống SecondLife Escrow'
                 }
               ]
@@ -1732,13 +1731,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               carrier: 'Lalamove',
               trackingNumber: '',
               status: 'PENDING',
-              origin: selectedCenter?.address ? `${selectedCenter.name} (${selectedCenter.address})` : (selectedCenter?.name || 'Trạm kiểm định secondLife Hub Lab'),
+              origin: selectedCenter?.address ? `${selectedCenter.name} (${selectedCenter.address})` : (selectedCenter?.name || 'Trạm kiểm định Trung tâm kiểm định SecondLife Lab'),
               destination: fullAddress,
               estimatedDelivery: 'Giao nhanh trong ngày sau khi đạt chuẩn kiểm định',
               timeline: [
                 {
                   timestamp: '--:--',
-                  description: 'Chờ hoàn tất quy trình kiểm định và dán tem niêm phong NFC tại Hub Lab.',
+                  description: 'Chờ hoàn tất quy trình kiểm định và dán tem niêm phong NFC tại trung tâm kiểm định Lab.',
                   location: selectedCenter?.address || selectedCenter?.name || 'Trung tâm kiểm định SecondLife'
                 }
               ]
@@ -1903,57 +1902,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             } catch { }
           }
 
-          // Dispatch notification specifically for seller (and buyer)
-          const sellerNotifTitle = isInspected
-            ? (inspectionMethod === 'AT_HOME'
-              ? 'Yêu cầu kiểm định tại nhà mới (Hẹn lịch KTV)'
-              : 'Yêu cầu kiểm định mới (Chờ bạn xác nhận)')
-            : 'Đơn đặt hàng mới cần xác nhận';
-
-          const sellerNotifMsg = isInspected
-            ? (inspectionMethod === 'AT_HOME'
-              ? `Khách mua ${buyerName || 'Khách hàng'} vừa đặt đơn kiểm định tại nhà cho "${listing.title}". Người bán vui lòng vào đơn hàng để xác nhận và hẹn lịch KTV đến tận nơi thẩm định!`
-              : `Khách mua ${buyerName || 'Khách hàng'} vừa gửi yêu cầu kiểm định cho sản phẩm "${listing.title}". Người bán vui lòng vào đơn hàng để xác nhận đồng ý kiểm định!`)
-            : `Khách mua ${buyerName || 'Khách hàng'} vừa đặt mua sản phẩm "${listing.title}". Vui lòng xác nhận đơn hàng!`;
-
-          const sellerNotifItem = {
-            id: `notif-seller-inspection-${orderId}`,
-            recipientId: targetSellerId,
-            recipientRole: 'seller',
-            sellerName: targetSellerName,
-            sellerEmail: targetSellerEmail,
-            recipientName: targetSellerName,
-            recipientEmail: targetSellerEmail,
-            title: sellerNotifTitle,
-            message: sellerNotifMsg,
-            type: 'INSPECTION_SELLER_REQUEST' as const,
-            referenceId: orderId,
-            referenceType: 'INSPECTION_ORDER' as const,
-            actionUrl: paths.orders('seller', orderId) + '?filter=awaiting_pickup',
-            isRead: false,
-            readAt: null,
-            createdAt: new Date().toISOString(),
-            inspectionMethod: isInspected ? inspectionMethod : undefined,
-          };
-          saveScopedLocalNotification(sellerNotifItem as any, targetSellerId, 'seller');
-
-          // Buyer local notification
-          const buyerNotifItem = {
-            id: `notif-buyer-${orderId}`,
-            recipientId: currentUser?.id,
-            recipientRole: 'buyer',
-            title: isInspected ? 'Đặt đơn kiểm định thành công' : 'Đặt đơn hàng thành công',
-            message: `Bạn đã đặt mua sản phẩm "${listing.title}". Đang chờ Người bán xác nhận!`,
-            type: isInspected ? 'INSPECTION' : 'ORDER',
-            referenceId: orderId,
-            referenceType: isInspected ? 'INSPECTION_ORDER' : 'ORDER',
-            actionUrl: paths.orders('buyer', orderId) + (isInspected ? '?filter=inspecting' : ''),
-            isRead: false,
-            readAt: null,
-            createdAt: new Date().toISOString(),
-          };
-          saveScopedLocalNotification(buyerNotifItem as any, currentUser?.id, 'buyer');
+          // Backend (PaidOrderServiceImpl / InspectionServiceImpl) already persists & pushes
+          // the authoritative order notifications for buyer and seller. Trigger a refresh so the
+          // bell pulls the real backend notification immediately without creating a duplicate local item.
           try {
+            window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
             window.dispatchEvent(new CustomEvent('secondlife_order_placed_signal', { detail: newOrder }));
             window.dispatchEvent(new CustomEvent('secondlife_listing_status_changed', { detail: { id: listing.id, status: 'reserved' } }));
             window.dispatchEvent(new CustomEvent('secondlife_inspection_task_created', { detail: newOrder }));
@@ -2089,38 +2042,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     } catch { }
 
     try {
-      const targetSellerId = listing.sellerId || (listing as any).seller?.id;
-      const sellerNotifItem = {
-        id: `notif-seller-${paidOrder.id}`,
-        recipientId: targetSellerId,
-        recipientRole: 'seller',
-        title: 'Đơn đặt hàng mới đã ký quỹ Escrow',
-        message: `Khách mua ${buyerName || 'Khách hàng'} vừa ký quỹ thành công cho sản phẩm "${listing.title}". Vui lòng xác nhận đơn hàng!`,
-        type: 'ORDER' as const,
-        referenceId: paidOrder.id,
-        referenceType: 'ORDER',
-        actionUrl: paths.orders('seller', paidOrder.id) + '?filter=awaiting_pickup',
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(sellerNotifItem, targetSellerId, 'seller');
-
-      const buyerNotifItem = {
-        id: `notif-buyer-${paidOrder.id}`,
-        recipientId: currentUser?.id,
-        recipientRole: 'buyer',
-        title: 'Ký quỹ đơn hàng thành công',
-        message: `Bạn đã ký quỹ Escrow thành công cho đơn #${paidOrder.id.slice(0, 8)}. Người bán sẽ sớm chuẩn bị hàng!`,
-        type: 'ORDER' as const,
-        referenceId: paidOrder.id,
-        referenceType: 'ORDER',
-        actionUrl: paths.orders('buyer', paidOrder.id),
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(buyerNotifItem, currentUser?.id, 'buyer');
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     } catch { }
 
     setTimeout(() => {
@@ -2627,7 +2549,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             </span>
                           </div>
                         </div>
-
                         <p className="text-[11px] text-emerald-900/90 leading-relaxed pt-1">
                           {lang === 'vi'
                             ? 'Sản phẩm này đã vượt qua quy trình kiểm định kỹ thuật của SecondLife trước khi đăng bán. Bạn có thể đặt mua giao thẳng ngay với bảo vệ Escrow 100%.'
@@ -2660,7 +2581,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                           <div>
                             <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
-                              {lang === 'vi' ? 'Kiểm định hàng qua Hub' : 'Hub Lab Inspection'}
+                              {lang === 'vi' ? 'Kiểm định hàng qua trung tâm kiểm định' : 'Hub Lab Inspection'}
                             </h5>
                             <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
                               Verify Then Ship
@@ -2670,7 +2591,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                         <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
                           {lang === 'vi'
-                            ? 'Kỹ sư Hub Lab kiểm định kỹ thuật sản phẩm.'
+                            ? 'Kỹ sư trung tâm kiểm định Lab kiểm định kỹ thuật sản phẩm.'
                             : 'Engineers inspect technical condition, apply tamper NFC seal before final delivery.'}
                         </p>
 
@@ -2867,7 +2788,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           <span>{lang === 'vi' ? '1. Trung tâm kiểm định tiếp nhận' : '1. Assigned Inspection Hub'}</span>
                           <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-xs">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            {lang === 'vi' ? 'Hệ thống trạm Hub chính thức' : 'Official Verified Hubs'}
+                            {lang === 'vi' ? 'Hệ thống trung tâm kiểm định chính thức' : 'Official Verified Hubs'}
                           </span>
                         </label>
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -3132,7 +3053,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                   <span className="font-bold text-slate-800">0 ₫</span>
                                 </div>
                                 <div className="text-[10px] text-slate-400 italic pl-2">
-                                  ↳ {lang === 'vi' ? '(Kiểm định trực tiếp tại nhà người bán, không phát sinh cước hoàn chuyển Hub)' : '(Direct on-site inspection, no Hub return shipping needed)'}
+                                  ↳ {lang === 'vi' ? '(Kiểm định trực tiếp tại nhà người bán, không phát sinh cước hoàn chuyển trung tâm kiểm định)' : '(Direct on-site inspection, no Hub return shipping needed)'}
                                 </div>
                                 <p className="text-[10px] text-slate-600 leading-relaxed pt-0.5">
                                   {lang === 'vi'
@@ -3958,7 +3879,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <div className="flex justify-between text-slate-600 text-[11px] items-center">
                       <span>Hình thức giao nhận:</span>
                       <span className="font-bold text-slate-800">
-                        Kiểm định qua Hub
+                        Kiểm định qua trung tâm kiểm định
                       </span>
                     </div>
 
@@ -3995,7 +3916,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-600 flex items-center gap-1">
-                              <span>• {lang === 'vi' ? 'Cước Lalamove giao Hub:' : 'Lalamove to Hub:'}</span>
+                              <span>• {lang === 'vi' ? 'Cước Lalamove giao trung tâm kiểm định:' : 'Lalamove to Hub:'}</span>
                               {atCenterShippingQuote?.outbound?.serviceType && (
                                 <span className="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.2 rounded font-semibold">
                                   {formatLalamoveVehicle(atCenterShippingQuote.outbound.serviceType).name}

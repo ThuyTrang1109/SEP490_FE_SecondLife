@@ -1376,7 +1376,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
     if (['admin', 'staff', 'inspector'].includes(currentUser?.role || '')) {
       setSellerFormError(
         lang === 'vi'
-          ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư Hub (Inspector) không được phép đăng ký làm Người Bán.'
+          ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư trung tâm kiểm định (Inspector) không được phép đăng ký làm Người Bán.'
           : 'Administrator, Staff, and Hub Inspector accounts are not allowed to register as a Seller.'
       );
       return;
@@ -1498,7 +1498,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       return;
     }
     if (!sellerTermsAgreed) {
-      setSellerFormError('Vui lòng đồng ý với cam kết chất lượng Hub và cơ chế Escrow.');
+      setSellerFormError('Vui lòng đồng ý với cam kết chất lượng Trung tâm kiểm định và cơ chế Escrow.');
       return;
     }
 
@@ -1847,7 +1847,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
         };
       case 'inspector':
         return {
-          label: lang === 'vi' ? 'Kỹ sư giám định Hub (Certified Lab Tech)' : 'Certified Lab Tech',
+          label: lang === 'vi' ? 'Kỹ sư giám định trung tâm kiểm định (Certified Lab Tech)' : 'Certified Lab Tech',
           className: 'bg-purple-500/15 text-purple-600 border-purple-500/30',
         };
       case 'admin':
@@ -2037,7 +2037,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                 ) : currentUser.role === 'inspection_center' ? (
                   <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 px-3.5 py-1.5 rounded-xl border border-blue-200/80 font-bold text-xs shadow-2xs">
                     <Building className="w-4 h-4 text-blue-600" />
-                    <span>{lang === 'vi' ? 'Trạm kiểm định Hub' : 'Inspection Hub'}</span>
+                    <span>{lang === 'vi' ? 'Trung tâm kiểm định' : 'Inspection Hub'}</span>
                   </div>
                 ) : currentUser.role === 'inspector' ? (
                   <div className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-800 px-3.5 py-1.5 rounded-xl border border-blue-200/80 font-bold text-xs shadow-2xs">
@@ -3185,7 +3185,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                 </h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {lang === 'vi'
-                    ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư Hub (Inspector) không được phép đăng ký làm Người Bán trên sàn SecondLife nhằm đảm bảo tính minh bạch, độc lập và bảo mật hệ thống.'
+                    ? 'Tài khoản Quản trị viên (Admin), Nhân viên (Staff) và Kỹ sư trung tâm kiểm định (Inspector) không được phép đăng ký làm Người Bán trên sàn SecondLife nhằm đảm bảo tính minh bạch, độc lập và bảo mật hệ thống.'
                     : 'Administrator, Staff, and Hub Inspector accounts are restricted from registering as Sellers on SecondLife to ensure system integrity and compliance.'}
                 </p>
                 <button
@@ -3213,7 +3213,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                   </div>
                   <p className="text-xs text-slate-500">
                     {lang === 'vi'
-                      ? 'Quản lý thông tin gian hàng và địa chỉ kho lấy hàng để đăng bán thiết bị qua Hub kiểm định 48 bước và nhận tiền bảo lãnh qua Escrow.'
+                      ? 'Quản lý thông tin gian hàng và địa chỉ kho lấy hàng để đăng bán thiết bị qua trung tâm kiểm định kiểm định 48 bước và nhận tiền bảo lãnh qua Escrow.'
                       : 'Manage your store profile and warehouse pickup location for 48-point Hub inspection and secure Escrow payouts.'}
                   </p>
                 </div>
@@ -3516,7 +3516,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                           </h5>
                           <p className="text-[11px] text-slate-500">
                             {lang === 'vi'
-                              ? 'Điền thông tin để Kỹ sư Hub và đơn vị vận chuyển đến nhận thiết bị giám định'
+                              ? 'Điền thông tin để Kỹ sư trung tâm kiểm định và đơn vị vận chuyển đến nhận thiết bị giám định'
                               : 'Fill in details so Hub inspectors and couriers can collect devices for inspection'}
                           </p>
                         </div>

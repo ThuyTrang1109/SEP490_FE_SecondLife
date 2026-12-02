@@ -156,7 +156,7 @@ export const PrintTamperSealModal: React.FC<PrintTamperSealModalProps> = ({
               <span>CẢNH BÁO AN NINH: TỪ CHỐI NHẬN NẾU TEM CÓ DẤU HIỆU BÓC HOẶC RÁCH</span>
             </div>
             <div className="text-[9px] text-slate-500 font-medium mt-0.5">
-              Hệ thống lưu vết quét QR tại trạm Hub, Shipper và Người mua. Trách nhiệm thuộc bên làm rách tem.
+              Hệ thống lưu vết quét QR tại trung tâm kiểm định, Shipper và Người mua. Trách nhiệm thuộc bên làm rách tem.
             </div>
           </div>
         </div>

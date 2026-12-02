@@ -465,7 +465,7 @@ export function OrderDetailActions({
                                           title={lang === 'vi' ? 'Đồng ý với ngày giờ mới mà Trung tâm kiểm định đề xuất' : 'Accept Hub suggested appointment'}
                                         >
                                           <Check className="w-4 h-4 stroke-[2.5]" />
-                                          <span>{lang === 'vi' ? 'Đồng Ý lịch mới của Hub' : 'Accept Center Schedule'}</span>
+                                          <span>{lang === 'vi' ? 'Đồng Ý lịch mới của trung tâm kiểm định' : 'Accept Center Schedule'}</span>
                                         </button>
                                         <button
                                           type="button"
@@ -565,28 +565,28 @@ export function OrderDetailActions({
                                     className="flex-1 py-2.5 px-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs cursor-default select-none"
                                   >
                                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                    <span>{lang === 'vi' ? 'Kiện hàng đã giao tới Hub kiểm định' : 'Delivered to Inspection Hub'}</span>
+                                    <span>{lang === 'vi' ? 'Kiện hàng đã giao tới trung tâm kiểm định kiểm định' : 'Delivered to Inspection Hub'}</span>
                                   </div>
                                 ) : detailInboundProgress?.step === 2 ? (
                                   <div
                                     className="flex-1 py-2.5 px-4 bg-cyan-50 border border-cyan-200 text-cyan-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs cursor-default select-none"
                                   >
                                     <Truck className="w-4 h-4 text-cyan-600" />
-                                    <span>{lang === 'vi' ? 'Tài xế đang giao kiện hàng tới Hub' : 'In Transit to Hub'}</span>
+                                    <span>{lang === 'vi' ? 'Tài xế đang giao kiện hàng tới trung tâm kiểm định' : 'In Transit to Hub'}</span>
                                   </div>
                                 ) : detailInboundProgress?.label === (lang === 'vi' ? 'Vận đơn đã hủy' : 'Shipment cancelled') ? (
                                   <div
                                     className="flex-1 py-2.5 px-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs cursor-default select-none pointer-events-none"
                                   >
                                     <XCircle className="w-4 h-4 text-rose-600" />
-                                    <span>{lang === 'vi' ? 'Vận đơn đến Hub đã hủy' : 'Shipment to Hub Cancelled'}</span>
+                                    <span>{lang === 'vi' ? 'Vận đơn đến trung tâm kiểm định đã hủy' : 'Shipment to Hub Cancelled'}</span>
                                   </div>
                                 ) : detailInboundProgress?.label === (lang === 'vi' ? 'Vận đơn thất bại' : 'Shipment failed') ? (
                                   <div
                                     className="flex-1 py-2.5 px-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs cursor-default select-none pointer-events-none"
                                   >
                                     <AlertCircle className="w-4 h-4 text-rose-600" />
-                                    <span>{lang === 'vi' ? 'Vận đơn đến Hub thất bại' : 'Shipment to Hub Failed'}</span>
+                                    <span>{lang === 'vi' ? 'Vận đơn đến trung tâm kiểm định thất bại' : 'Shipment to Hub Failed'}</span>
                                   </div>
                                 ) : (
                                   <div

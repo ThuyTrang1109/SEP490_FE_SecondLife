@@ -267,11 +267,11 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
       const confirmed = await dialogService.confirm(
         `Xác nhận tạo vận đơn Lalamove giao “${order.postTitle || 'sản phẩm'}” theo báo giá đã thanh toán qua Escrow?`,
         {
-          title: 'Giao hàng từ Hub đến người mua',
+          title: 'Giao hàng từ trung tâm kiểm định đến người mua',
           confirmText: 'Tạo vận đơn',
           cancelText: 'Hủy bỏ',
           routeDetails: {
-            originTitle: 'Điểm lấy hàng (Từ Hub)',
+            originTitle: 'Điểm lấy hàng (Từ trung tâm kiểm định)',
             originName: hubName,
             originAddress: hubAddress,
             destinationTitle: 'Điểm giao hàng (Đến Người mua)',

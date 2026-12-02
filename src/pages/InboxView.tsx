@@ -72,14 +72,29 @@ export const InboxView: React.FC<InboxViewProps> = ({
   const chatRoute = resolveAppRoute(routeLocation, currentUser?.role || currentRole);
   const requestedPostId = inspectionChatParams(routeLocation).get('postId');
   const selectedRoomId = chatRoute.params.conversationId || (requestedPostId ? null : initialRoomId) || null;
-  const [activeTab, setActiveTab] = useState<'chats' | 'negotiations'>('chats');
+  const [activeTab, setActiveTab] = useState<'chats' | 'negotiations'>(() =>
+    chatRoute.section === 'negotiations' ? 'negotiations' : 'chats'
+  );
   const [rooms, setRooms] = useState<ChatRoomDto[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
 
   // Negotiations state
-  const [negotiationTab, setNegotiationTab] = useState<'seller' | 'buyer'>('seller');
+  const [negotiationTab, setNegotiationTab] = useState<'seller' | 'buyer'>(() =>
+    chatRoute.path.startsWith('/buyer/') ? 'buyer' : 'seller'
+  );
+
+  useEffect(() => {
+    if (chatRoute.section === 'negotiations') {
+      setActiveTab('negotiations');
+      if (chatRoute.path.startsWith('/buyer/')) {
+        setNegotiationTab('buyer');
+      } else if (chatRoute.path.startsWith('/seller/')) {
+        setNegotiationTab('seller');
+      }
+    }
+  }, [chatRoute.section, chatRoute.path]);
   const [sellerNegotiations, setSellerNegotiations] = useState<Negotiation[]>([]);
   const [buyerNegotiations, setBuyerNegotiations] = useState<Negotiation[]>([]);
   const [loadingNegotiations, setLoadingNegotiations] = useState<boolean>(false);
@@ -835,7 +850,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
               </h3>
               <p className="text-xs text-slate-500 max-w-sm">
                 {lang === 'vi'
-                  ? 'Trang chat riêng hỗ trợ trao đổi tin nhắn trực tiếp, đàm phán giá và bảo lãnh giao dịch an toàn 100% qua Quỹ tín thác Escrow của SecondLife Hub.'
+                  ? 'Trang chat riêng hỗ trợ trao đổi tin nhắn trực tiếp, đàm phán giá và bảo lãnh giao dịch an toàn 100% qua Quỹ tín thác Escrow của Trung tâm kiểm định SecondLife.'
                   : 'Direct private chat supporting negotiations, inspection proposals and 100% Escrow safe transactions.'}
               </p>
             </div>

@@ -469,13 +469,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                   Tạo vận đơn • Lalamove
                 </h3>
                 <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  {isHubInspection ? 'Chặng 1: Gửi Hub' : isAtHome ? 'Giao trực tiếp (Kiểm định tại nhà đạt)' : 'Giao thẳng'}
+                  {isHubInspection ? 'Chặng 1: Gửi trung tâm kiểm định' : isAtHome ? 'Giao trực tiếp (Kiểm định tại nhà đạt)' : 'Giao thẳng'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
                 Mã đơn hàng: <strong className="font-mono text-slate-700">#{order.id.slice(0, 12).toUpperCase()}</strong> •{' '}
                 {isHubInspection
-                  ? 'Lộ trình chuyển kiện hàng đến trạm kiểm định secondLife Hub (Cước Sàn thanh toán)'
+                  ? 'Lộ trình chuyển kiện hàng đến trạm kiểm định Trung tâm kiểm định SecondLife (Cước Sàn thanh toán)'
                   : isAtHome
                     ? 'Đơn kiểm định tại nhà đã Đạt chuẩn & Khách đã xác nhận mua. Vận chuyển trực tiếp từ Người Bán đến Người Mua qua Lalamove'
                     : 'Vận chuyển trực tiếp từ Người Bán đến Người Mua'}
@@ -547,7 +547,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
               <span className="font-extrabold uppercase text-[10px] sm:text-[11px] text-slate-500 tracking-wider flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-blue-600" />
                 {isHubInspection
-                  ? 'Lộ trình Chặng 1: Kho người bán ➔ trạm kiểm định secondLife Hub'
+                  ? 'Lộ trình Chặng 1: Kho người bán ➔ trạm kiểm định Trung tâm kiểm định SecondLife'
                   : isAtHome
                     ? 'Lộ trình giao hàng trực tiếp: Kho người bán ➔ Khách mua hàng'
                     : 'Lộ trình nhận & giao hàng Lalamove'}
@@ -661,13 +661,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                   <div className="flex items-start gap-1.5 text-emerald-800 leading-snug">
                     <span className="font-bold shrink-0">✅ Nếu ĐẠT:</span>
                     <span>
-                      Hub kích hoạt Chặng 2 giao tận tay khách mua: <strong>{buyerContactName}</strong> ({buyerContactPhone || 'Đã xác minh'}).
+                      Trung tâm kiểm định kích hoạt Chặng 2 giao tận tay khách mua: <strong>{buyerContactName}</strong> ({buyerContactPhone || 'Đã xác minh'}).
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5 text-rose-800 leading-snug pt-1 border-t border-slate-100">
                     <span className="font-bold shrink-0">❌ Nếu KHÔNG ĐẠT:</span>
                     <span>
-                      Hub hoàn trả hàng về kho <strong>Người bán</strong>. Phần dư dự phòng cước trả hàng được hoàn cho hai bên theo tỷ lệ đã thống nhất sau khi trừ cước thực tế.
+                      Trung tâm kiểm định hoàn trả hàng về kho <strong>Người bán</strong>. Phần dư dự phòng cước trả hàng được hoàn cho hai bên theo tỷ lệ đã thống nhất sau khi trừ cước thực tế.
                     </span>
                   </div>
                 </div>

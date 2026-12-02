@@ -4,7 +4,6 @@ import { inspectorService } from '../../services/inspectorService';
 import { orderService } from '../../services/orderService';
 import { shippingService } from '../../services/shippingService';
 import { formatVND } from '../../utils/translations';
-import { saveScopedLocalNotification } from '../../utils/notificationStorage';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 import type { ConfirmDialogState } from '../../types/orders/orderTypes';
 
@@ -80,7 +79,7 @@ export function createSellerOrderActions({
         ? (orderHasInspection
           ? (isFeeSplit
             ? `Xác nhận đồng ý yêu cầu kiểm định! Bạn sẽ nộp phần phí ${formatVND(sellerFee)} từ Ví SecondLife vào Escrow.`
-            : 'Xác nhận đồng ý yêu cầu kiểm định của người mua! Hệ thống sẽ tạo mã QR kiểm định để bạn dán lên kiện hàng gửi sang Hub (hoặc KTV quét khi đến nhà).')
+            : 'Xác nhận đồng ý yêu cầu kiểm định của người mua! Hệ thống sẽ tạo mã QR kiểm định để bạn dán lên kiện hàng gửi sang trung tâm kiểm định (hoặc KTV quét khi đến nhà).')
           : 'Xác nhận bạn chấp nhận chuẩn bị đơn hàng này cho người mua?')
         : (orderHasInspection
           ? 'Confirm inspection request from buyer? An inspection QR code will be generated.'
@@ -197,25 +196,16 @@ export function createSellerOrderActions({
             } catch { }
           }
 
-          // Phát tín hiệu thông báo task cho Trung tâm kiểm định điều phối
+          // Backend already persists & pushes authoritative notifications; refresh UI signals only.
           if (orderHasInspection) {
-            const centerNotif = {
-              id: `notif-center-task-${orderId}`,
-              recipientRole: 'inspection_center',
-              title: 'Nhiệm vụ kiểm định mới cần điều phối',
-              message: `Người bán đã đồng ý kiểm định cho đơn #${orderId.slice(0, 8)}. Trung tâm vui lòng điều phối và phân công KTV!`,
-              type: 'INSPECTION_TASK' as const,
-              referenceId: orderId,
-              referenceType: 'INSPECTION_ORDER',
-              actionUrl: '/inspection-center/dispatch',
-              isRead: false,
-              readAt: null,
-              createdAt: new Date().toISOString(),
-            };
-            saveScopedLocalNotification(centerNotif, undefined, 'inspection_center');
             try {
+              window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
               window.dispatchEvent(new CustomEvent('secondlife_inspection_task_created', { detail: { orderId, order: updatedOrder } }));
               window.dispatchEvent(new CustomEvent('secondlife_order_placed_signal', { detail: { orderId } }));
+            } catch { }
+          } else {
+            try {
+              window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
             } catch { }
           }
 

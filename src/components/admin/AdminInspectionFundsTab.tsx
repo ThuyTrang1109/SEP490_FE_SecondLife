@@ -74,13 +74,13 @@ function renderInspectionOrderStatus(status?: string | null) {
     case 'RECEIVED_AT_CENTER':
       return (
         <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
-          Đã nhận tại Hub
+          Đã nhận tại trung tâm kiểm định
         </span>
       );
     case 'SHIPPING_TO_CENTER':
       return (
         <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
-          Đang giao đến Hub
+          Đang giao đến trung tâm kiểm định
         </span>
       );
     case 'WAITING_SELLER_APPROVAL':
@@ -438,14 +438,14 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
             {formatVND(metrics.totalHeldReserves)}
           </div>
           <p className="text-[11px] text-slate-500">
-            Dự phòng trả cước Hub ➔ Seller nếu trả hàng
+            Dự phòng trả cước trung tâm kiểm định ➔ Seller nếu trả hàng
           </p>
         </div>
 
         {/* Card 3: Chờ quyết toán */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-1 border-l-4 border-l-blue-500">
           <div className="flex items-center justify-between text-slate-500">
-            <span className="text-[10px] font-bold uppercase tracking-wider">Chờ quyết toán Hub</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider">Chờ quyết toán Trung tâm kiểm định</span>
             <Clock className="w-4 h-4 text-blue-500" />
           </div>
           <div className="text-2xl font-black font-mono text-blue-700">
@@ -466,7 +466,7 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
             {metrics.settledCount} <span className="text-xs font-medium text-slate-500">đơn</span>
           </div>
           <p className="text-[11px] text-slate-500">
-            Đã thanh toán cho Hub và hoàn tiền thừa
+            Đã thanh toán cho trung tâm kiểm định và hoàn tiền thừa
           </p>
         </div>
       </div>
@@ -632,7 +632,7 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
                             ? 'bg-purple-100 text-purple-800'
                             : 'bg-blue-100 text-blue-800'
                             }`}>
-                            {ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Lab Hub'}
+                            {ord.orderType === 'AT_HOME' ? 'Tại nhà' : 'Tại Lab trung tâm kiểm định'}
                           </span>
                         </div>
                       </td>

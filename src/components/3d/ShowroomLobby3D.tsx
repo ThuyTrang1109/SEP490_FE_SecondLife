@@ -94,7 +94,7 @@ export const ShowroomLobby3D: React.FC<ShowroomLobby3DProps> = ({
 
           <p className="text-[#2b1d16]/85 text-xs sm:text-sm leading-relaxed max-w-xl font-bold">
             {lang === 'vi'
-              ? 'Kiểm tra chi tiết thiết bị với ảnh thực tế các góc chuẩn, tra cứu biên bản kiểm định phần cứng tại Hub và thanh toán được bảo vệ trọn vẹn qua Quỹ tín thác.'
+              ? 'Kiểm tra chi tiết thiết bị với ảnh thực tế các góc chuẩn, tra cứu biên bản kiểm định phần cứng tại trung tâm kiểm định và thanh toán được bảo vệ trọn vẹn qua Quỹ tín thác.'
               : 'Inspect devices with 5 standard real photos, verify hardware hub reports, and pay safely via Escrow protection.'}
           </p>
 

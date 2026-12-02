@@ -85,7 +85,7 @@ export function AssignInspectorModal({
               <p className="text-[11px] text-gray-400">
                 {assignModalOrder.orderType === 'AT_HOME'
                   ? 'Giao task kiểm tra và ấn định lịch hẹn khảo sát tại nhà khách'
-                  : 'Giao task kiểm tra kỹ thuật tại trạm Lab Hub'}
+                  : 'Giao task kiểm tra kỹ thuật tại trạm Lab trung tâm kiểm định'}
               </p>
             </div>
           </div>
@@ -129,7 +129,7 @@ export function AssignInspectorModal({
             <div>
               <span className="text-gray-400">Hình thức: </span>
               <strong className="text-gray-800">
-                {assignModalOrder.orderType === 'AT_HOME' ? 'Tại nhà khách (Tận Nơi)' : 'Tại Lab Hub (Trung Tâm)'}
+                {assignModalOrder.orderType === 'AT_HOME' ? 'Tại nhà khách (Tận Nơi)' : 'Tại Lab trung tâm kiểm định (Trung Tâm)'}
               </strong>
             </div>
             <div>

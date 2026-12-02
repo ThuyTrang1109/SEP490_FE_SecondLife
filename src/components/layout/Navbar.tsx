@@ -101,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="hidden sm:inline text-white/30 shrink-0">|</span>
             <span className="hidden md:inline text-white/80 font-medium truncate">
               {lang === 'vi'
-                ? 'Bảo vệ tài chính qua Quỹ tín thác & Kiểm định chuyên gia SecondLife Hub'
+                ? 'Bảo vệ tài chính qua Quỹ tín thác & Kiểm định chuyên gia Trung tâm kiểm định SecondLife'
                 : 'Escrow buyer protection & Certified hardware inspection'}
             </span>
           </div>

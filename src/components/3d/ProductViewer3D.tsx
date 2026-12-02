@@ -590,7 +590,7 @@ export const ProductViewer3D: React.FC<ProductViewer3DProps> = ({ listing, lang,
                 <div className="truncate">
                   <div className="font-bold truncate">{lang === 'vi' ? spot.titleVi : spot.titleEn}</div>
                   <div className={`text-[10px] ${isActive ? 'text-white/90' : 'text-slate-500'} truncate`}>
-                    {spot.status === 'passed' ? '✓ Đạt 100%' : spot.status === 'verified' ? '★ Xác thực Hub' : '⚠ Vi xước nhẹ'}
+                    {spot.status === 'passed' ? '✓ Đạt 100%' : spot.status === 'verified' ? '★ Xác thực Trung tâm kiểm định' : '⚠ Vi xước nhẹ'}
                   </div>
                 </div>
                 <div

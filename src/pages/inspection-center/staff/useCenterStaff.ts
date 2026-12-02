@@ -109,7 +109,7 @@ export function useCenterStaff({ centerId, showNotice }: Options) {
   // Helper: Copy credentials to clipboard
   const handleCopyCredentials = () => {
     if (!createdStaffSuccessData) return;
-    const text = `Tài khoản KTV SecondLife Hub:\n- Họ tên: ${createdStaffSuccessData.fullName}\n- Email: ${createdStaffSuccessData.email}\n- Mật khẩu: ${createdStaffSuccessData.password}\n- Link đăng nhập: ${window.location.origin}/login`;
+    const text = `Tài khoản KTV Trung tâm kiểm định SecondLife:\n- Họ tên: ${createdStaffSuccessData.fullName}\n- Email: ${createdStaffSuccessData.email}\n- Mật khẩu: ${createdStaffSuccessData.password}\n- Link đăng nhập: ${window.location.origin}/login`;
     navigator.clipboard.writeText(text);
     setHasCopiedCredentials(true);
     setTimeout(() => setHasCopiedCredentials(false), 3000);

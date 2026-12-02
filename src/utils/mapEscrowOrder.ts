@@ -428,7 +428,7 @@ export function mapEscrowOrder(bOrd: any, {
     cachedBuyer?.buyerAddress ||
     bOrd.buyerAddress ||
     (currentUser && currentUser.id === bOrd.buyerId ? (currentUser.address || currentUser.pickupAddress) : undefined) ||
-    (isInspectionOrder && bOrd.orderType !== 'AT_HOME' ? 'Trạm kiểm định secondLife Hub' : 'Địa chỉ nhận hàng của người mua');
+    (isInspectionOrder && bOrd.orderType !== 'AT_HOME' ? 'Trạm kiểm định Trung tâm kiểm định SecondLife' : 'Địa chỉ nhận hàng của người mua');
 
   const itemPrice = Number(bOrd.itemPriceVnd || bOrd.finalItemPrice || bOrd.postPrice || bOrd.finalPrice || bOrd.price || bOrd.listing?.priceVnd || matchedListing?.priceVnd || 0);
   const shipFee = Number(bOrd.shippingFeeVnd || bOrd.shippingFee || bOrd.finalShippingFee || 0);
@@ -609,7 +609,7 @@ export function mapEscrowOrder(bOrd: any, {
             {
               timestamp: bOrd.createdAt ? new Date(bOrd.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--',
               description: '',
-              location: 'Hệ thống SecondLife Hub'
+              location: 'Hệ thống Trung tâm kiểm định SecondLife'
             }
           ]
         },

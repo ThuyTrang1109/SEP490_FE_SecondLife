@@ -187,7 +187,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
       o.totalAmount,
       `"${o.status}"`,
       `"${o.escrowStatus}"`,
-      o.hasInspection ? 'Có kiểm định Hub' : 'Trực tiếp',
+      o.hasInspection ? 'Có kiểm định trung tâm kiểm định' : 'Trực tiếp',
     ]);
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -205,49 +205,52 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     switch (status) {
       case 'COMPLETED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Hoàn thành
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Hoàn thành
           </span>
         );
       case 'CONFIRMED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
-            <Check className="w-3 h-3 text-sky-600" /> Seller đã xác nhận
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap"
+            title="Seller đã xác nhận"
+          >
+            <Check className="w-3 h-3 text-sky-600 shrink-0" /> Đã xác nhận
           </span>
         );
       case 'SHIPPED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-            <Truck className="w-3 h-3 text-blue-600" /> Đang giao hàng
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200 whitespace-nowrap">
+            <Truck className="w-3 h-3 text-blue-600 shrink-0" /> Đang giao
           </span>
         );
       case 'DELIVERED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-            <Check className="w-3 h-3 text-indigo-600" /> Đã nhận hàng
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 whitespace-nowrap">
+            <Check className="w-3 h-3 text-indigo-600 shrink-0" /> Đã nhận hàng
           </span>
         );
       case 'PROCESSING':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-            <Clock className="w-3 h-3 text-amber-600" /> Chờ xử lý
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
+            <Clock className="w-3 h-3 text-amber-600 shrink-0" /> Chờ xử lý
           </span>
         );
       case 'CANCELLED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-            <X className="w-3 h-3 text-rose-600" /> Đã hủy
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap">
+            <X className="w-3 h-3 text-rose-600 shrink-0" /> Đã hủy
           </span>
         );
       case 'PENDING_PAYMENT':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
-            <CreditCard className="w-3 h-3 text-slate-600" /> Chờ thanh toán
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">
+            <CreditCard className="w-3 h-3 text-slate-600 shrink-0" /> Chờ thanh toán
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
             {status}
           </span>
         );
@@ -259,32 +262,38 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     switch (escrow) {
       case 'HELD':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
-            <ShieldCheck className="w-3 h-3 text-amber-600" /> Đang giữ HELD
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap"
+            title="Đang giữ tiền ký quỹ (HELD)"
+          >
+            <ShieldCheck className="w-3 h-3 text-amber-600 shrink-0" /> Đang giữ
           </span>
         );
       case 'RELEASED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Đã giải ngân
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 whitespace-nowrap">
+            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" /> Đã giải ngân
           </span>
         );
       case 'REFUNDED':
       case 'REFUNDED_TO_BUYER':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-300">
-            <RotateCcw className="w-3 h-3 text-purple-600" /> Đã hoàn tiền
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-300 whitespace-nowrap">
+            <RotateCcw className="w-3 h-3 text-purple-600 shrink-0" /> Đã hoàn tiền
           </span>
         );
       case 'FROZEN':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-300">
-            <BadgeAlert className="w-3 h-3 text-rose-600" /> Đóng băng tranh chấp
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-300 whitespace-nowrap"
+            title="Đóng băng tranh chấp (FROZEN)"
+          >
+            <BadgeAlert className="w-3 h-3 text-rose-600 shrink-0" /> Đóng băng
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
             {escrow}
           </span>
         );
@@ -538,7 +547,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                 className="bg-transparent text-slate-800 font-bold focus:outline-hidden text-xs cursor-pointer"
               >
                 <option value="ALL">Tất cả hình thức</option>
-                <option value="INSPECTION_ONLY">Qua Hub kiểm định</option>
+                <option value="INSPECTION_ONLY">Qua trung tâm kiểm định kiểm định</option>
                 <option value="DIRECT_ONLY">Giao dịch trực tiếp</option>
               </select>
             </div>
@@ -590,18 +599,18 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
       {/* Bảng Dữ Liệu Đơn Hàng từ PostgreSQL Database */}
       <div className="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-[11px]">
             <thead>
               <tr className="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-200/80 uppercase text-[10px] tracking-wider">
-                <th className="py-3 px-4">Mã đơn & thời gian</th>
-                <th className="py-3 px-4">Sản Phẩm (DB)</th>
-                <th className="py-3 px-4">Người mua</th>
-                <th className="py-3 px-4">Người bán</th>
-                <th className="py-3 px-4 text-right">Tổng tiền</th>
-                <th className="py-3 px-4">Dịch vụ Hub</th>
-                <th className="py-3 px-4">Trạng thái đơn</th>
-                <th className="py-3 px-4">Ký quỹ Escrow</th>
-                <th className="py-3 px-4 text-center">Thao tác</th>
+                <th className="py-2.5 pl-3 pr-2 whitespace-nowrap">Mã đơn</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Sản phẩm</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Người mua</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Người bán</th>
+                <th className="py-2.5 px-2 text-right whitespace-nowrap">Tổng tiền</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Dịch vụ</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Trạng thái</th>
+                <th className="py-2.5 px-2 whitespace-nowrap">Ký quỹ</th>
+                <th className="py-2.5 pl-2 pr-3 text-center whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -624,15 +633,15 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                 orders.map((ord) => (
                   <tr
                     key={ord.id}
-                    className="hover:bg-slate-50/80 transition cursor-pointer"
+                    className="hover:bg-slate-50/80 transition cursor-pointer align-middle"
                     onClick={() => {
                       setSelectedOrder(ord);
                       setIsDetailModalOpen(true);
                     }}
                   >
                     {/* 1. Mã đơn & Thời gian */}
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900">
+                    <td className="py-2.5 pl-3 pr-2 whitespace-nowrap">
+                      <div className="flex items-center gap-1 font-mono font-bold text-slate-900 text-[11px]">
                         <span>#{ord.id.slice(0, 8)}</span>
                         <button
                           onClick={(e) => handleCopyId(ord.id, e)}
@@ -640,13 +649,13 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                           title="Sao chép toàn bộ ID"
                         >
                           {copiedId === ord.id ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3 h-3 text-emerald-600" />
                           ) : (
-                            <Copy className="w-3.5 h-3.5" />
+                            <Copy className="w-3 h-3" />
                           )}
                         </button>
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
+                      <div className="text-[10px] text-slate-400 mt-0.5 leading-tight">
                         {new Date(ord.createdAt).toLocaleDateString('vi-VN', {
                           day: '2-digit',
                           month: '2-digit',
@@ -658,18 +667,18 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </td>
 
                     {/* 2. Sản phẩm */}
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <div className="flex items-center gap-2.5">
+                    <td className="py-2.5 px-2 min-w-[165px] max-w-[230px]">
+                      <div className="flex items-start gap-2">
                         <img
                           src={ord.postImageUrl || 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?auto=format&fit=crop&q=80&w=800'}
                           alt={ord.postTitle}
-                          className="w-10 h-10 object-cover rounded-lg border border-slate-200 shrink-0"
+                          className="w-9 h-9 object-cover rounded-lg border border-slate-200 shrink-0 mt-0.5"
                         />
                         <div className="min-w-0">
-                          <p className="font-bold text-slate-900 truncate" title={ord.postTitle}>
+                          <p className="font-bold text-slate-900 leading-snug break-words" title={ord.postTitle}>
                             {ord.postTitle}
                           </p>
-                          <span className="text-[11px] text-slate-500 font-mono font-semibold">
+                          <span className="text-[10px] text-slate-500 font-mono font-semibold">
                             {formatVND(ord.finalPrice)}
                           </span>
                         </div>
@@ -677,28 +686,28 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </td>
 
                     {/* 3. Người mua */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900 truncate max-w-[130px]" title={ord.buyerName}>
+                    <td className="py-2.5 px-2 min-w-[105px] max-w-[145px]">
+                      <div className="font-semibold text-slate-900 leading-snug break-words" title={ord.buyerName}>
                         {ord.buyerName}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate max-w-[130px]" title={ord.buyerEmail || ord.buyerPhone}>
+                      <div className="text-[10px] text-slate-400 break-all leading-tight mt-0.5" title={ord.buyerEmail || ord.buyerPhone}>
                         {ord.buyerPhone || ord.buyerEmail || '—'}
                       </div>
                     </td>
 
                     {/* 4. Người bán */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900 truncate max-w-[130px]" title={ord.sellerName}>
+                    <td className="py-2.5 px-2 min-w-[105px] max-w-[145px]">
+                      <div className="font-semibold text-slate-900 leading-snug break-words" title={ord.sellerName}>
                         {ord.sellerName}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate max-w-[130px]" title={ord.sellerEmail || ord.sellerPhone}>
+                      <div className="text-[10px] text-slate-400 break-all leading-tight mt-0.5" title={ord.sellerEmail || ord.sellerPhone}>
                         {ord.sellerPhone || ord.sellerEmail || '—'}
                       </div>
                     </td>
 
                     {/* 5. Tổng tiền */}
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="font-mono font-bold text-slate-900 text-sm">
+                    <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                      <div className="font-mono font-bold text-slate-900 text-xs">
                         {formatVND(ord.totalAmount)}
                       </div>
                       {ord.shippingFee > 0 && (
@@ -709,38 +718,41 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </td>
 
                     {/* 6. Dịch vụ Hub */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2 whitespace-nowrap">
                       {ord.hasInspection ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          <Building2 className="w-3 h-3 text-indigo-600" /> Hub kiểm định
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap"
+                          title="Qua trung tâm kiểm định kiểm định"
+                        >
+                          <Building2 className="w-3 h-3 text-indigo-600 shrink-0" /> Trung tâm kiểm định KĐ
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
                           Trực tiếp
                         </span>
                       )}
                     </td>
 
                     {/* 7. Trạng thái đơn */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2 whitespace-nowrap">
                       {renderStatusBadge(ord.status)}
                     </td>
 
                     {/* 8. Ký quỹ Escrow */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-2 whitespace-nowrap">
                       {renderEscrowBadge(ord.escrowStatus)}
                     </td>
 
                     {/* 9. Thao tác */}
-                    <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-2.5 pl-2 pr-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => {
                           setSelectedOrder(ord);
                           setIsDetailModalOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#24263e] hover:text-white text-slate-700 text-xs font-bold transition"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-[#24263e] hover:text-white text-slate-700 text-[10px] font-bold whitespace-nowrap transition cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-3 h-3 shrink-0" />
                         <span>Chi tiết</span>
                       </button>
                     </td>
@@ -951,7 +963,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </span>
                     {selectedOrder.hasInspection && (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">
-                        Kiểm định Hub
+                        Kiểm định trung tâm kiểm định
                       </span>
                     )}
                   </div>

@@ -165,7 +165,7 @@ export function createInspectionOrderActions({
       if (isBothPaid) {
         setInspectionActionNotice(
           lang === 'vi'
-            ? 'Đã nộp phí kiểm định vào Escrow thành công! Đơn chuyển sang trạng thái sẵn sàng giao KTV / Hub.'
+            ? 'Đã nộp phí kiểm định vào Escrow thành công! Đơn chuyển sang trạng thái sẵn sàng giao KTV / Trung tâm kiểm định.'
             : 'Inspection fee paid into Escrow successfully! Ready for Hub/Technician dispatch.'
         );
       } else {

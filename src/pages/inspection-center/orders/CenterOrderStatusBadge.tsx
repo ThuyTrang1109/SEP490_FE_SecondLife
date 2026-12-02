@@ -373,7 +373,7 @@ export function CenterOrderStatusBadge({ order, buyerShipments, currentUser, den
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-300 whitespace-nowrap shadow-2xs">
           <Truck className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
-          <span>{shipment ? getInboundShipmentProgress(shipment).label : 'Đang giao hàng đến Hub'}</span>
+          <span>{shipment ? getInboundShipmentProgress(shipment).label : 'Đang giao hàng đến trung tâm kiểm định'}</span>
         </span>
       );
     }
@@ -382,7 +382,7 @@ export function CenterOrderStatusBadge({ order, buyerShipments, currentUser, den
         <Package className="w-3.5 h-3.5 text-amber-700 shrink-0" />
         <span>{showOrderShipments && order && shouldTrackInboundShipment(order) &&
           (!canReadCenterInspectionShipments(order, currentUser?.id) || deniedShipmentOrders.has(order.id))
-          ? 'Chưa xem được vận đơn' : 'Chờ người bán gửi hàng đến Hub'}</span>
+          ? 'Chưa xem được vận đơn' : 'Chờ người bán gửi hàng đến trung tâm kiểm định'}</span>
       </span>
     );
   }

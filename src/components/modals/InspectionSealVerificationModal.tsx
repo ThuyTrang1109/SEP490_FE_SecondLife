@@ -315,7 +315,7 @@ export const InspectionSealVerificationModal: React.FC<InspectionSealVerificatio
                       type="text"
                       value={locationText}
                       onChange={(e) => setLocationText(e.target.value)}
-                      placeholder="VD: Hub Cầu Giấy, Hà Nội..."
+                      placeholder="VD: Trung tâm kiểm định Cầu Giấy, Hà Nội..."
                       className="w-full p-2 bg-white border border-slate-300 rounded-lg text-xs"
                     />
                   </div>

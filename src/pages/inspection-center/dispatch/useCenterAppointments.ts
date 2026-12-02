@@ -4,7 +4,6 @@ import { inspectorService, InspectionOrderDto } from '../../../services';
 import { ApiError } from '../../../services/apiClient';
 import { INSPECTION_SHIFT_HOURS, isInspectionTimeInShift, isMissedHomeInspectionAppointment, type InspectionShift } from '../../../utils/inspectionAppointmentTime';
 import { hasCenterCounterProposal } from '../../../utils/inspectionCenterData';
-import { saveScopedLocalNotification } from '../../../utils/notificationStorage';
 import type { useCenterOrders } from '../orders/useCenterOrders';
 import type { useInspectorAssignment } from './useInspectorAssignment';
 
@@ -347,26 +346,8 @@ export function useCenterAppointments({ applyCounterResponse, handleOpenAssign, 
         }
       } catch { }
 
-      try {
-        const sellerId = (reviewApptOrder as any).sellerId || (reviewApptOrder as any).listing?.sellerId;
-        const codeDisplay = (reviewApptOrder.id || '').slice(0, 8);
-        const formattedAppt = apptTime ? new Date(apptTime).toLocaleString('vi-VN') : 'lịch đã chọn';
-        const sellerNotif = {
-          id: `notif-seller-accept-appt-${orderId}-${Date.now()}`,
-          recipientId: sellerId,
-          recipientRole: 'seller',
-          title: `Lịch hẹn kiểm định tại nhà #${codeDisplay} đã được chấp nhận`,
-          message: `Trung tâm SecondLife đã chấp nhận lịch hẹn vào ${formattedAppt}. Trạm đang điều phối KTV phụ trách đến kiểm tra thiết bị!`,
-          type: 'INSPECTION' as const,
-          referenceId: orderId,
-          referenceType: 'INSPECTION_ORDER',
-          actionUrl: paths.orders('seller', orderId) + '?filter=inspecting',
-          isRead: false,
-          readAt: null,
-          createdAt: new Date().toISOString(),
-        };
-        saveScopedLocalNotification(sellerNotif, sellerId, 'seller');
-      } catch { }
+      // Backend (confirmAppointment) already persists & pushes the authoritative notification to seller.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       const confirmedOrder: InspectionOrderDto = {
         ...reviewApptOrder,
@@ -595,33 +576,8 @@ export function useCenterAppointments({ applyCounterResponse, handleOpenAssign, 
         }
       } catch { }
 
-      try {
-        const sellerId = (reviewApptOrder as any).sellerId || (reviewApptOrder as any).listing?.sellerId;
-        const codeDisplay = (reviewApptOrder.id || '').slice(0, 8);
-        const formattedDate = scheduledDate.toLocaleString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-        });
-        const shiftLabel = counterShift === 'MORNING' ? 'Ca sáng (08:00 - 12:00)' : 'Ca chiều (13:00 - 17:00)';
-        const sellerNotif = {
-          id: `notif-seller-counter-appt-${orderId}-${Date.now()}`,
-          recipientId: sellerId,
-          recipientRole: 'seller',
-          title: `Trung tâm kiểm định đề xuất lịch hẹn mới: #${codeDisplay}`,
-          message: `Trung tâm SecondLife đề xuất dời lịch hẹn sang ${formattedDate} (${shiftLabel}). Lý do: "${counterNote.trim()}". Vui lòng vào trang đơn hàng để xem và xác nhận!`,
-          type: 'INSPECTION' as const,
-          referenceId: orderId,
-          referenceType: 'INSPECTION_ORDER',
-          actionUrl: paths.orders('seller', orderId) + '?filter=inspecting',
-          isRead: false,
-          readAt: null,
-          createdAt: new Date().toISOString(),
-        };
-        saveScopedLocalNotification(sellerNotif, sellerId, 'seller');
-      } catch { }
+      // Backend (counterAppointment) already persists & pushes the authoritative notification to seller.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       window.dispatchEvent(new CustomEvent('secondlife_appointment_countered', {
         detail: {
@@ -811,26 +767,8 @@ export function useCenterAppointments({ applyCounterResponse, handleOpenAssign, 
         }
       } catch { }
 
-      // 4. Gửi thông báo cho Seller
-      try {
-        const sellerId = (rejectApptModalOrder as any).sellerId || (rejectApptModalOrder as any).listing?.sellerId;
-        const codeDisplay = (rejectApptModalOrder.id || '').slice(0, 8);
-        const sellerNotif = {
-          id: `notif-seller-reject-appt-${orderId}-${Date.now()}`,
-          recipientId: sellerId,
-          recipientRole: 'seller',
-          title: `Lịch hẹn kiểm định tại nhà #${codeDisplay} đã bị từ chối`,
-          message: `Trung tâm SecondLife đã từ chối lịch hẹn của bạn. Lý do: "${reason}". Vui lòng vào trang Đơn Hàng để đặt lại lịch hẹn phù hợp hơn!`,
-          type: 'INSPECTION' as const,
-          referenceId: orderId,
-          referenceType: 'INSPECTION_ORDER',
-          actionUrl: `/orders/seller?search=${encodeURIComponent(orderId)}`,
-          isRead: false,
-          readAt: null,
-          createdAt: new Date().toISOString(),
-        };
-        saveScopedLocalNotification(sellerNotif, sellerId, 'seller');
-      } catch { }
+      // 4. Backend (rejectAppointment) already persists & pushes the authoritative notification to seller.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       // 5. Cập nhật state danh sách đơn trong Hub
       setOrders((prev) =>

@@ -88,8 +88,8 @@ export const PERMISSION_MODULES: PermissionModuleInfo[] = [
   },
   {
     id: 'inspection',
-    name: 'Kiểm định & trạm Hub kỹ thuật',
-    description: 'Trạm hub trung chuyển, điều phối kiểm định viên, checklist kỹ thuật và biên bản kiểm định',
+    name: 'Kiểm định & trung tâm kiểm định kỹ thuật',
+    description: 'Trung tâm kiểm định trung chuyển, điều phối kiểm định viên, checklist kỹ thuật và biên bản kiểm định',
     icon: CheckCircle2,
     color: '#059669',
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -250,7 +250,7 @@ export const PERMISSION_METADATA_VI: Record<string, { name: string; desc: string
 
   // 4. Kiểm định & Hub
   'INSPECTION_CENTER_ACCOUNT_MANAGE': {
-    name: 'Quản lý Tài khoản Trạm Hub',
+    name: 'Quản lý Tài khoản Trung tâm kiểm định',
     desc: 'Tạo và cấp quyền tài khoản cho các đối tác trạm kiểm định chất lượng.',
     module: 'inspection'
   },
@@ -276,7 +276,7 @@ export const PERMISSION_METADATA_VI: Record<string, { name: string; desc: string
   },
   'INSPECTION_FEE_MANAGE': {
     name: 'Quản trị Biểu phí Kiểm định',
-    desc: 'Cấu hình phí kiểm định tại Hub và kiểm định tận nơi cho từng loại máy móc.',
+    desc: 'Cấu hình phí kiểm định tại trung tâm kiểm định và kiểm định tận nơi cho từng loại máy móc.',
     module: 'inspection'
   },
   'INSPECTION_ORDER_READ_SELF': {
@@ -391,7 +391,7 @@ const ROLE_META_MAP: Record<string, RoleMeta> = {
     badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200'
   },
   INSPECTION_CENTER: {
-    title: 'Trung tâm Hub đối tác',
+    title: 'Trung tâm kiểm định đối tác',
     subtitle: 'Quản lý trạm trung chuyển, phân công kiểm định viên tại trạm',
     icon: Building2,
     colorClass: 'text-cyan-600',

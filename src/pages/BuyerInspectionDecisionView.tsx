@@ -50,7 +50,6 @@ import { BuyerDeliveryAddress, loadSavedBuyerAddresses, findDefaultOrFirstAddres
 import { type InspectionDeliveryAddress } from '../components/inspection/InspectionDeliveryAddressModal';
 import { ShipmentBackend, ShippingQuoteResponseDto } from '../types';
 import { walletService, WalletBackend, notifyWalletBalanceUpdated } from '../services/walletService';
-import { saveScopedLocalNotification } from '../utils/notificationStorage';
 import { getCustomerInspectionStatus, getInspectionPurchaseDecision, inspectionPurchaseDecisionLabel, isExpiredInspectionPurchase, extractInspectionRejectionDetails, parseInspectorVerdictNote } from '../utils/inspectionPurchase';
 import { notificationWsClient } from '../services/notificationWsClient';
 import { getInspectionBuyerDestination, getInspectionDecisionStatus, getInspectionReportMedia, getInspectionStageOne, getInspectionStageTwo } from '../utils/inspectionDecisionData';
@@ -611,7 +610,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
   const centerName = resolvedCenter?.name || fallbackCenter.name;
   const centerAddress = resolvedCenter?.address || fallbackCenter.address;
   const centerPhone = resolvedCenter?.phone || fallbackCenter.phone;
-  const inspectorName = inspectionDto?.inspectorName || (isInboundDelivered ? 'Hub đang phân công KTV' : 'Chưa có thông tin kỹ thuật viên');
+  const inspectorName = inspectionDto?.inspectorName || (isInboundDelivered ? 'Trung tâm kiểm định đang phân công KTV' : 'Chưa có thông tin kỹ thuật viên');
   const tamperSealId = inspectionDto?.tamperSealId;
   const conditionGrade = inspectionDto?.conditionGrade || 'Chưa có đánh giá';
   const conditionScore = inspectionDto?.conditionScore;
@@ -784,7 +783,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
   const finalPriceToPay = stageTwoTotal ?? (finalItemPrice + apiDeliveryFee);
   const inspectionTransportLabel = isAtHome ? 'Phí di chuyển kỹ thuật viên' : 'Cước vận chuyển giao tới trung tâm kiểm định';
   const stageTwoDeliveryRoute = (finalShippingQuote?.leg === 'CENTER_TO_BUYER' || (!isAtHome && finalShippingQuote?.leg !== 'SELLER_TO_BUYER'))
-    ? 'từ Hub đến bạn'
+    ? 'từ trung tâm kiểm định đến bạn'
     : 'từ người bán đến bạn';
 
   const isWaitingSellerApproval = !isFailed && !isCancelled && (
@@ -835,10 +834,10 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
     : inspectionDto?.feeSettledAt ? 'ĐÃ HẠCH TOÁN PHÍ KIỂM ĐỊNH'
       : isWaitingSellerApproval || isWaitingBuyerApproval ? 'CHỜ DUYỆT'
         : isInspecting ? 'ĐANG KIỂM ĐỊNH'
-          : isInboundDelivered ? 'ĐÃ ĐẾN HUB KIỂM ĐỊNH'
-            : isInboundCancelled ? 'VẬN ĐƠN ĐẾN HUB ĐÃ HỦY'
-              : isInboundFailed ? 'VẬN ĐƠN ĐẾN HUB THẤT BẠI'
-                : isShippingToCenter ? 'ĐANG GIAO ĐẾN HUB'
+          : isInboundDelivered ? 'ĐÃ ĐẾN TRUNG TÂM KIỂM ĐỊNH KIỂM ĐỊNH'
+            : isInboundCancelled ? 'VẬN ĐƠN ĐẾN TRUNG TÂM KIỂM ĐỊNH ĐÃ HỦY'
+              : isInboundFailed ? 'VẬN ĐƠN ĐẾN TRUNG TÂM KIỂM ĐỊNH THẤT BẠI'
+                : isShippingToCenter ? 'ĐANG GIAO ĐẾN TRUNG TÂM KIỂM ĐỊNH'
                   : feesPaid ? 'ĐÃ NỘP PHÍ'
                     : isWaitingFeePayment ? 'CHỜ NỘP PHÍ' : 'CHƯA XÁC NHẬN NỘP PHÍ';
 
@@ -1090,22 +1089,8 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
         }
       } catch { }
 
-      // Dispatch local notification for Buyer
-      const successNotif = {
-        id: `notif-confirm-purchase-${effectiveOrderId}`,
-        recipientId: currentUser?.id || order?.buyerId,
-        recipientRole: 'buyer',
-        title: 'Thanh toán mua hàng thành công',
-        message: `Bạn đã xác nhận mua tiếp và thanh toán tiền hàng cho sản phẩm "${postTitle}". Đơn hàng đang được đóng gói gửi đến bạn!`,
-        type: 'ORDER' as const,
-        referenceId: effectiveOrderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('buyer', effectiveOrderId),
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(successNotif, currentUser?.id || order?.buyerId, 'buyer');
+      // Backend (confirmFinalPurchase) already persists & pushes authoritative notifications.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       setAlertNotice({
         type: 'success',
@@ -1236,40 +1221,8 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
         }
       } catch { }
 
-      // Dispatch notification specifically for Seller
-      const targetSellerId = inspectionDto?.sellerId || order?.sellerId;
-      const sellerNotice = {
-        id: `notif-seller-buyer-rejected-${effectiveOrderId}`,
-        recipientId: targetSellerId,
-        recipientRole: 'seller',
-        title: 'Người mua từ chối mua tiếp sau kiểm định',
-        message: `Khách hàng đã từ chối mua tiếp sản phẩm "${postTitle}" sau khi xem kết quả kiểm định. Lý do ${fullReason}.`,
-        type: 'INSPECTION' as const,
-        referenceId: effectiveOrderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('seller', effectiveOrderId),
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(sellerNotice, targetSellerId, 'seller');
-
-      // Dispatch notification for Buyer confirmation
-      const buyerNotice = {
-        id: `notif-buyer-rejected-confirm-${effectiveOrderId}`,
-        recipientId: currentUser?.id || order?.buyerId,
-        recipientRole: 'buyer',
-        title: 'Đã từ chối mua sản phẩm sau kiểm định',
-        message: `Bạn đã từ chối mua sản phẩm "${postTitle}" sau khi xem kết quả kiểm định.`,
-        type: 'INSPECTION' as const,
-        referenceId: effectiveOrderId,
-        referenceType: 'INSPECTION_ORDER',
-        actionUrl: paths.orders('buyer', effectiveOrderId),
-        isRead: false,
-        readAt: null,
-        createdAt: new Date().toISOString(),
-      };
-      saveScopedLocalNotification(buyerNotice, currentUser?.id || order?.buyerId, 'buyer');
+      // Backend (rejectFinalPurchase) already persists & pushes authoritative notifications to seller and buyer.
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
 
       setAlertNotice({
         type: 'success',
@@ -1587,25 +1540,25 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 {isInboundDelivered && !isInspecting && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold flex items-center gap-1">
                     <Building2 className="w-3 h-3 text-emerald-600" />
-                    <span>ĐÃ ĐẾN HUB KIỂM ĐỊNH</span>
+                    <span>ĐÃ ĐẾN TRUNG TÂM KIỂM ĐỊNH KIỂM ĐỊNH</span>
                   </span>
                 )}
                 {isInboundCancelled && !isInspecting && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold flex items-center gap-1">
                     <XCircle className="w-3 h-3 text-rose-600" />
-                    <span>VẬN ĐƠN ĐẾN HUB ĐÃ HỦY</span>
+                    <span>VẬN ĐƠN ĐẾN TRUNG TÂM KIỂM ĐỊNH ĐÃ HỦY</span>
                   </span>
                 )}
                 {isInboundFailed && !isInspecting && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold flex items-center gap-1">
                     <AlertCircle className="w-3 h-3 text-rose-600" />
-                    <span>VẬN ĐƠN ĐẾN HUB THẤT BẠI</span>
+                    <span>VẬN ĐƠN ĐẾN TRUNG TÂM KIỂM ĐỊNH THẤT BẠI</span>
                   </span>
                 )}
                 {isShippingToCenter && !isInboundDelivered && !isInboundCancelled && !isInboundFailed && (
                   <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold flex items-center gap-1">
                     <Truck className="w-3 h-3 text-indigo-600" />
-                    <span>ĐANG GIAO ĐẾN HUB</span>
+                    <span>ĐANG GIAO ĐẾN TRUNG TÂM KIỂM ĐỊNH</span>
                   </span>
                 )}
                 {isPending && !isWaitingSellerApproval && !isWaitingBuyerApproval && !isWaitingFeePayment && !isShippingToCenter && !isInboundDelivered && (
@@ -1615,7 +1568,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                       hasNoAppt
                         ? (isUserSeller ? 'CHỜ BẠN HẸN LỊCH ĐÓN KTV' : 'CHỜ NGƯỜI BÁN HẸN LỊCH ĐÓN KTV')
                         : isApptCountered
-                          ? 'HUB ĐỀ XUẤT LỊCH MỚI'
+                          ? 'TRUNG TÂM KIỂM ĐỊNH ĐỀ XUẤT LỊCH MỚI'
                           : isApptPendingApproval
                             ? 'CHỜ TRUNG TÂM DUYỆT LỊCH'
                             : hasApptConfirmed
@@ -1665,7 +1618,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 </div>
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-amber-950">
-                    Tiến trình trả hàng về cho người bán (Chặng Hub → Người bán)
+                    Tiến trình trả hàng về cho người bán (Chặng trung tâm kiểm định → Người bán)
                   </h3>
                   <p className="text-[11px] text-amber-800">
                     {getHubReturnProgress(returnShipment, lang).label}
@@ -1732,7 +1685,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   </div>
                   <div>
                     <h3 className="text-xs sm:text-sm font-black text-slate-900">
-                      Đối Soát &amp; công nợ cước hoàn từ Hub
+                      Đối Soát &amp; công nợ cước hoàn từ trung tâm kiểm định
                     </h3>
                     <p className="text-[11px] text-slate-600">
                       {returnFee.actualFee != null
@@ -1922,7 +1875,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 </h2>
                 <p className="text-xs text-rose-50/90 leading-relaxed max-w-3xl">
                   {isUserSeller
-                    ? 'Đơn hàng kiểm định không đạt chuẩn chất lượng. Thiết bị sẽ được Hub thu xếp đóng gói hoàn trả về địa chỉ kho của bạn.'
+                    ? 'Đơn hàng kiểm định không đạt chuẩn chất lượng. Thiết bị sẽ được trung tâm kiểm định thu xếp đóng gói hoàn trả về địa chỉ kho của bạn.'
                     : 'Kỹ thuật viên đã kiểm tra và ghi nhận sản phẩm không vượt qua các tiêu chí kỹ thuật quy định. Đơn hàng đã dừng lại ở bước kiểm định và thiết bị sẽ được hoàn trả cho người bán.'}
                 </p>
                 <p className="text-xs text-rose-50/90 leading-relaxed max-w-3xl">
@@ -1962,7 +1915,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   </p>
                   <p className="text-xs text-rose-200/90 leading-relaxed max-w-3xl">
                     {isUserSeller
-                      ? 'Người mua đã xem kết quả kiểm định đạt chuẩn và chọn không tiếp tục mua sản phẩm. Thiết bị sẽ được Hub thu xếp đóng gói hoàn trả về địa chỉ của bạn.'
+                      ? 'Người mua đã xem kết quả kiểm định đạt chuẩn và chọn không tiếp tục mua sản phẩm. Thiết bị sẽ được trung tâm kiểm định thu xếp đóng gói hoàn trả về địa chỉ của bạn.'
                       : 'Bạn đã xem kết quả kiểm định kỹ thuật và chọn không tiếp tục mua sản phẩm. Thiết bị sẽ được thu xếp hoàn trả lại cho người bán.'}
                   </p>
                 </div>
@@ -2077,8 +2030,8 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                             ? 'Vui lòng đóng gói cẩn thận (giữ nguyên tem niêm phong) và bàn giao cho tài xế Lalamove giao tới người mua.'
                             : 'Người bán đang đóng gói kiện hàng nguyên tem niêm phong để bàn giao tài xế giao thẳng đến bạn.')
                           : (isUserSeller
-                            ? 'Trung tâm Hub đang chuẩn bị đóng gói và bàn giao bưu tá để phát đến người mua.'
-                            : 'Đơn hàng đang trong quy trình đóng gói và giao từ Hub đến bạn.')}
+                            ? 'Trung tâm kiểm định đang chuẩn bị đóng gói và bàn giao bưu tá để phát đến người mua.'
+                            : 'Đơn hàng đang trong quy trình đóng gói và giao từ trung tâm kiểm định đến bạn.')}
                   </p>
                 </div>
                 {(escrowOrderForShipment || order) && (
@@ -2111,7 +2064,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   ) : isInboundDelivered ? (
                     <>
                       <Building2 className="w-3.5 h-3.5 text-emerald-300" />
-                      <span>ĐÃ ĐẾN HUB KIỂM ĐỊNH</span>
+                      <span>ĐÃ ĐẾN TRUNG TÂM KIỂM ĐỊNH KIỂM ĐỊNH</span>
                     </>
                   ) : (
                     <>
@@ -2124,21 +2077,21 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                             : isWaitingFeePayment
                               ? 'Chờ nộp phí kiểm định'
                               : isInboundCancelled
-                                ? 'Vận đơn đến Hub đã hủy'
+                                ? 'Vận đơn đến trung tâm kiểm định đã hủy'
                                 : isInboundFailed
-                                  ? 'Vận đơn đến Hub thất bại'
+                                  ? 'Vận đơn đến trung tâm kiểm định thất bại'
                                   : isShippingToCenter
-                                    ? 'Đang giao đến Hub'
+                                    ? 'Đang giao đến trung tâm kiểm định'
                                     : (feesPaid || backendStatus === 'CONFIRMED_PENDING_DISPATCH')
                                       ? (isAtHome
                                         ? (isApptCountered
-                                          ? 'Hub đề xuất lịch mới'
+                                          ? 'Trung tâm kiểm định đề xuất lịch mới'
                                           : isApptPendingApproval
-                                            ? 'Đã đề xuất lịch • Chờ Hub duyệt'
+                                            ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt'
                                             : hasApptConfirmed
                                               ? (hasInsp ? 'Đã phân công kỹ thuật viên' : 'Đã chốt lịch • Chờ giao KTV')
                                               : 'Chờ bạn hẹn lịch đón KTV')
-                                        : 'Chờ bạn gửi hàng đến Hub')
+                                        : 'Chờ bạn gửi hàng đến trung tâm kiểm định')
                                       : 'Kênh người bán • Theo dõi đơn kiểm định'}
                       </span>
                     </>
@@ -2150,19 +2103,19 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                     : isInspecting
                       ? (isAtHome
                         ? 'Kỹ thuật viên đang có mặt tại nhà bạn và kiểm định thiết bị thực tế'
-                        : 'Kỹ thuật viên đang kiểm định thiết bị thực tế tại Hub')
+                        : 'Kỹ thuật viên đang kiểm định thiết bị thực tế tại trung tâm kiểm định')
                       : isInboundDelivered
-                        ? 'Thiết bị đã đến Hub kiểm định • Trung tâm đã tiếp nhận máy'
+                        ? 'Thiết bị đã đến trung tâm kiểm định kiểm định • Trung tâm đã tiếp nhận máy'
                         : isInboundCancelled
-                          ? 'Vận đơn gửi thiết bị đến Hub đã bị hủy'
+                          ? 'Vận đơn gửi thiết bị đến trung tâm kiểm định đã bị hủy'
                           : isInboundFailed
-                            ? 'Vận đơn gửi thiết bị đến Hub không thành công'
+                            ? 'Vận đơn gửi thiết bị đến trung tâm kiểm định không thành công'
                             : isShippingToCenter
-                              ? 'Thiết bị đang được vận chuyển đến Hub kiểm định'
+                              ? 'Thiết bị đang được vận chuyển đến trung tâm kiểm định kiểm định'
                               : isWaitingSellerApproval
                                 ? (isAtHome
                                   ? 'Đang chờ bạn phản hồi yêu cầu kiểm định tại nhà'
-                                  : 'Đang chờ bạn phản hồi yêu cầu kiểm định qua Hub')
+                                  : 'Đang chờ bạn phản hồi yêu cầu kiểm định qua trung tâm kiểm định')
                                 : isWaitingBuyerApproval
                                   ? 'Đang chờ người mua phản hồi lại đề xuất kiểm định'
                                   : isWaitingFeePayment
@@ -2178,7 +2131,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                               : hasApptConfirmed
                                                 ? (hasInsp ? 'Đã phân công kỹ thuật viên • KTV sẽ đến kiểm định tận nhà' : 'Đã chốt lịch hẹn • KTV sẽ đến kiểm định tận nhà')
                                                 : 'Đang chờ xếp lịch kỹ thuật viên đến kiểm định tại nhà')
-                                        : 'Đã thu đủ phí kiểm định • Vui lòng gửi máy đến Hub')
+                                        : 'Đã thu đủ phí kiểm định • Vui lòng gửi máy đến trung tâm kiểm định')
                                       : (isAtHome
                                         ? 'Đang chờ xếp lịch kỹ thuật viên đến kiểm định tại nhà'
                                         : 'Đơn kiểm định đang chờ tiếp nhận')}
@@ -2193,9 +2146,9 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                       : isInboundDelivered
                         ? 'Trung tâm kiểm định đã nhận kiện hàng từ đơn vị vận chuyển. Kỹ thuật viên sẽ tiếp nhận máy lên bàn đo kiểm và tiến hành thẩm định.'
                         : isInboundCancelled
-                          ? 'Chuyến xe giao máy đến Hub đã bị hủy. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
+                          ? 'Chuyến xe giao máy đến trung tâm kiểm định đã bị hủy. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
                           : isInboundFailed
-                            ? 'Chuyến xe Lalamove giao máy đến Hub thất bại hoặc quá hạn nhận đơn. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
+                            ? 'Chuyến xe Lalamove giao máy đến trung tâm kiểm định thất bại hoặc quá hạn nhận đơn. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
                             : isShippingToCenter
                               ? 'Tài xế đang vận chuyển máy đến Trung tâm. KTV sẽ tiếp nhận ngay khi máy tới nơi.'
                               : isInspecting
@@ -2205,7 +2158,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                 : isWaitingSellerApproval
                                   ? (isAtHome
                                     ? 'Người mua đã đề xuất cử KTV đến tận nhà bạn để kiểm định máy trước khi mua. Vui lòng xem phương án phân chia phí và bấm Đồng ý hoặc Từ chối bên dưới.'
-                                    : 'Người mua đã đề xuất kiểm định sản phẩm qua Hub trước khi mua. Vui lòng xem phương án phân chia phí và bấm Đồng ý hoặc Từ chối bên dưới.')
+                                    : 'Người mua đã đề xuất kiểm định sản phẩm qua trung tâm kiểm định trước khi mua. Vui lòng xem phương án phân chia phí và bấm Đồng ý hoặc Từ chối bên dưới.')
                                   : isWaitingBuyerApproval
                                     ? 'Bạn đã gửi lại đề xuất thay đổi phương án. Vui lòng chờ người mua xem và phản hồi trong phòng chat.'
                                     : isWaitingFeePayment
@@ -2217,15 +2170,15 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                           ? (hasNoAppt
                                             ? 'Khách mua đã đăng ký gói kiểm định tận nơi. Vui lòng bấm nút "Hẹn lịch đón KTV" bên dưới để chọn ngày giờ làm việc trong khung giờ hành chính (08:00 - 12:00 hoặc 13:00 - 17:00).'
                                             : isApptPendingApproval
-                                              ? `Đã gửi đề xuất lịch đón KTV${currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt ? `: ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')}` : ''}. Đang chờ Hub xác nhận điều phối.`
+                                              ? `Đã gửi đề xuất lịch đón KTV${currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt ? `: ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')}` : ''}. Đang chờ trung tâm kiểm định xác nhận điều phối.`
                                               : isApptCountered
                                                 ? `Trung tâm kiểm định đã đề xuất thời gian mới: ${new Date(currentAppt?.counterScheduledAt || (inspectionDto as any)?.counterScheduledAt).toLocaleString('vi-VN')}. Vui lòng bấm Hẹn lại lịch khác nếu không phù hợp.`
                                                 : `Kỹ thuật viên SecondLife sẽ có mặt tại nhà bạn vào lúc ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')} để kiểm định thiết bị.`)
                                           : (buyerFeeShare === 0
-                                            ? 'Bạn (Người bán) đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến Hub.'
+                                            ? 'Bạn (Người bán) đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'
                                             : sellerFeeShare === 0
-                                              ? 'Người mua đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến Hub.'
-                                              : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến Hub.'))
+                                              ? 'Người mua đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'
+                                              : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'))
                                         : (isAtHome
                                           ? 'Hệ thống đang chuẩn bị xếp lịch kỹ thuật viên đến tận nhà bạn để kiểm định máy.'
                                           : 'Kỹ thuật viên đang chuẩn bị tiếp nhận đơn kiểm định trên hệ thống.')}
@@ -2277,22 +2230,22 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 ) : isInboundDelivered ? (
                   <>
                     <Building2 className="w-3 h-3 text-emerald-200" />
-                    <span>ĐÃ ĐẾN HUB KIỂM ĐỊNH</span>
+                    <span>ĐÃ ĐẾN TRUNG TÂM KIỂM ĐỊNH KIỂM ĐỊNH</span>
                   </>
                 ) : isInboundCancelled ? (
                   <>
                     <XCircle className="w-3 h-3 text-rose-200" />
-                    <span>Vận đơn đến Hub đã hủy</span>
+                    <span>Vận đơn đến trung tâm kiểm định đã hủy</span>
                   </>
                 ) : isInboundFailed ? (
                   <>
                     <AlertCircle className="w-3 h-3 text-rose-200" />
-                    <span>Vận đơn đến Hub thất bại</span>
+                    <span>Vận đơn đến trung tâm kiểm định thất bại</span>
                   </>
                 ) : isShippingToCenter ? (
                   <>
                     <Truck className="w-3 h-3 text-amber-200" />
-                    <span>Đang vận chuyển đến Hub</span>
+                    <span>Đang vận chuyển đến trung tâm kiểm định</span>
                   </>
                 ) : isWaitingSellerApproval ? (
                   <>
@@ -2317,13 +2270,13 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                         ? (hasNoAppt
                           ? 'Chờ người bán hẹn lịch đón KTV'
                           : isApptPendingApproval
-                            ? 'Chờ Hub duyệt lịch'
+                            ? 'Chờ trung tâm kiểm định duyệt lịch'
                             : isApptCountered
                               ? 'Chờ hẹn lại lịch'
                               : hasApptConfirmed
                                 ? (hasInsp ? 'Đã phân công kỹ thuật viên • Chờ khảo sát' : 'Đã chốt lịch • Chờ giao KTV')
                                 : 'Chờ người bán hẹn lịch đón KTV')
-                        : 'Chờ người bán gửi hàng đến Hub'}
+                        : 'Chờ người bán gửi hàng đến trung tâm kiểm định'}
                     </span>
                   </>
                 ) : (
@@ -2337,7 +2290,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 {isInspecting
                   ? (isAtHome
                     ? 'Kỹ thuật viên đang có mặt tại nhà người bán để kiểm định thiết bị'
-                    : 'Kỹ thuật viên đang kiểm định thiết bị thực tế tại Hub')
+                    : 'Kỹ thuật viên đang kiểm định thiết bị thực tế tại trung tâm kiểm định')
                   : isInboundDelivered
                     ? 'Thiết bị đã đến Trung tâm kiểm định • Đang chờ kỹ thuật viên kiểm tra'
                     : isInboundCancelled
@@ -2349,7 +2302,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                           : isWaitingSellerApproval
                             ? (isAtHome
                               ? 'Đang chờ người bán phản hồi đề xuất kiểm định tại nhà'
-                              : 'Đang chờ người bán phản hồi đề xuất kiểm định qua Hub')
+                              : 'Đang chờ người bán phản hồi đề xuất kiểm định qua trung tâm kiểm định')
                             : isWaitingBuyerApproval
                               ? 'Người bán đã đề xuất phương án mới • Vui lòng kiểm tra'
                               : isWaitingFeePayment
@@ -2380,15 +2333,15 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   : isInboundDelivered
                     ? 'Kiện hàng đã được giao thành công tới Trung tâm kiểm định. Kỹ thuật viên sẽ tiến hành thẩm định kỹ thuật và xuất biên bản nghiệm thu.'
                     : isInboundCancelled
-                      ? 'Chuyến xe giao kiện hàng đến Hub đã bị hủy. Người bán đang xử lý để tạo lại vận đơn mới gửi đến Hub.'
+                      ? 'Chuyến xe giao kiện hàng đến trung tâm kiểm định đã bị hủy. Người bán đang xử lý để tạo lại vận đơn mới gửi đến trung tâm kiểm định.'
                       : isInboundFailed
-                        ? 'Chuyến xe giao kiện hàng đến Hub không thành công hoặc quá hạn tìm tài xế. Người bán đang xử lý điều phối lại vận đơn mới.'
+                        ? 'Chuyến xe giao kiện hàng đến trung tâm kiểm định không thành công hoặc quá hạn tìm tài xế. Người bán đang xử lý điều phối lại vận đơn mới.'
                         : isShippingToCenter
-                          ? 'Tài xế đang giao kiện hàng đến Hub. Kỹ thuật viên sẽ tiếp nhận và tiến hành thẩm định khi nhận máy.'
+                          ? 'Tài xế đang giao kiện hàng đến trung tâm kiểm định. Kỹ thuật viên sẽ tiếp nhận và tiến hành thẩm định khi nhận máy.'
                           : isWaitingSellerApproval
                             ? (isAtHome
                               ? 'Bạn đã gửi yêu cầu cử kỹ thuật viên đến tận nhà người bán kiểm định máy. Vui lòng chờ người bán xem và đồng ý phương án phân chia phí.'
-                              : 'Bạn đã gửi đề xuất kiểm định qua trung tâm Hub. Vui lòng chờ người bán xem và đồng ý phương án phân chia phí.')
+                              : 'Bạn đã gửi đề xuất kiểm định qua trung tâm kiểm định. Vui lòng chờ người bán xem và đồng ý phương án phân chia phí.')
                             : isWaitingBuyerApproval
                               ? 'Người bán đã đề xuất điều chỉnh phương án kiểm định. Bạn vui lòng vào phòng chat để xem và phản hồi.'
                               : isWaitingFeePayment
@@ -2405,10 +2358,10 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                           ? 'Trung tâm kiểm định và người bán đang thu xếp lại lịch hẹn phù hợp.'
                                           : `Kỹ thuật viên sẽ có mặt tại nhà người bán vào lúc ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')} để kiểm định thiết bị. Bạn có thể theo dõi tiến trình trực tuyến.`)
                                     : (buyerFeeShare === 0
-                                      ? 'Người bán đã nộp đủ 100% phí kiểm định. Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến Hub để KTV kiểm định.'
+                                      ? 'Người bán đã nộp đủ 100% phí kiểm định. Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến trung tâm kiểm định để KTV kiểm định.'
                                       : sellerFeeShare === 0
-                                        ? 'Bạn đã nộp đủ 100% phí kiểm định. Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến Hub để KTV kiểm định.'
-                                        : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến Hub để KTV kiểm định.'))
+                                        ? 'Bạn đã nộp đủ 100% phí kiểm định. Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến trung tâm kiểm định để KTV kiểm định.'
+                                        : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Người bán đang chuẩn bị đóng gói và lên đơn gửi sản phẩm đến trung tâm kiểm định để KTV kiểm định.'))
                                   : `${feesPaid ? 'Đã nộp phí kiểm định. ' : ''}Bạn có thể theo dõi tiến trình và quyết định mua tiếp sau khi kỹ thuật viên hoàn tất thẩm định.`}
               </p>
             </div>
@@ -2523,13 +2476,13 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                 : isInspecting
                                   ? '🔬 đang kiểm định'
                                   : isInboundDelivered
-                                    ? '🏢 đã đến Hub kiểm định'
+                                    ? '🏢 đã đến trung tâm kiểm định kiểm định'
                                     : isInboundCancelled
-                                      ? '❌ vận đơn đến Hub đã hủy'
+                                      ? '❌ vận đơn đến trung tâm kiểm định đã hủy'
                                       : isInboundFailed
-                                        ? '⚠️ Vận đơn đến Hub thất bại'
+                                        ? '⚠️ Vận đơn đến trung tâm kiểm định thất bại'
                                         : isShippingToCenter
-                                          ? '🚚 đang giao đến Hub'
+                                          ? '🚚 đang giao đến trung tâm kiểm định'
                                           : feePaymentLabel}
                 </span>
               </div>
@@ -2649,7 +2602,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                         {isPending
                           ? 'Đơn hàng đang chờ người bán gửi hàng đến Trung tâm và Kỹ thuật viên tiếp nhận máy. Sau khi KTV thực hiện kiểm tra thực tế, chi tiết từng hạng mục sẽ hiển thị tại đây.'
                           : isInspecting
-                            ? 'Kỹ thuật viên đang trong quá trình đo đạc và kiểm tra thiết bị tại Hub/tại nhà.'
+                            ? 'Kỹ thuật viên đang trong quá trình đo đạc và kiểm tra thiết bị tại trung tâm kiểm định/tại nhà.'
                             : 'Biên bản kiểm tra kỹ thuật chưa được cập nhật.'}
                       </p>
                     </div>
@@ -2726,7 +2679,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                               Kết luận tổng thể của Kỹ thuật viên
                             </span>
                             <span className="text-[10px] text-emerald-700 font-medium">
-                              Đánh giá chuyên môn từ trạm kiểm định SecondLife Hub
+                              Đánh giá chuyên môn từ trạm kiểm định Trung tâm kiểm định SecondLife
                             </span>
                           </div>
                         </div>
@@ -3213,7 +3166,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                               : (isUserSeller
                                 ? (isAtHome
                                   ? 'Người mua đã thanh toán tiền mua sản phẩm. Vui lòng đóng gói cẩn thận và bàn giao cho tài xế Lalamove khi tài xế đến lấy hàng.'
-                                  : 'Người mua đã thanh toán tiền mua sản phẩm. Trung tâm Hub đang chuẩn bị giao hàng đến người mua.')
+                                  : 'Người mua đã thanh toán tiền mua sản phẩm. Trung tâm kiểm định đang chuẩn bị giao hàng đến người mua.')
                                 : 'Bạn đã hoàn tất thanh toán tiền sản phẩm (GĐ 2). Đơn hàng đang được điều phối vận chuyển đến bạn.')}
                           </p>
                         </>
@@ -3243,7 +3196,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                         <span>Đề xuất kiểm định từ người mua</span>
                       </div>
                       <p className="text-xs text-indigo-800 leading-relaxed">
-                        Người mua đã đề xuất kiểm định sản phẩm này {isAtHome ? 'tại nhà bạn' : 'tại trung tâm Hub'} trước khi nhận hàng. Bạn có đồng ý với phương án kiểm định và phân chia phí này không?
+                        Người mua đã đề xuất kiểm định sản phẩm này {isAtHome ? 'tại nhà bạn' : 'tại trung tâm kiểm định'} trước khi nhận hàng. Bạn có đồng ý với phương án kiểm định và phân chia phí này không?
                       </p>
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <button
@@ -3340,7 +3293,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                           <strong>Lý do từ chối:</strong> {rejectionDetails.buyerRejectReason || 'Thay đổi nhu cầu sử dụng / Lý do cá nhân'}
                         </p>
                         <p className="text-rose-700">
-                          Sản phẩm đã kiểm định đạt chuẩn nhưng khách hàng chọn không tiếp tục mua. Hub sẽ thực hiện thủ tục hoàn trả thiết bị về cho bạn.
+                          Sản phẩm đã kiểm định đạt chuẩn nhưng khách hàng chọn không tiếp tục mua. Trung tâm kiểm định sẽ thực hiện thủ tục hoàn trả thiết bị về cho bạn.
                         </p>
                       </div>
                       {(escrowOrderForShipment || order) && (

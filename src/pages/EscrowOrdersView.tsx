@@ -679,9 +679,9 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
     const shipment = getOrderInboundShipment(order);
     if (shipment) return getInboundShipmentProgress(shipment, lang).label;
     const status = order.inspectionStatus || order.backendStatus;
-    if (status === 'SHIPPING_TO_CENTER') return lang === 'vi' ? 'Đang giao hàng đến Hub' : 'On the way to Hub';
+    if (status === 'SHIPPING_TO_CENTER') return lang === 'vi' ? 'Đang giao hàng đến trung tâm kiểm định' : 'On the way to Hub';
     if (['RECEIVED_AT_CENTER', 'INSPECTING', 'PASSED', 'FAILED', 'DELIVERING_TO_BUYER', 'COMPLETED'].includes(status || '')) {
-      return lang === 'vi' ? 'Hub đã tiếp nhận hàng' : 'Received at Hub';
+      return lang === 'vi' ? 'Trung tâm kiểm định đã tiếp nhận hàng' : 'Received at Hub';
     }
     return null;
   };
@@ -1196,7 +1196,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
   const [shippingLabelOrder, setShippingLabelOrder] = useState<EscrowOrder | null>(null);
 
   const handleConfirmCourierPickup = (orderId: string) => {
-    setPickupConfirmedNotice(`Đã lên lịch thành công! Tài xế Lalamove sẽ đến địa chỉ kho lấy máy #${orderId} giao đến Hub trong hôm nay.`);
+    setPickupConfirmedNotice(`Đã lên lịch thành công! Tài xế Lalamove sẽ đến địa chỉ kho lấy máy #${orderId} giao đến trung tâm kiểm định trong hôm nay.`);
     setTimeout(() => setPickupConfirmedNotice(null), 5000);
   };
 
@@ -1350,7 +1350,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
                 </h1>
                 <p className="text-xs sm:text-sm text-[#24263e]/80 mt-1 font-semibold">
                   {lang === 'vi'
-                    ? 'Theo dõi lịch bưu tá đến kho lấy hàng chuyển đến Hub, kết quả kiểm định kỹ thuật và đối soát tiền giải ngân vào ví người bán.'
+                    ? 'Theo dõi lịch bưu tá đến kho lấy hàng chuyển đến trung tâm kiểm định, kết quả kiểm định kỹ thuật và đối soát tiền giải ngân vào ví người bán.'
                     : 'Track courier pickup schedules to Hub, technical inspection results, and automated escrow payouts to seller wallet.'}
                 </p>
               </div>
@@ -1391,7 +1391,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
 
               <div className="bg-white rounded-2xl p-3.5 border border-slate-200 text-slate-900 shadow-sm">
                 <div className="text-[11px] text-slate-500 font-medium">
-                  {lang === 'vi' ? 'Đang kiểm định tại Hub' : 'In Hub Inspection'}
+                  {lang === 'vi' ? 'Đang kiểm định tại trung tâm kiểm định' : 'In Hub Inspection'}
                 </div>
                 <div className="text-lg sm:text-xl font-black text-purple-600 mt-0.5">
                   {inHubInspectionCount} {lang === 'vi' ? 'Thiết bị' : 'Items'}
@@ -1501,11 +1501,11 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
             </div>
             <div>
               <div className="text-xs sm:text-sm font-black text-purple-950 flex items-center gap-1.5">
-                <span>Thông báo kiểm định: Bạn có {inHubInspectionCount} đơn hàng yêu cầu kiểm định Hub!</span>
+                <span>Thông báo kiểm định: Bạn có {inHubInspectionCount} đơn hàng yêu cầu kiểm định trung tâm kiểm định!</span>
                 <span className="px-1.5 py-0.2 rounded text-[10px] bg-purple-600 text-white font-extrabold uppercase">Mới</span>
               </div>
               <p className="text-[11px] text-purple-800 font-medium mt-0.5">
-                Người mua đã chọn gói kiểm định chất lượng qua Hub. Người bán vui lòng vào tab kiểm định để xem chi tiết và hẹn lịch KTV lấy máy.
+                Người mua đã chọn gói kiểm định chất lượng qua trung tâm kiểm định. Người bán vui lòng vào tab kiểm định để xem chi tiết và hẹn lịch KTV lấy máy.
               </p>
             </div>
           </div>

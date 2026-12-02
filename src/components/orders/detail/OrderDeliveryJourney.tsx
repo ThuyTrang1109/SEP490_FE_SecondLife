@@ -473,7 +473,7 @@ export function OrderDeliveryJourney({
                           )
                         ) ? (
                           <span className="text-amber-900 font-bold bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300">
-                            {isOrderSeller(detailModalOrder) ? 'Hub đề xuất lịch mới' : (modalAppointmentScheduledAt ? 'Đang chờ KTV' : (isOrderSeller(detailModalOrder) ? 'Chờ bạn hẹn lịch' : 'Chờ người bán hẹn lịch'))}
+                            {isOrderSeller(detailModalOrder) ? 'Trung tâm kiểm định đề xuất lịch mới' : (modalAppointmentScheduledAt ? 'Đang chờ KTV' : (isOrderSeller(detailModalOrder) ? 'Chờ bạn hẹn lịch' : 'Chờ người bán hẹn lịch'))}
                           </span>
                         ) : (Boolean(getOrderAppointmentRejection(detailModalOrder)) || (detailModalOrder as any).appointmentStatus === 'REJECTED' || modalSavedAppointment?.status === 'REJECTED') ? (
                           <span className="text-rose-800 font-bold bg-rose-100/90 px-2 py-0.5 rounded border border-rose-300">
@@ -967,7 +967,7 @@ export function OrderDeliveryJourney({
                   <span className="break-words leading-relaxed">
                     {isModalCancelled && !isModalInspPassed && !isModalInspFailed
                       ? (lang === 'vi'
-                        ? 'Đơn hàng đã bị hủy. Hoạt động kiểm định và vận chuyển qua Hub đã dừng lại.'
+                        ? 'Đơn hàng đã bị hủy. Hoạt động kiểm định và vận chuyển qua trung tâm kiểm định đã dừng lại.'
                         : 'Order was cancelled. Inspection and shipment to Hub have ended.')
                       : isModalWaitingFeePayment
                         ? (lang === 'vi'
@@ -1011,11 +1011,11 @@ export function OrderDeliveryJourney({
                             : isModalCancelled && !isModalInspPassed
                               ? 'Chặng 2: Không giao hàng'
                               : isModalPendingDecision
-                                ? 'Chặng 2: Hub giao người mua (Chờ quyết định)'
+                                ? 'Chặng 2: Trung tâm kiểm định giao người mua (Chờ quyết định)'
                                 : isModalAccepted
-                                  ? 'Chặng 2: Hub giao người mua (Đã duyệt mua)'
+                                  ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)'
                                   : isModalInspPassed
-                                    ? 'Chặng 2: Hub giao người mua (Đạt Chuẩn)'
+                                    ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đạt Chuẩn)'
                                     : t.leg2}
                       </span>
                     </span>
@@ -1119,7 +1119,7 @@ export function OrderDeliveryJourney({
                           : isModalAccepted
                             ? ''
                             : isModalInspPassed
-                              ? 'Đã kiểm định ĐẠT CHUẨN. Hub chuyển phát an toàn đến tận tay người mua.'
+                              ? 'Đã kiểm định ĐẠT CHUẨN. Trung tâm kiểm định chuyển phát an toàn đến tận tay người mua.'
                               : (detailModalOrder.shippingLegs[1]?.timeline[detailModalOrder.shippingLegs[1].timeline.length - 1]?.description || '')}
                   </span>
                 </div>

@@ -94,7 +94,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
             </div>
             <div>
               <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
-                Vận đơn điều phối kiểm định Lab Hub
+                Vận đơn điều phối kiểm định Lab trung tâm kiểm định
               </h3>
               <p className="text-[11px] text-slate-400 font-mono">
                 Đơn kiểm định: #{shipmentModalOrder.id.slice(0, 8)} • {shipmentModalOrder.postTitle}
@@ -177,7 +177,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                 const progress = isCenterToSeller ? getHubReturnProgress(s) : getInboundShipmentProgress(s);
                 const isDelivered = progress.step === 3;
                 const isInterrupted = !isDelivered && isShipmentInterrupted(s);
-                const statusLabel = isDelivered && isSellerToCenter ? 'Đã nhận tại Hub'
+                const statusLabel = isDelivered && isSellerToCenter ? 'Đã nhận tại trung tâm kiểm định'
                   : isDelivered && isCenterToBuyer ? 'Đã giao tới người mua'
                     : isSellerToCenter || isCenterToBuyer || isCenterToSeller ? progress.label
                       : s.providerStatus || s.status || 'Đang điều phối';
@@ -186,12 +186,12 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                     : 'bg-slate-100 text-slate-700 border-slate-200';
 
                 const legBadgeTitle = isSellerToCenter
-                  ? 'Chặng 1: Người Bán ➔ Lab Hub'
+                  ? 'Chặng 1: Người Bán ➔ Lab trung tâm kiểm định'
                   : isCenterToBuyer
-                    ? 'Chặng 2: Lab Hub ➔ Người Mua (Đạt chuẩn)'
+                    ? 'Chặng 2: Lab trung tâm kiểm định ➔ Người Mua (Đạt chuẩn)'
                     : isCenterToSeller
-                      ? 'Chặng 2: Lab Hub ➔ hoàn trả người bán'
-                      : `Chặng: ${s.leg || 'Điều phối Lab Hub'}`;
+                      ? 'Chặng 2: Lab trung tâm kiểm định ➔ hoàn trả người bán'
+                      : `Chặng: ${s.leg || 'Điều phối Lab trung tâm kiểm định'}`;
 
                 const legColorClass = isSellerToCenter
                   ? 'bg-blue-50 text-blue-800 border-blue-200'
@@ -221,8 +221,8 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình vận chuyển Lalamove (Người bán → Hub)"
-                            routeBadge="Chặng 1: Seller ➔ Hub"
+                            title="Tiến trình vận chuyển Lalamove (Người bán → Trung tâm kiểm định)"
+                            routeBadge="Chặng 1: Seller ➔ Trung tâm kiểm định"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />
@@ -240,8 +240,8 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình giao hàng Lalamove (Hub → Người mua)"
-                            routeBadge="Chặng 2: Hub ➔ Buyer"
+                            title="Tiến trình giao hàng Lalamove (Trung tâm kiểm định → Người mua)"
+                            routeBadge="Chặng 2: Trung tâm kiểm định ➔ Buyer"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />
@@ -275,8 +275,8 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình hoàn trả Lalamove (Hub → Người bán)"
-                            routeBadge="Chặng hoàn trả: Hub ➔ Seller"
+                            title="Tiến trình hoàn trả Lalamove (Trung tâm kiểm định → Người bán)"
+                            routeBadge="Chặng hoàn trả: Trung tâm kiểm định ➔ Seller"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />
@@ -331,7 +331,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
 
                       const senderTitle = isSellerToCenter
                         ? 'Điểm lấy hàng (Nhà người bán):'
-                        : 'Điểm gửi hàng (Phòng Lab Hub):';
+                        : 'Điểm gửi hàng (Phòng Lab trung tâm kiểm định):';
                       const displaySenderName = isSellerToCenter
                         ? (s.senderName || sellerName)
                         : (s.senderName || hubName);
@@ -343,7 +343,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         : (s.senderAddress || hubAddress);
 
                       const receiverTitle = isSellerToCenter
-                        ? 'Điểm tiếp nhận (Phòng Lab Hub):'
+                        ? 'Điểm tiếp nhận (Phòng Lab trung tâm kiểm định):'
                         : isCenterToBuyer
                           ? 'Điểm giao hàng (Khách Mua):'
                           : 'Điểm nhận trả (Người Bán):';

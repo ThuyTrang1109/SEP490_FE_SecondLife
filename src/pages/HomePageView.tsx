@@ -125,7 +125,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
 
             <p className="text-[#24263e]/85 text-xs sm:text-sm leading-relaxed font-medium">
               {lang === 'vi'
-                ? 'Xóa bỏ hoàn toàn nỗi lo mua phải hàng dựng, hàng nhái, tráo linh kiện hoặc lừa cọc. SecondLife bảo vệ người mua & người bán bằng mô hình AI định giá chuẩn, kiểm định trực tiếp tại Hub và giữ tiền an toàn qua Quỹ tín thác Escrow.'
+                ? 'Xóa bỏ hoàn toàn nỗi lo mua phải hàng dựng, hàng nhái, tráo linh kiện hoặc lừa cọc. SecondLife bảo vệ người mua & người bán bằng mô hình AI định giá chuẩn, kiểm định trực tiếp tại trung tâm kiểm định và giữ tiền an toàn qua Quỹ tín thác Escrow.'
                 : 'Eliminate counterfeit and scam risks with calibrated AI valuation, physical hardware inspection hubs, and buyer-seller protection via Escrow.'}
             </p>
 
@@ -177,7 +177,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                   <CountUp to={3} duration={1} />
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Trung tâm Hub' : 'Flagship Hubs'}
+                  {lang === 'vi' ? 'Trung tâm kiểm định' : 'Flagship Hubs'}
                 </div>
               </div>
               <div>
@@ -193,7 +193,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                   <CountUp to={24} duration={1.2} />h
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Kiểm định Hub' : 'Inspection Time'}
+                  {lang === 'vi' ? 'Kiểm định trung tâm kiểm định' : 'Inspection Time'}
                 </div>
               </div>
             </div>
@@ -254,7 +254,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
 
             <div className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-black/20 border border-white/20 text-white font-bold text-xs shadow-xs">
               <ShieldCheck className="w-3.5 h-3.5 text-[#fce5da]" />
-              <span>{lang === 'vi' ? 'Kiểm định phần cứng & niêm phong Hub' : 'Hardware Inspected & Sealed'}</span>
+              <span>{lang === 'vi' ? 'Kiểm định phần cứng & niêm phong trung tâm kiểm định' : 'Hardware Inspected & Sealed'}</span>
             </div>
           </div>
         </div>
@@ -301,7 +301,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
             </h3>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Hàng hóa gửi qua Trung tâm giám định SecondLife Home Hub tại Hà Nội và TP.HCM. Kỹ sư chuyên môn đo áp suất gas, kiểm tra máy nén/bơm xả, kiểm thử lồng giặt/bo mạch và dán tem niêm phong NFC chống tráo.'
+                ? 'Hàng hóa gửi qua Trung tâm giám định SecondLife Home Trung tâm kiểm định tại Hà Nội và TP.HCM. Kỹ sư chuyên môn đo áp suất gas, kiểm tra máy nén/bơm xả, kiểm thử lồng giặt/bo mạch và dán tem niêm phong NFC chống tráo.'
                 : 'Hardware engineers thoroughly inspect compressor, gas pressure, washer drum, and control circuit before sealing with tamper-proof NFC tags.'}
             </p>
           </div>
@@ -370,11 +370,11 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               3
             </div>
             <h4 className="font-bold text-[#24263e] text-sm">
-              {lang === 'vi' ? 'Kiểm định tại secondLife Hub' : 'Hub Hardware Inspection'}
+              {lang === 'vi' ? 'Kiểm định tại Trung tâm kiểm định SecondLife' : 'Hub Hardware Inspection'}
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Kỹ sư Hub mở hộp, kiểm tra tính năng, test pin và màn hình.'
+                ? 'Kỹ sư trung tâm kiểm định mở hộp, kiểm tra tính năng, test pin và màn hình.'
                 : 'Hub technicians verify hardware integrity, screen, and battery health, sealing with anti-tamper NFC tags.'}
             </p>
           </div>
@@ -454,7 +454,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 <td className="p-4 sm:p-5 font-extrabold text-[#24263e] bg-gradient-to-r from-[#c34c36]/10 to-[#fce5da]/10 border-x border-[#c34c36]/30 text-center">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 rounded-full shadow-xs border border-[#c34c36]/40 text-[#24263e] font-extrabold">
                     <CheckCircle2 className="w-4 h-4 text-[#24263e] shrink-0" />
-                    <span>{lang === 'vi' ? 'Kỹ sư Hub dán tem niêm phong NFC' : 'Hub engineers seal NFC tag'}</span>
+                    <span>{lang === 'vi' ? 'Kỹ sư trung tâm kiểm định dán tem niêm phong NFC' : 'Hub engineers seal NFC tag'}</span>
                   </div>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
@@ -496,7 +496,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 <td className="p-4 sm:p-5 font-extrabold text-[#24263e] bg-gradient-to-r from-[#c34c36]/10 to-[#fce5da]/10 border-x border-[#c34c36]/30 text-center">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 rounded-full shadow-xs border border-[#c34c36]/40 text-[#24263e] font-extrabold">
                     <CheckCircle2 className="w-4 h-4 text-[#24263e] shrink-0" />
-                    <span>{lang === 'vi' ? 'Ảnh thực tế 5 góc chuẩn & kiểm định Hub' : '5 Verified Angles & Hardware Certified'}</span>
+                    <span>{lang === 'vi' ? 'Ảnh thực tế 5 góc chuẩn & kiểm định trung tâm kiểm định' : '5 Verified Angles & Hardware Certified'}</span>
                   </div>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">

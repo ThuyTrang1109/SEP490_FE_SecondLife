@@ -311,7 +311,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
                 onChange={(event) => updateFilter('condition', event.target.value as typeof filters.condition)}
                 className={`${INPUT_CLASS} appearance-none pr-8 cursor-pointer`}
               >
-                <option value="">{vi ? 'Mọi tình trạng' : 'Any condition'}</option>
+                <option value="">{vi ? 'Tất cả tình trạng' : 'Any condition'}</option>
                 {CONDITIONS.map(({ value, vi: labelVi, en }) => (
                   <option key={value} value={value}>
                     {vi ? labelVi : en}
@@ -406,7 +406,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
                 onChange={(event) => updateFilter('location', event.target.value)}
                 className={`${INPUT_CLASS} appearance-none pr-8 cursor-pointer font-semibold text-slate-800`}
               >
-                <option value="">{vi ? 'Tất cả vị trí (Toàn quốc)' : 'All locations (Nationwide)'}</option>
+                <option value="">{vi ? 'Tất cả vị trí' : 'All locations'}</option>
                 <option value="Hồ Chí Minh">{vi ? 'TP. Hồ Chí Minh' : 'Ho Chi Minh City'}</option>
                 <option value="Hà Nội">{vi ? 'Hà Nội' : 'Ha Noi'}</option>
               </select>

@@ -1097,7 +1097,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         city: newHubData.city,
         address: newHubData.address
       });
-      triggerNotice('Tạo tài khoản trạm kiểm định Hub thành công!');
+      triggerNotice('Tạo tài khoản trung tâm kiểm định thành công!');
       setShowAddHubModal(false);
       setNewHubData({
         hubCenterName: '',
@@ -1109,7 +1109,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       });
       void loadHubCenters();
     } catch (err: any) {
-      dialogService.error(err.message || 'Tạo tài khoản Trạm Hub thất bại', 'Lỗi tạo trạm Hub');
+      dialogService.error(err.message || 'Tạo tài khoản Trung tâm kiểm định thất bại', 'Lỗi tạo trung tâm kiểm định');
     }
   };
 
@@ -1270,7 +1270,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     },
     {
       id: 'hubs' as AdminTab,
-      label: lang === 'vi' ? 'TRẠM KIỂM ĐỊNH HUB' : 'HUB CENTERS',
+      label: lang === 'vi' ? 'TRUNG TÂM KIỂM ĐỊNH' : 'HUB CENTERS',
       icon: Building2,
       badge: null
     },
@@ -2309,8 +2309,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* ======================================================== */}
           {/* TAB: CUSTOMERS (QUẢN LÝ KHÁCH HÀNG & NGƯỜI DÙNG)        */}
           {/* ======================================================== */}
-          {activeTab === 'customers' && (
-            <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#fce5da] p-5 space-y-4">
+          {activeTab === 'customers' && (() => {
+            const filteredBackendUsers = backendUsers.filter((u) =>
+              !userSearchTerm ||
+              u.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+              (u.fullName && u.fullName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
+              (u.phone && u.phone.includes(userSearchTerm))
+            );
+            return (
+            <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#fce5da] p-4 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 uppercase">
@@ -2321,7 +2328,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </p>
                 </div>
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     value={userSearchTerm}
@@ -2333,89 +2340,87 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-[11px] border-collapse">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold">
-                      <th className="py-2.5 px-4">Tên khách hàng</th>
-                      <th className="py-2.5 px-4">Số điện thoại</th>
-                      <th className="py-2.5 px-4">Email</th>
-                      <th className="py-2.5 px-4">Vai trò</th>
-                      <th className="py-2.5 px-4">Trạng thái Tài khoản</th>
-                      <th className="py-2.5 px-4">Xác thực Email OTP</th>
-                      <th className="py-2.5 px-4 text-right">Thao tác</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Tên khách hàng</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Số điện thoại</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Email</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Vai trò</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Trạng thái</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Xác thực OTP</th>
+                      <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {backendUsers.length > 0 ? (
-                      backendUsers
-                        .filter((u) =>
-                          !userSearchTerm ||
-                          u.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
-                          (u.fullName && u.fullName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
-                          (u.phone && u.phone.includes(userSearchTerm))
-                        )
-                        .map((user, i) => (
-                          <tr key={user.id || i} className="hover:bg-slate-50/70 transition">
-                            <td className="py-3 px-4 font-bold text-slate-900">{user.fullName || 'Thành viên SecondLife'}</td>
-                            <td className="py-3 px-4 font-mono text-slate-600">{user.phone || '—'}</td>
-                            <td className="py-3 px-4 text-slate-600">{user.email}</td>
-                            <td className="py-3 px-4">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
-                                {user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'BUYER'}
-                              </span>
+                      filteredBackendUsers.map((user, i) => (
+                          <tr key={user.id || i} className="hover:bg-slate-50/70 transition align-middle">
+                            <td className="py-2.5 px-2.5 font-bold text-slate-900 min-w-[125px] max-w-[175px] leading-snug break-words">
+                              {user.fullName || 'Thành viên SecondLife'}
                             </td>
-                            <td className="py-3 px-4 font-bold text-slate-800">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${user.accountStatus === 'ACTIVE'
+                            <td className="py-2.5 px-2.5 font-mono text-slate-600 whitespace-nowrap">
+                              {user.phone || '—'}
+                            </td>
+                            <td className="py-2.5 px-2.5 text-slate-600 min-w-[165px] max-w-[235px] leading-snug break-all">
+                              {user.email}
+                            </td>
+                            <td className="py-2.5 px-2.5">
+                              <div className="flex flex-wrap gap-1">
+                                {(user.roles && user.roles.length > 0 ? user.roles : ['BUYER']).map((role) => (
+                                  <span
+                                    key={role}
+                                    className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap"
+                                  >
+                                    {role}
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${user.accountStatus === 'ACTIVE'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-rose-50 text-rose-700 border border-rose-200'
                                 }`}>
                                 {user.accountStatus}
                               </span>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-2.5 px-2.5 whitespace-nowrap">
                               {user.emailVerified ? (
-                                <span className="flex items-center gap-1 w-fit px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
-                                  <CheckCircle2 className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-2xs">
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
                                   Đã xác thực
                                 </span>
                               ) : (
-                                <span className="flex items-center gap-1 w-fit px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
-                                  <AlertTriangle className="w-3 h-3" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-2xs">
+                                  <AlertTriangle className="w-3 h-3 shrink-0" />
                                   Chờ xác thực
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
+                            <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5 flex-nowrap">
                                 {user.roles?.includes('SELLER') && (
                                   <button
                                     onClick={() => handleOpenLiftRestrictionModal(user.id, user.fullName || user.email)}
-                                    className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center gap-1 transition cursor-pointer"
+                                    className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
                                     title="Gỡ bỏ hạn chế bán hàng (POST /admin/sellers/{id}/reputation/lift-restriction)"
                                   >
-                                    <Unlock className="w-3 h-3 text-amber-600" />
+                                    <Unlock className="w-3 h-3 text-amber-600 shrink-0" />
                                     <span>Gỡ hạn chế</span>
                                   </button>
                                 )}
                                 <button
-                                  onClick={() => handleOpenUserRolesModal(user.id, user.fullName || user.email)}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center gap-1 transition cursor-pointer"
-                                  title="Phân vai trò tài khoản"
-                                >
-                                  <ShieldCheck className="w-3.5 h-3.5" />
-                                  <span>Vai trò</span>
-                                </button>
-                                <button
                                   onClick={() => handleViewUserDetail(user.id)}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition cursor-pointer"
+                                  className="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
                                   title="Xem chi tiết tài khoản"
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
+                                  <Eye className="w-3 h-3 shrink-0" />
                                   <span>Chi tiết</span>
                                 </button>
                                 <button
                                   onClick={() => handleToggleUserStatus(user.id, user.accountStatus)}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${user.accountStatus === 'ACTIVE'
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${user.accountStatus === 'ACTIVE'
                                     ? 'bg-rose-100 hover:bg-rose-200 text-rose-700'
                                     : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700'
                                     }`}
@@ -2432,26 +2437,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         { name: 'Cửa hàng gia dụng đức', phone: '0988 765 432', email: 'kt05@gmail.com', role: 'Người bán', status: 'ACTIVE', kyc: 'Đã xác thực OTP' }
                       ].map((user, i) => (
                         <tr key={i} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-bold text-slate-900">{user.name}</td>
-                          <td className="py-3 px-4 font-mono text-slate-600">{user.phone}</td>
-                          <td className="py-3 px-4 text-slate-600">{user.email}</td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                          <td className="py-2.5 px-2.5 font-bold text-slate-900">{user.name}</td>
+                          <td className="py-2.5 px-2.5 font-mono text-slate-600 whitespace-nowrap">{user.phone}</td>
+                          <td className="py-2.5 px-2.5 text-slate-600 break-all">{user.email}</td>
+                          <td className="py-2.5 px-2.5">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
                               {user.role}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-bold text-slate-800">
+                          <td className="py-2.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               {user.status}
                             </span>
                           </td>
-                          <td className="py-3 px-4">
-                            <span className="flex items-center gap-1 w-fit px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
+                          <td className="py-2.5 px-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-2xs">
                               <CheckCircle2 className="w-3 h-3" />
                               Đã xác thực
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-2.5 px-2.5 text-right">
                             <span className="text-[10px] text-slate-400 font-bold">—</span>
                           </td>
                         </tr>
@@ -2461,38 +2466,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </table>
               </div>
 
-              {/* Pagination (10 sản phẩm / trang) */}
               <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <span>
-                  Hiển thị <strong className="text-slate-900 font-mono">{filteredListings.length}</strong> / tổng số{' '}
-                  <strong className="text-slate-900 font-mono">{postsTotalElements || filteredListings.length}</strong> sản phẩm (10 sản phẩm/trang)
+                  Hiển thị <strong className="text-slate-900 font-mono">{filteredBackendUsers.length}</strong> / tổng số{' '}
+                  <strong className="text-slate-900 font-mono">{backendUsers.length}</strong> thành viên
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPostsPage((p) => Math.max(0, p - 1))}
-                    disabled={postsPage === 0 || isLoadingPosts}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                    title="Trang trước"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="px-3 py-1 font-mono font-bold text-slate-800">
-                    Trang {postsPage + 1} / {Math.max(1, postsTotalPages)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPostsPage((p) => Math.min(postsTotalPages - 1, p + 1))}
-                    disabled={postsPage >= postsTotalPages - 1 || isLoadingPosts}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                    title="Trang sau"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* ======================================================== */}
           {/* TAB: HUBS (QUẢN LÝ TRẠM HUB KIỂM ĐỊNH)                   */}
@@ -2503,7 +2485,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-slate-900 uppercase flex items-center gap-2">
                     <Building2 className="w-5 h-5 text-[#c34c36]" />
-                    <span>Danh sách trạm kiểm định Hub & quản lý kỹ thuật viên</span>
+                    <span>Danh sách trung tâm kiểm định & quản lý kỹ thuật viên</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Quản trị đối tác trạm kiểm định và điều phối kỹ thuật viên trên hệ thống
@@ -2590,7 +2572,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <div className="p-2 rounded-lg bg-gradient-to-r from-[#c34c36] to-[#fce5da] text-white flex items-center gap-1.5">
                           <Building2 className="w-4 h-4" />
                           <span className="text-[10px] font-bold font-mono opacity-90">
-                            {hub.city || 'Trạm Hub'}
+                            {hub.city || 'Trung tâm kiểm định'}
                           </span>
                         </div>
                         {hub.shippingAddressConfigured !== false ? (
@@ -3951,7 +3933,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-[#fce5da]" />
                 <h3 className="font-bold text-sm text-slate-900">
-                  Tạo tài khoản trạm kiểm định (Hub) Mới
+                  Tạo tài khoản trạm kiểm định (Trung tâm kiểm định) Mới
                 </h3>
               </div>
               <button
@@ -3964,19 +3946,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
             <form onSubmit={handleCreateHubAccount} className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Tên trạm Hub / trung tâm:</label>
+                <label className="block text-slate-700 font-bold mb-1">Tên trung tâm kiểm định / trung tâm:</label>
                 <input
                   type="text"
                   required
                   value={newHubData.hubCenterName}
                   onChange={(e) => setNewHubData({ ...newHubData, hubCenterName: e.target.value })}
-                  placeholder="Ví dụ: Trạm kiểm định Hub tân bình"
+                  placeholder="Ví dụ: Trung tâm kiểm định tân bình"
                   className="w-full p-2.5 rounded-xl border border-slate-300 outline-none focus:border-[#fce5da]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Email đăng nhập Quản lý Hub:</label>
+                <label className="block text-slate-700 font-bold mb-1">Email đăng nhập Quản lý trung tâm kiểm định:</label>
                 <input
                   type="email"
                   required
@@ -4025,7 +4007,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Địa chỉ chi tiết trạm Hub:</label>
+                <label className="block text-slate-700 font-bold mb-1">Địa chỉ chi tiết trung tâm kiểm định:</label>
                 <input
                   type="text"
                   required
@@ -4048,7 +4030,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#c34c36] to-[#fce5da] text-white text-xs font-bold transition cursor-pointer shadow-sm hover:opacity-95"
                 >
-                  Tạo tài khoản Hub
+                  Tạo tài khoản Trung tâm kiểm định
                 </button>
               </div>
             </form>

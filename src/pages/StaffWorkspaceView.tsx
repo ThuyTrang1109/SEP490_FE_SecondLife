@@ -52,6 +52,7 @@ import { dialogService } from '../utils/dialogService';
 import { translateSystemNotification } from '../utils/systemNotificationTranslator';
 import { ListingComparisonModal } from '../components/staff/ListingComparisonModal';
 import { StaffDisputeManagement } from '../components/staff/StaffDisputeManagement';
+import { StaffOverviewDashboard } from '../components/staff/StaffOverviewDashboard';
 import { WithdrawalsTab } from '../components/admin/WithdrawalsTab';
 import { InspectionCashReviewPanel } from '../components/inspection/InspectionCashReviewPanel';
 import { canReviewInspectionCash } from '../utils/inspectionCashShipping';
@@ -956,166 +957,20 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
 
 
           {/* ======================================================== */}
-          {/* TAB 0: OVERVIEW                                          */}
+          {/* TAB 0: OVERVIEW (BIỂU ĐỒ TỔNG QUAN VẬN HÀNH STAFF)       */}
           {/* ======================================================== */}
           {activeTab === 'overview' && (
-            <div className="space-y-5">
-              {/* 4 Small Boxes AdminLTE style */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-[#fce5da] text-[#24263e] border border-[#24263e]/15 rounded-xl shadow-xs overflow-hidden relative group">
-                  <div className="p-4 sm:p-5 pr-14 relative z-10">
-                    <div className="text-3xl sm:text-4xl font-black tracking-tight text-[#24263e]">
-                      {pendingReviewCount}
-                    </div>
-                    <div className="text-xs uppercase font-black tracking-wider mt-1 text-[#24263e]/80">
-                      TIN ĐĂNG CẦN DUYỆT
-                    </div>
-                  </div>
-                  <ShoppingBag className="w-18 h-18 text-[#24263e]/15 absolute -right-2 top-2 z-0 group-hover:scale-110 transition-transform duration-300" />
-                  <button
-                    onClick={() => setActiveTab('review-listings')}
-                    className="w-full bg-[#24263e]/10 hover:bg-[#24263e]/20 text-[#24263e] py-1.5 px-3 text-xs flex items-center justify-center gap-1.5 font-bold transition cursor-pointer"
-                  >
-                    <span>Xem chi tiết</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="bg-[#fce5da] text-[#24263e] border border-[#24263e]/15 rounded-xl shadow-xs overflow-hidden relative group">
-                  <div className="p-4 sm:p-5 pr-14 relative z-10">
-                    <div className="text-3xl sm:text-4xl font-black tracking-tight text-[#c34c36]">
-                      {disputes.length}
-                    </div>
-                    <div className="text-xs uppercase font-black tracking-wider mt-1 text-[#24263e]/80">
-                      TRANH CHẤP MỞ
-                    </div>
-                  </div>
-                  <Scale className="w-18 h-18 text-[#24263e]/15 absolute -right-2 top-2 z-0 group-hover:scale-110 transition-transform duration-300" />
-                  <button
-                    onClick={() => setActiveTab('disputes')}
-                    className="w-full bg-[#24263e]/10 hover:bg-[#24263e]/20 text-[#24263e] py-1.5 px-3 text-xs flex items-center justify-center gap-1.5 font-bold transition cursor-pointer"
-                  >
-                    <span>Xem chi tiết</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="bg-[#fce5da] text-[#24263e] border border-[#24263e]/15 rounded-xl shadow-xs overflow-hidden relative group">
-                  <div className="p-4 sm:p-5 pr-14 relative z-10">
-                    <div className="text-3xl sm:text-4xl font-black tracking-tight text-amber-800">
-                      {payouts.filter((p) => p.status === 'HOLD').length}
-                    </div>
-                    <div className="text-xs uppercase font-black tracking-wider mt-1 text-[#24263e]/80">
-                      ĐƠN ESCROW TẠM GIỮ
-                    </div>
-                  </div>
-                  <Lock className="w-18 h-18 text-[#24263e]/15 absolute -right-2 top-2 z-0 group-hover:scale-110 transition-transform duration-300" />
-                  <button
-                    onClick={() => setActiveTab('payouts')}
-                    className="w-full bg-[#24263e]/10 hover:bg-[#24263e]/20 text-[#24263e] py-1.5 px-3 text-xs flex items-center justify-center gap-1.5 font-bold transition cursor-pointer"
-                  >
-                    <span>Xem chi tiết</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="bg-[#fce5da] text-[#24263e] border border-[#24263e]/15 rounded-xl shadow-xs overflow-hidden relative group">
-                  <div className="p-4 sm:p-5 pr-14 relative z-10">
-                    <div className="text-3xl sm:text-4xl font-black tracking-tight text-indigo-900">
-                      {supportTickets.filter((t) => t.status === 'OPEN').length + reports.filter((r) => r.status === 'PENDING').length}
-                    </div>
-                    <div className="text-xs uppercase font-black tracking-wider mt-1 text-[#24263e]/80">
-                      BÁO CÁO & TICKET
-                    </div>
-                  </div>
-                  <Flag className="w-18 h-18 text-[#24263e]/15 absolute -right-2 top-2 z-0 group-hover:scale-110 transition-transform duration-300" />
-                  <button
-                    onClick={() => setActiveTab('reports-support')}
-                    className="w-full bg-[#24263e]/10 hover:bg-[#24263e]/20 text-[#24263e] py-1.5 px-3 text-xs flex items-center justify-center gap-1.5 font-bold transition cursor-pointer"
-                  >
-                    <span>Xem chi tiết</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Priority Operational Queue Table */}
-              <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#c34c36] overflow-hidden">
-                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="font-extrabold text-xs sm:text-sm text-slate-800 uppercase tracking-wide">
-                    HÀNG ĐỢI XỬ LÝ KHẨN CẤP (PRIORITY ACTION QUEUE)
-                  </h3>
-                  <span className="text-[11px] font-bold text-slate-400">Cần xử lý trong ca trực</span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold">
-                        <th className="py-2.5 px-4">Loại nghiệp vụ</th>
-                        <th className="py-2.5 px-4">Mã vụ việc</th>
-                        <th className="py-2.5 px-4">Đối tượng / người liên quan</th>
-                        <th className="py-2.5 px-4">Nội dung cảnh báo</th>
-                        <th className="py-2.5 px-4 text-center">Ưu tiên</th>
-                        <th className="py-2.5 px-4 text-center">Thao tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      <tr className="hover:bg-slate-50/70 transition">
-                        <td className="py-3 px-4 font-bold text-rose-700 whitespace-nowrap">Tranh chấp Escrow</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">#DSP-501</td>
-                        <td className="py-3 px-4 text-slate-700">Lê văn an vs hoàng quốc khang</td>
-                        <td className="py-3 px-4 text-slate-700 max-w-xs truncate">Tủ lạnh hỏng blốc nén khi giao tới nơi (14.500.000đ)</td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800">KHẨN CẤP</span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => setActiveTab('disputes')}
-                            className="px-2.5 py-1 rounded bg-[#24263e] hover:bg-[#c34c36] text-white text-[11px] font-bold transition cursor-pointer"
-                          >
-                            Xử lý
-                          </button>
-                        </td>
-                      </tr>
-                      <tr className="hover:bg-slate-50/70 transition">
-                        <td className="py-3 px-4 font-bold text-amber-700 whitespace-nowrap">Tin nghi vấn AI</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">#POST-8891</td>
-                        <td className="py-3 px-4 text-slate-700">Nguyễn văn đạt</td>
-                        <td className="py-3 px-4 text-slate-700 max-w-xs truncate">Giá rao 3.5Tr vs AI định giá 18.5Tr (lệch 81%)</td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">CAO</span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => setActiveTab('review-listings')}
-                            className="px-2.5 py-1 rounded bg-[#24263e] hover:bg-[#c34c36] text-white text-[11px] font-bold transition cursor-pointer"
-                          >
-                            Kiểm duyệt
-                          </button>
-                        </td>
-                      </tr>
-                      <tr className="hover:bg-slate-50/70 transition">
-                        <td className="py-3 px-4 font-bold text-sky-800 whitespace-nowrap">Cảnh báo gian lận</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">#FRD-501</td>
-                        <td className="py-3 px-4 text-slate-700">TuanStore</td>
-                        <td className="py-3 px-4 text-slate-700 max-w-xs truncate">Tin nhắn yêu cầu chuyển cọc ngoài Escrow qua ZaloPay</td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800">KHẨN CẤP</span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => setActiveTab('review-listings')}
-                            className="px-2.5 py-1 rounded bg-[#24263e] hover:bg-[#c34c36] text-white text-[11px] font-bold transition cursor-pointer"
-                          >
-                            Xử lý
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <StaffOverviewDashboard
+              lang={lang}
+              initialPendingReviewCount={pendingReviewCount}
+              initialReports={backendReports}
+              initialMonitoredOrders={monitoredOrders}
+              payoutHoldCount={payouts.filter((p) => p.status === 'HOLD').length}
+              restrictedUsersCount={restrictedUsers.length}
+              orders={orders}
+              listings={listings}
+              onNavigateTab={(tabId) => setActiveTab(tabId as StaffTab)}
+            />
           )}
 
           {/* ======================================================== */}

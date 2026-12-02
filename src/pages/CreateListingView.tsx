@@ -724,6 +724,176 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (typeof shippingHeight !== 'number' || shippingHeight < 1) setShippingHeight('');
   };
 
+  const shippingSyncOriginRef = useRef<'shipping' | 'text' | null>(null);
+  const lastAutoParsedSignatureRef = useRef<string>('');
+
+  const stripShippingBlockFromDescription = (text: string) =>
+    (text || '').replace(/\n*\*\*Thông số kiện hàng giao hàng:\*\*[\s\S]*?(?=\n\n\*\*|$)/g, '').trim();
+
+  const parseVietnameseLengthCm = (raw: string): number | undefined => {
+    const s = raw.trim().toLowerCase();
+    // Dạng viết tắt tiếng Việt: 1m6 -> 160 cm, 1m65 -> 165 cm, 0m8 -> 80 cm
+    const shorthand = s.match(/^(\d+)\s*m\s*(\d{1,2})$/i);
+    if (shorthand) {
+      const meters = Number(shorthand[1]);
+      const frac = shorthand[2];
+      const cmPart = frac.length === 1 ? Number(frac) * 10 : Number(frac);
+      const total = meters * 100 + cmPart;
+      return total >= 1 ? total : undefined;
+    }
+    const std = s.match(/^(\d+(?:[.,]\d+)?)\s*(cm|m)$/i);
+    if (std) {
+      const num = Number(std[1].replace(',', '.'));
+      if (!Number.isFinite(num) || num <= 0) return undefined;
+      const cm = Math.round(num * (std[2].toLowerCase() === 'm' ? 100 : 1));
+      return cm >= 1 ? cm : undefined;
+    }
+    return undefined;
+  };
+
+  const extractShippingSpecsFromText = (text: string) => {
+    if (!text || !text.trim()) return {};
+    const result: {
+      weight?: number;
+      length?: number;
+      width?: number;
+      height?: number;
+      canDisassemble?: boolean;
+    } = {};
+
+    const weightMatch = text.match(/(?:trọng\s*lượng|cân\s*nặng|nặng|khối\s*lượng)\s*[:\-]?\s*(?:khoảng|tầm|dưới|trên|cỡ)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g|gram|ký|kí)\b/i)
+      || text.match(/(\d+(?:[.,]\d+)?)\s*(kg|gram|ký|kí)\b/i);
+    if (weightMatch) {
+      const rawNum = Number(weightMatch[1].replace(',', '.'));
+      const unit = weightMatch[2].toLowerCase();
+      if (Number.isFinite(rawNum) && rawNum > 0) {
+        const grams = (unit === 'kg' || unit === 'ký' || unit === 'kí') ? Math.round(rawNum * 1000) : Math.round(rawNum);
+        if (grams >= 1) result.weight = grams;
+      }
+    }
+
+    const dimToken = '(?:\\d+\\s*m\\s*\\d{1,2}|\\d+(?:[.,]\\d+)?\\s*(?:cm|m))';
+    const tripleRe = new RegExp(`(${dimToken})\\s*[x×*]\\s*(${dimToken})\\s*[x×*]\\s*(${dimToken})\\b`, 'i');
+    const tripleMatch = text.match(tripleRe);
+    if (tripleMatch) {
+      const l = parseVietnameseLengthCm(tripleMatch[1]);
+      const w = parseVietnameseLengthCm(tripleMatch[2]);
+      const h = parseVietnameseLengthCm(tripleMatch[3]);
+      if (l && w && h) {
+        result.length = Math.max(l, w);
+        result.width = Math.min(l, w);
+        result.height = h;
+      }
+    } else {
+      const lMatch = text.match(new RegExp(`(?:chiều\\s*dài|dài)\\s*[:\\-]?\\s*(?:khoảng|tầm|dưới|trên|cỡ)?\\s*(${dimToken})\\b`, 'i'));
+      const wMatch = text.match(new RegExp(`(?:chiều\\s*rộng|rộng|ngang)\\s*[:\\-]?\\s*(?:khoảng|tầm|dưới|trên|cỡ)?\\s*(${dimToken})\\b`, 'i'));
+      const hMatch = text.match(new RegExp(`(?:chiều\\s*cao|cao)\\s*[:\\-]?\\s*(?:khoảng|tầm|dưới|trên|cỡ)?\\s*(${dimToken})\\b`, 'i'));
+      if (lMatch) result.length = parseVietnameseLengthCm(lMatch[1]);
+      if (wMatch) result.width = parseVietnameseLengthCm(wMatch[1]);
+      if (hMatch) result.height = parseVietnameseLengthCm(hMatch[1]);
+
+      // Nếu khách ghi ngắn gọn như "ghế khoảng dưới 1m6" (không ghi chữ "dài"), tự nhận diện làm Chiều dài
+      if (!result.length && !result.width && !result.height) {
+        const standaloneMatch = text.match(new RegExp(`(?:khoảng|tầm|dưới|trên|cỡ|kích\\s*thước)?\\s*(${dimToken})\\b`, 'i'));
+        if (standaloneMatch) {
+          const val = parseVietnameseLengthCm(standaloneMatch[1]);
+          if (val) result.length = val;
+        }
+      }
+    }
+
+    if (/\btháo\s*rời\b/i.test(text) && !/không\s*(?:thể\s*)?tháo\s*rời/i.test(text)) {
+      result.canDisassemble = true;
+    }
+    return result;
+  };
+
+  const formatShippingSpecsMarkdown = () => {
+    const lines: string[] = [];
+    if (typeof shippingWeight === 'number' && shippingWeight >= 1) {
+      const weightText = shippingWeight >= 1000
+        ? `${Number((shippingWeight / 1000).toFixed(3))} kg (${shippingWeight.toLocaleString('vi-VN')} g)`
+        : `${shippingWeight.toLocaleString('vi-VN')} g`;
+      lines.push(`• Trọng lượng kiện hàng: ${weightText}`);
+    }
+    if (
+      typeof shippingLength === 'number' && shippingLength >= 1 &&
+      typeof shippingWidth === 'number' && shippingWidth >= 1 &&
+      typeof shippingHeight === 'number' && shippingHeight >= 1
+    ) {
+      lines.push(`• Kích thước (Dài × Rộng × Cao): ${shippingLength} × ${shippingWidth} × ${shippingHeight} cm`);
+    } else {
+      if (typeof shippingLength === 'number' && shippingLength >= 1) lines.push(`• Chiều dài: ${shippingLength} cm`);
+      if (typeof shippingWidth === 'number' && shippingWidth >= 1) lines.push(`• Chiều rộng: ${shippingWidth} cm`);
+      if (typeof shippingHeight === 'number' && shippingHeight >= 1) lines.push(`• Chiều cao: ${shippingHeight} cm`);
+    }
+    if (lines.length > 0) {
+      lines.push(`• Đóng gói / tháo rời: ${canDisassemble ? 'Có thể tháo rời linh kiện' : 'Nguyên khối'}`);
+    }
+    return lines.length > 0 ? `**Thông số kiện hàng giao hàng:**\n${lines.join('\n')}` : '';
+  };
+
+  const applyParsedSpecsToShipping = (specs: ReturnType<typeof extractShippingSpecsFromText>) => {
+    let changed = false;
+    const weightDec = weightUnit === 'kg' ? 3 : 0;
+    const dimDec = dimensionUnit === 'm' ? 2 : 0;
+
+    if (specs.weight && specs.weight !== shippingWeight) {
+      setShippingWeight(specs.weight);
+      setRawWeightInput(fromBaseInteger(specs.weight, weightDec));
+      changed = true;
+    }
+    if (specs.length && specs.length !== shippingLength) {
+      setShippingLength(specs.length);
+      setRawLengthInput(fromBaseInteger(specs.length, dimDec));
+      changed = true;
+    }
+    if (specs.width && specs.width !== shippingWidth) {
+      setShippingWidth(specs.width);
+      setRawWidthInput(fromBaseInteger(specs.width, dimDec));
+      changed = true;
+    }
+    if (specs.height && specs.height !== shippingHeight) {
+      setShippingHeight(specs.height);
+      setRawHeightInput(fromBaseInteger(specs.height, dimDec));
+      changed = true;
+    }
+    if (specs.canDisassemble && !canDisassemble) {
+      handleCanDisassembleChange(true);
+    }
+    return changed;
+  };
+
+  const handleSyncShippingFromDescription = () => {
+    const baseDescription = stripShippingBlockFromDescription(description);
+    const answersText = Object.values(questionAnswers || {}).filter(Boolean).join('\n');
+    const combinedText = `${answersText}\n${baseDescription}`.trim();
+    if (!combinedText) {
+      showToast(lang === 'vi' ? 'Mô tả sản phẩm đang trống, chưa có thông số để đồng bộ.' : 'Description is empty.');
+      return;
+    }
+    const specs = extractShippingSpecsFromText(combinedText);
+    const updatedAny = applyParsedSpecsToShipping(specs);
+    showToast(
+      updatedAny
+        ? (lang === 'vi' ? 'Đã đồng bộ trọng lượng / kích thước từ mô tả sản phẩm!' : 'Synced package dimensions from description!')
+        : (lang === 'vi' ? 'Không tìm thấy thông số trọng lượng / kích thước (VD: 5 kg, 40 x 30 x 20 cm) trong mô tả.' : 'No weight/dimensions found in description.')
+    );
+  };
+
+  const handleSyncShippingToDescription = () => {
+    const block = formatShippingSpecsMarkdown();
+    if (!block) {
+      showToast(lang === 'vi' ? 'Vui lòng nhập ít nhất trọng lượng hoặc kích thước trước khi đồng bộ vào mô tả.' : 'Please enter weight or dimensions first.');
+      return;
+    }
+    setDescription((prev) => {
+      const cleaned = stripShippingBlockFromDescription(prev || '');
+      return cleaned ? `${cleaned}\n\n${block}` : block;
+    });
+    showToast(lang === 'vi' ? 'Đã đồng bộ thông tin kiện hàng vào Mô tả chi tiết sản phẩm!' : 'Synced shipping specs into product description!');
+  };
+
   const catalog = catalogState.status === 'ready' && catalogState.key === pickupKey
     ? catalogState.data
     : null;
@@ -1406,6 +1576,41 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   // Questionnaire Answers State
   const [questionAnswers, setQuestionAnswers] = useState<Record<number, string>>({});
 
+  // Tự động đồng bộ kích thước/trọng lượng từ câu trả lời khảo sát & mô tả sản phẩm sang ô Thông tin kiện hàng
+  useEffect(() => {
+    if (shippingSyncOriginRef.current === 'shipping') {
+      shippingSyncOriginRef.current = null;
+      return;
+    }
+    const baseDescription = stripShippingBlockFromDescription(description);
+    const answersText = Object.values(questionAnswers || {}).filter(Boolean).join('\n');
+    const combinedText = `${answersText}\n${baseDescription}`.trim();
+    if (!combinedText) return;
+
+    const specs = extractShippingSpecsFromText(combinedText);
+    const sig = JSON.stringify(specs);
+    if (sig === '{}' || sig === lastAutoParsedSignatureRef.current) return;
+    lastAutoParsedSignatureRef.current = sig;
+
+    shippingSyncOriginRef.current = 'text';
+    applyParsedSpecsToShipping(specs);
+  }, [description, questionAnswers]);
+
+  // Tự động đồng bộ Thông tin kiện hàng giao hàng vào Mô tả chi tiết sản phẩm để khớp số liệu trên bài đăng
+  useEffect(() => {
+    if (currentStep !== 2) return;
+    const block = formatShippingSpecsMarkdown();
+    if (!block) return;
+
+    setDescription((prev) => {
+      const cleaned = stripShippingBlockFromDescription(prev || '');
+      const next = cleaned ? `${cleaned}\n\n${block}` : block;
+      if (next === prev) return prev;
+      shippingSyncOriginRef.current = 'shipping';
+      return next;
+    });
+  }, [shippingWeight, shippingLength, shippingWidth, shippingHeight, canDisassemble, currentStep]);
+
   const [isApplyingAnswers, setIsApplyingAnswers] = useState(false);
   const [isSubmittingAnswersToAi, setIsSubmittingAnswersToAi] = useState(false);
   const [applySuccessNotice, setApplySuccessNotice] = useState<string | null>(null);
@@ -1601,6 +1806,10 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       sections.push('**Hiện trạng thực tế từ người bán:**\n' + answerLines.join('\n'));
     }
 
+    const shippingBlock = formatShippingSpecsMarkdown();
+    if (shippingBlock) {
+      sections.push(shippingBlock);
+    }
 
     return sections.join('\n\n').trim();
   };
@@ -4453,6 +4662,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
               )}
             </div>
 
+
             {/* Thông tin đóng gói Lalamove với bộ chọn đơn vị thông minh (kg/g, cm/m) */}
             <div className="p-4 bg-slate-50/70 border border-slate-200/90 rounded-2xl space-y-3 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-gray-200/70 pb-2.5">
@@ -4462,7 +4672,24 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     Thông tin kiện hàng giao hàng
                   </span>
                 </div>
-
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSyncShippingToDescription}
+                    className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
+                    title="Đồng bộ trọng lượng & kích thước xuống Mô tả chi tiết sản phẩm"
+                  >
+                    ↓ Đồng bộ vào mô tả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSyncShippingFromDescription}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold transition cursor-pointer"
+                    title="Đọc trọng lượng & kích thước từ Mô tả chi tiết sản phẩm"
+                  >
+                    ↑ Lấy từ mô tả
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -5260,9 +5487,9 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             </div>
           )}
 
-          {/* Hộp trạng thái AI đang phân tích kèm tùy chọn Dùng giá gợi ý nhanh hoặc bỏ qua chờ */}
+          {/* Hộp trạng thái AI đang phân tích */}
           {isEstimatingPrice && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 space-y-3 animate-fadeIn shadow-2xs">
+            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 animate-fadeIn shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-amber-950 font-bold text-xs">
                   <Loader2 className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
@@ -5272,38 +5499,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   Đang xử lý (~5-8s)
                 </span>
               </div>
-
-              {typeof originalPriceVnd === 'number' && originalPriceVnd > 0 && (
-                <div className="pt-3 border-t border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-600 block text-[11px]">Không muốn chờ lâu? Giá gợi ý nhanh theo giá gốc ({formatVND(originalPriceVnd)}):</span>
-                    <strong className="text-base font-black text-[#c34c36]">
-                      ~{formatVND(Math.round((originalPriceVnd * (itemCondition === 'LIKE_NEW' ? 0.7 : itemCondition === 'USED_GOOD' ? 0.5 : 0.35)) / 10000) * 10000)}
-                    </strong>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const fastPrice = Math.round((originalPriceVnd * (itemCondition === 'LIKE_NEW' ? 0.7 : itemCondition === 'USED_GOOD' ? 0.5 : 0.35)) / 10000) * 10000;
-                        setFinalPriceVnd(fastPrice);
-                        setIsEstimatingPrice(false);
-                      }}
-                      className="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl font-bold text-xs shadow-xs cursor-pointer transition active:scale-[0.98] flex items-center gap-1.5"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>⚡ Dùng giá này & Bỏ qua chờ</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsEstimatingPrice(false)}
-                      className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs cursor-pointer"
-                    >
-                      Tự gõ giá
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -5686,7 +5881,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     <span>Kiểm định tại Trung tâm</span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-normal">
-                    Gửi thiết bị đến Hub kiểm định của SecondLife.
+                    Gửi thiết bị đến trung tâm kiểm định kiểm định của SecondLife.
                   </p>
                 </div>
               </div>

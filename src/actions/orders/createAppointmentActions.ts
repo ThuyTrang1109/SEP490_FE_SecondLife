@@ -1,6 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { inspectorService } from '../../services/inspectorService';
-import { saveScopedLocalNotification } from '../../utils/notificationStorage';
 import type { OrderAppointment } from '../../utils/orders/orderAppointments';
 
 interface Options {
@@ -116,21 +115,8 @@ export function createAppointmentActions({
       month: '2-digit',
       year: 'numeric',
     });
-    const centerNotif = {
-      id: `notif-center-accept-appt-${orderId}-${Date.now()}`,
-      recipientRole: 'inspection_center',
-      title: `Người bán đã đồng ý lịch hẹn đề xuất: #${orderId.slice(0, 8)}`,
-      message: `Người bán đã đồng ý lịch hẹn mới vào ${formattedTime}. Lịch hẹn đã được chốt, sẵn sàng giao task cho KTV!`,
-      type: 'INSPECTION_TASK' as const,
-      referenceId: orderId,
-      referenceType: 'INSPECTION_ORDER',
-      actionUrl: '/inspection-center/dispatch',
-      isRead: false,
-      readAt: null,
-      createdAt: new Date().toISOString(),
-    };
-    saveScopedLocalNotification(centerNotif, undefined, 'inspection_center');
 
+    window.dispatchEvent(new CustomEvent('secondlife_resource_changed', { detail: { resourceType: 'NOTIFICATIONS' } }));
     window.dispatchEvent(new CustomEvent('secondlife_appointment_confirmed', {
       detail: {
         orderId,

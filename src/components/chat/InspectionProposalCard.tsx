@@ -800,9 +800,9 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
     WAITING_FEE_PAYMENT: vi ? 'Chờ nộp phí kiểm định' : 'Waiting for payment',
     CONFIRMED_PENDING_DISPATCH: isAtHome
       ? (isApptCountered
-        ? (isSeller ? (vi ? 'Hub đề xuất lịch mới' : 'Hub proposed reschedule') : (vi ? 'Chờ hẹn lại lịch' : 'Awaiting reschedule'))
+        ? (isSeller ? (vi ? 'Trung tâm kiểm định đề xuất lịch mới' : 'Hub proposed reschedule') : (vi ? 'Chờ hẹn lại lịch' : 'Awaiting reschedule'))
         : isApptPendingApproval
-          ? (isSeller ? (vi ? 'Đã đề xuất lịch • Chờ Hub duyệt' : 'Visit proposed • Awaiting Hub') : (vi ? 'Chờ Hub duyệt lịch' : 'Awaiting Hub approval'))
+          ? (isSeller ? (vi ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt' : 'Visit proposed • Awaiting Hub') : (vi ? 'Chờ trung tâm kiểm định duyệt lịch' : 'Awaiting Hub approval'))
           : hasApptConfirmed
             ? (hasInsp
               ? (vi ? (isSeller ? 'Đã phân công kỹ thuật viên' : 'Đã phân công kỹ thuật viên • Chờ khảo sát') : 'Inspector Assigned')
@@ -815,9 +815,9 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
       : (vi ? 'Đã thu đủ phí' : 'Fees collected'),
     DISPATCHED: isAtHome
       ? (isApptCountered
-        ? (isSeller ? (vi ? 'Hub đề xuất lịch mới' : 'Hub proposed reschedule') : (vi ? 'Chờ hẹn lại lịch' : 'Awaiting reschedule'))
+        ? (isSeller ? (vi ? 'Trung tâm kiểm định đề xuất lịch mới' : 'Hub proposed reschedule') : (vi ? 'Chờ hẹn lại lịch' : 'Awaiting reschedule'))
         : isApptPendingApproval
-          ? (isSeller ? (vi ? 'Đã đề xuất lịch • Chờ Hub duyệt' : 'Visit proposed • Awaiting Hub') : (vi ? 'Chờ Hub duyệt lịch' : 'Awaiting Hub approval'))
+          ? (isSeller ? (vi ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt' : 'Visit proposed • Awaiting Hub') : (vi ? 'Chờ trung tâm kiểm định duyệt lịch' : 'Awaiting Hub approval'))
           : hasApptConfirmed
             ? (hasInsp
               ? (vi ? (isSeller ? 'Đã phân công kỹ thuật viên' : 'Đã phân công kỹ thuật viên • Chờ khảo sát') : 'Inspector Assigned')
@@ -836,14 +836,14 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
         : (vi ? 'Đã xếp lịch kiểm định' : 'Inspection Scheduled'))
       : (vi ? 'Đã xếp lịch kiểm định' : 'Inspection Scheduled'),
     ASSIGNED: vi ? (isSeller ? 'Đã phân công kỹ thuật viên' : 'Đã phân công kỹ thuật viên • Chờ khảo sát') : 'Inspector Assigned',
-    DISPATCHED_TO_CENTER: vi ? 'Đang giao đến Hub' : 'Shipping to Hub',
+    DISPATCHED_TO_CENTER: vi ? 'Đang giao đến trung tâm kiểm định' : 'Shipping to Hub',
     WAITING_INSPECTION: vi ? 'Chờ kiểm định' : 'Awaiting Inspection',
     INSPECTION_IN_PROGRESS: vi ? 'Đang kiểm định' : 'Inspection in Progress',
     IN_PROGRESS: vi ? 'Đang kiểm định' : 'Inspection in progress',
-    SHIPPING_TO_CENTER: vi ? 'Đang giao đến Hub' : 'Shipping to Hub',
-    INBOUND_CANCELLED: vi ? 'Vận đơn đến Hub đã hủy' : 'Shipment to Hub cancelled',
-    INBOUND_FAILED: vi ? 'Vận đơn đến Hub thất bại' : 'Shipment to Hub failed',
-    RECEIVED_AT_CENTER: vi ? 'Đã đến Hub kiểm định' : 'Delivered to Hub',
+    SHIPPING_TO_CENTER: vi ? 'Đang giao đến trung tâm kiểm định' : 'Shipping to Hub',
+    INBOUND_CANCELLED: vi ? 'Vận đơn đến trung tâm kiểm định đã hủy' : 'Shipment to Hub cancelled',
+    INBOUND_FAILED: vi ? 'Vận đơn đến trung tâm kiểm định thất bại' : 'Shipment to Hub failed',
+    RECEIVED_AT_CENTER: vi ? 'Đã đến trung tâm kiểm định kiểm định' : 'Delivered to Hub',
     INSPECTING: vi ? 'Đang kiểm định' : 'Inspection in progress',
     PASSED: vi ? 'Kiểm định đạt chuẩn' : 'Passed',
     FAILED: vi ? 'Không đạt chuẩn' : 'Failed',
@@ -957,7 +957,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
             <div className="flex items-center gap-1 text-slate-500 text-[10px] pl-5">
               <span>Hình thức:</span>
               <strong className="text-slate-700">
-                {isAtHome ? 'Kiểm định tại nhà' : isAtCenter ? 'Đưa đến trung tâm kiểm định Hub' : 'Chưa có thông tin'}
+                {isAtHome ? 'Kiểm định tại nhà' : isAtCenter ? 'Đưa đến trung tâm kiểm định' : 'Chưa có thông tin'}
               </strong>
             </div>
           </div>
@@ -990,7 +990,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                   <span className="font-semibold text-slate-800">{formatFee(baseInspectionFee)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span>• Cước vận chuyển giao hàng tới Hub:</span>
+                  <span>• Cước vận chuyển giao hàng tới trung tâm kiểm định:</span>
                   <span className="font-semibold text-slate-800">{formatFee(shippingFeeToHub)}</span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -1412,7 +1412,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <div className="font-bold flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{lang === 'vi' ? 'Đã đến Hub kiểm định' : 'Delivered to Hub'}</span>
+                  <span>{lang === 'vi' ? 'Đã đến trung tâm kiểm định kiểm định' : 'Delivered to Hub'}</span>
                 </div>
                 {inboundShipment?.orderCode && (
                   <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-300">
@@ -1431,7 +1431,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <div className="font-bold flex items-center justify-between text-rose-900">
                 <div className="flex items-center gap-1.5">
                   <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{lang === 'vi' ? 'Vận đơn đến Hub đã hủy' : 'Shipment to Hub cancelled'}</span>
+                  <span>{lang === 'vi' ? 'Vận đơn đến trung tâm kiểm định đã hủy' : 'Shipment to Hub cancelled'}</span>
                 </div>
                 {inboundShipment?.orderCode && (
                   <span className="text-[10px] font-mono text-rose-800 bg-rose-100/80 px-2 py-0.5 rounded-md border border-rose-300">
@@ -1442,10 +1442,10 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <p className="text-[11px] text-rose-800 leading-relaxed">
                 {isSeller
                   ? (lang === 'vi'
-                    ? 'Vận đơn Lalamove gửi kiện hàng đến Hub đã bị hủy. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới để gọi tài xế mới.'
+                    ? 'Vận đơn Lalamove gửi kiện hàng đến trung tâm kiểm định đã bị hủy. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới để gọi tài xế mới.'
                     : 'The shipment to Hub was cancelled. Please create a new shipment.')
                   : (lang === 'vi'
-                    ? 'Vận đơn chuyển kiện hàng đến Hub đã bị hủy. Người bán sẽ điều phối lại chuyến xe mới để gửi kiện hàng đến Hub.'
+                    ? 'Vận đơn chuyển kiện hàng đến trung tâm kiểm định đã bị hủy. Người bán sẽ điều phối lại chuyến xe mới để gửi kiện hàng đến trung tâm kiểm định.'
                     : 'The shipment to Hub was cancelled. The seller will dispatch a new shipment.')}
               </p>
               {isSeller && isAtCenter && (
@@ -1464,7 +1464,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <div className="font-bold flex items-center justify-between text-rose-900">
                 <div className="flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{lang === 'vi' ? 'Vận đơn đến Hub thất bại' : 'Shipment to Hub failed'}</span>
+                  <span>{lang === 'vi' ? 'Vận đơn đến trung tâm kiểm định thất bại' : 'Shipment to Hub failed'}</span>
                 </div>
                 {inboundShipment?.orderCode && (
                   <span className="text-[10px] font-mono text-rose-800 bg-rose-100/80 px-2 py-0.5 rounded-md border border-rose-300">
@@ -1475,10 +1475,10 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <p className="text-[11px] text-rose-800 leading-relaxed">
                 {isSeller
                   ? (lang === 'vi'
-                    ? 'Chuyến xe giao đến Hub không thành công hoặc không tìm được tài xế nhận đơn. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới.'
+                    ? 'Chuyến xe giao đến trung tâm kiểm định không thành công hoặc không tìm được tài xế nhận đơn. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới.'
                     : 'The delivery to Hub failed. Please create a new shipment.')
                   : (lang === 'vi'
-                    ? 'Chuyến xe giao kiện hàng đến Hub gặp sự cố hoặc quá hạn nhận đơn. Người bán đang xử lý điều phối lại vận đơn.'
+                    ? 'Chuyến xe giao kiện hàng đến trung tâm kiểm định gặp sự cố hoặc quá hạn nhận đơn. Người bán đang xử lý điều phối lại vận đơn.'
                     : 'The delivery to Hub failed. Seller is arranging a new shipment.')}
               </p>
               {isSeller && isAtCenter && (
@@ -1497,7 +1497,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <div className="font-bold flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-4 h-4 text-cyan-600 shrink-0" />
-                  <span>{lang === 'vi' ? 'Đang vận chuyển đến Hub kiểm định' : 'Shipping to Hub'}</span>
+                  <span>{lang === 'vi' ? 'Đang vận chuyển đến trung tâm kiểm định kiểm định' : 'Shipping to Hub'}</span>
                 </div>
                 {inboundShipment?.orderCode && (
                   <span className="text-[10px] font-mono text-cyan-800 bg-cyan-100/80 px-2 py-0.5 rounded-md border border-cyan-300">
@@ -1507,7 +1507,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               </div>
               <p className="text-[11px] text-cyan-800 leading-relaxed">
                 {lang === 'vi'
-                  ? 'Tài xế Lalamove đang giao kiện hàng đến Hub. Kỹ thuật viên sẽ tiếp nhận khi máy tới nơi.'
+                  ? 'Tài xế Lalamove đang giao kiện hàng đến trung tâm kiểm định. Kỹ thuật viên sẽ tiếp nhận khi máy tới nơi.'
                   : 'Lalamove driver is delivering the parcel to the Hub.'}
               </p>
             </div>
@@ -1549,7 +1549,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-950 space-y-1.5">
                   <div className="font-bold flex items-center gap-1.5 text-blue-900">
                     <Clock className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ Hub duyệt' : 'Visit proposed • Awaiting Hub approval'}</span>
+                    <span>{lang === 'vi' ? 'Đã đề xuất lịch • Chờ trung tâm kiểm định duyệt' : 'Visit proposed • Awaiting Hub approval'}</span>
                   </div>
                   <p className="text-[11px] text-blue-800 leading-relaxed">
                     {lang === 'vi'
@@ -1600,14 +1600,14 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <Truck className="w-4 h-4 text-teal-700" />
                 <span>
                   {isSeller
-                    ? (lang === 'vi' ? 'Chờ bạn gửi hàng đến Hub' : 'Awaiting shipment to Hub')
-                    : (lang === 'vi' ? 'Chờ người bán gửi hàng đến Hub' : 'Awaiting seller shipment to Hub')}
+                    ? (lang === 'vi' ? 'Chờ bạn gửi hàng đến trung tâm kiểm định' : 'Awaiting shipment to Hub')
+                    : (lang === 'vi' ? 'Chờ người bán gửi hàng đến trung tâm kiểm định' : 'Awaiting seller shipment to Hub')}
                 </span>
               </div>
               <p className="text-[11px] text-teal-800 leading-relaxed">
                 {isSeller
-                  ? (lang === 'vi' ? 'Hai bên đã hoàn tất nộp phí. Vui lòng đóng gói và tạo đơn vận chuyển Lalamove để giao máy đến Hub kiểm định.' : 'Waiting for shipment to the inspection center.')
-                  : (lang === 'vi' ? 'Đang chờ người bán đóng gói và tạo đơn vận chuyển đến Hub.' : 'Waiting for seller to pack and create shipment to Hub.')}
+                  ? (lang === 'vi' ? 'Hai bên đã hoàn tất nộp phí. Vui lòng đóng gói và tạo đơn vận chuyển Lalamove để giao máy đến trung tâm kiểm định kiểm định.' : 'Waiting for shipment to the inspection center.')
+                  : (lang === 'vi' ? 'Đang chờ người bán đóng gói và tạo đơn vận chuyển đến trung tâm kiểm định.' : 'Waiting for seller to pack and create shipment to Hub.')}
               </p>
 
               {/* Nút Tạo Vận Đơn Lalamove dành cho Người bán */}
@@ -1797,8 +1797,8 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                     <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>
                       {isSeller
-                        ? (lang === 'vi' ? 'Chặng 2: Hub giao người mua (Đã duyệt mua)' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
-                        : (lang === 'vi' ? 'Chặng 2: Đã duyệt mua • Chờ Hub giao hàng' : 'Leg 2: Purchase Confirmed • Hub Delivering')}
+                        ? (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
+                        : (lang === 'vi' ? 'Chặng 2: Đã duyệt mua • Chờ trung tâm kiểm định giao hàng' : 'Leg 2: Purchase Confirmed • Hub Delivering')}
                     </span>
                   </div>
                   {buyerShipment?.orderCode && (
@@ -1810,10 +1810,10 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <p className="text-[11px] text-emerald-800 leading-relaxed">
                   {isSeller
                     ? (lang === 'vi'
-                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và Người mua đã đồng ý mua tiếp. Hub đang xử lý giao hàng đến người mua; tiền hàng sẽ được giải ngân về ví của bạn khi người mua nhận hàng.'
+                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và Người mua đã đồng ý mua tiếp. Trung tâm kiểm định đang xử lý giao hàng đến người mua; tiền hàng sẽ được giải ngân về ví của bạn khi người mua nhận hàng.'
                       : 'Product passed inspection and buyer confirmed purchase. Hub is dispatching to buyer; funds will be released upon delivery.')
                     : (lang === 'vi'
-                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và bạn đã xác nhận mua tiếp. Hub đang đóng gói và chuẩn bị bàn giao đơn vị vận chuyển phát đến bạn.'
+                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và bạn đã xác nhận mua tiếp. Trung tâm kiểm định đang đóng gói và chuẩn bị bàn giao đơn vị vận chuyển phát đến bạn.'
                       : 'Product passed inspection and you confirmed purchase. Hub is preparing dispatch to your address.')}
                 </p>
               </div>
@@ -1833,7 +1833,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <p className="text-[11px] text-amber-800 leading-relaxed">
                   {isSeller
                     ? (lang === 'vi'
-                      ? 'Kỹ thuật viên Hub đã kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
+                      ? 'Kỹ thuật viên trung tâm kiểm định đã kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
                       : 'Hub inspector confirmed the item PASSED quality standards with tamper seal. Awaiting buyer to review report and decide on purchase.')
                     : (lang === 'vi'
                       ? 'Thiết bị đã được KTV kiểm định ĐẠT chuẩn và dán tem niêm phong. Bạn hãy xem biên bản thẩm định và đưa ra quyết định mua hàng tiếp tục.'

@@ -79,7 +79,7 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
       <header className="flex items-start gap-3 border-b border-slate-200 p-5">
         <div className="rounded-lg bg-orange-50 p-2.5 text-orange-700"><Truck aria-hidden="true" className="size-5" /></div>
         <div className="min-w-0 flex-1">
-          <h2 id="return-quote-title" className="text-lg font-extrabold">Trả hàng từ Hub về người bán</h2>
+          <h2 id="return-quote-title" className="text-lg font-extrabold">Trả hàng từ trung tâm kiểm định về người bán</h2>
           <p className="mt-1 text-xs text-slate-600">{title} · #{orderId.slice(0, 8)}</p>
         </div>
         <button type="button" onClick={onClose} disabled={booking} aria-label="Đóng" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50">
@@ -98,7 +98,7 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { contact: quote.from, label: 'Lấy hàng tại Hub' },
+                { contact: quote.from, label: 'Lấy hàng tại trung tâm kiểm định' },
                 { contact: quote.to, label: 'Giao về người bán' },
               ].map(({ contact, label }) => (
                 <section key={label} className="rounded-xl border border-slate-200 p-3 text-sm">

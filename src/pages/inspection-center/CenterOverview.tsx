@@ -356,7 +356,7 @@ export function CenterOverview({
                         </td>
                         <td className="py-3 px-3">
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700">
-                            {order.orderType === 'AT_HOME' ? 'Tại nhà khách' : 'Tại Lab Hub'}
+                            {order.orderType === 'AT_HOME' ? 'Tại nhà khách' : 'Tại Lab trung tâm kiểm định'}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-[11px] text-slate-600">

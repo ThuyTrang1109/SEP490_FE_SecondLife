@@ -95,11 +95,11 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
   const formatLegTitle = () => {
     switch (leg) {
       case 'SELLER_TO_CENTER':
-        return 'Chặng 1: Kho người bán ➔ trạm kiểm định Hub';
+        return 'Chặng 1: Kho người bán ➔ trung tâm kiểm định';
       case 'CENTER_TO_BUYER':
-        return 'Chặng 2: Trạm kiểm định Hub ➔ Người Mua';
+        return 'Chặng 2: Trung tâm kiểm định ➔ Người Mua';
       case 'CENTER_TO_SELLER':
-        return 'Hoàn Trả: Trạm kiểm định Hub ➔ kho người bán';
+        return 'Hoàn Trả: Trung tâm kiểm định ➔ kho người bán';
       case 'BUYER_TO_SELLER':
         return 'Hoàn Trả: Người Mua ➔ kho người bán';
       case 'SELLER_TO_BUYER':
@@ -109,8 +109,8 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
   };
 
   const getBadgeText = () => {
-    if (isSellerToCenter) return 'HÀNG GỬI HUB KIỂM ĐỊNH';
-    if (isCenterToBuyer) return 'HUB GIAO TẬN TAY NGƯỜI MUA';
+    if (isSellerToCenter) return 'HÀNG GỬI TRUNG TÂM KIỂM ĐỊNH KIỂM ĐỊNH';
+    if (isCenterToBuyer) return 'TRUNG TÂM KIỂM ĐỊNH GIAO TẬN TAY NGƯỜI MUA';
     if (isCenterToSeller || isBuyerToSeller) return 'HÀNG HOÀN TRẢ VỀ KHO';
     return 'HÀNG LẤY TẬN KHO';
   };
@@ -255,7 +255,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
   const senderInfo = useMemo(() => {
     if (isCenterToBuyer || isCenterToSeller) {
       return {
-        roleLabel: 'ĐIỂM XUẤT PHÁT (TRẠM KIỂM ĐỊNH HUB)',
+        roleLabel: 'ĐIỂM XUẤT PHÁT (TRUNG TÂM KIỂM ĐỊNH)',
         name: hubCenter.name,
         phone: hubCenter.phone,
         address: hubCenter.address,
@@ -285,7 +285,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
   const receiverInfo = useMemo(() => {
     if (isSellerToCenter) {
       return {
-        roleLabel: 'ĐIỂM ĐẾN (TRẠM KIỂM ĐỊNH SECONDLIFE HUB)',
+        roleLabel: 'ĐIỂM ĐẾN (TRẠM KIỂM ĐỊNH TRUNG TÂM KIỂM ĐỊNH SECONDLIFE)',
         name: hubCenter.name,
         phone: hubCenter.phone,
         address: hubCenter.address,
@@ -540,9 +540,9 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
             </div>
             <p className="leading-relaxed text-[11px] sm:text-xs text-amber-900 font-medium">
               {isSellerToCenter
-                ? 'Tài xế giao kiện hàng đến trạm kiểm định secondLife Hub. Kỹ thuật viên Hub sẽ kiểm tra, cấp phiếu tiếp nhận và tiến hành thẩm định kỹ thuật.'
+                ? 'Tài xế giao kiện hàng đến trạm kiểm định Trung tâm kiểm định SecondLife. Kỹ thuật viên trung tâm kiểm định sẽ kiểm tra, cấp phiếu tiếp nhận và tiến hành thẩm định kỹ thuật.'
                 : isCenterToBuyer
-                  ? 'Giao hàng cho khách mua theo địa chỉ đã xác minh. Sản phẩm đã đạt chuẩn kiểm định và được Hub dán tem bảo đảm SecondLife. Không thu tiền mặt COD.'
+                  ? 'Giao hàng cho khách mua theo địa chỉ đã xác minh. Sản phẩm đã đạt chuẩn kiểm định và được trung tâm kiểm định dán tem bảo đảm SecondLife. Không thu tiền mặt COD.'
                   : 'Cho khách xem hàng, không cho dùng thử. Sản phẩm SecondLife đã được niêm phong kỹ lưỡng. Chuyển hoàn về người gửi sau 3 lần giao không thành công.'}
             </p>
           </div>

@@ -120,10 +120,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
 
       const localUnread = localNotifs.filter((n) => !n.isRead).length;
 
+      const serverTotal = totalEl > 0 ? totalEl + Math.max(0, unique.length - listContent.length) : unique.length;
+
       setNotifications(unique.sort(compareNotificationsNewestFirst));
       setPage(pageNum);
-      setTotalPages(Math.max(1, Math.ceil(unique.length / 10), totalP));
-      setTotalElements(unique.length);
+      setTotalPages(Math.max(1, totalP, Math.ceil(serverTotal / 10)));
+      setTotalElements(serverTotal);
       setUnreadCount(backendUnread + localUnread);
     } catch (err: any) {
       console.warn('Failed to load notifications in center view:', err);

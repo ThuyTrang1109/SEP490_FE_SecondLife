@@ -107,30 +107,16 @@ export function createInspectionOrderActions({
       onRefreshOrders?.();
       setTimeout(() => setInspectionActionNotice(null), 4000);
     } catch (err: any) {
-      console.warn('Backend respondRequest fallback to local state:', err);
-      try {
-        const raw = localStorage.getItem('recent_placed_orders');
-        if (raw) {
-          const list = JSON.parse(raw);
-          const updated = list.map((o: any) => {
-            if (o.id === orderId) {
-              return {
-                ...o,
-                sellerConfirmedAt: action === 'ACCEPT' ? new Date().toISOString() : null,
-                confirmationStatus: action === 'ACCEPT' ? 'CONFIRMED' : 'REJECTED',
-                escrowStatus: action === 'ACCEPT' ? 'AWAITING_INSPECTION' : 'REFUNDED_TO_BUYER',
-                backendStatus: action === 'ACCEPT' ? 'CONFIRMED_PENDING_DISPATCH' : 'CANCELLED',
-                status: action === 'ACCEPT' ? 'CONFIRMED_PENDING_DISPATCH' : 'CANCELLED',
-              };
-            }
-            return o;
-          });
-          localStorage.setItem('recent_placed_orders', JSON.stringify(updated));
-        }
-      } catch { }
-      setInspectionActionNotice(`Đã ${action === 'ACCEPT' ? 'đồng ý' : 'từ chối'} kiểm định thành công!`);
-      onRefreshOrders?.();
-      setTimeout(() => setInspectionActionNotice(null), 4000);
+      console.error('Failed to respond to inspection request:', err);
+      const backendMsg = err?.response?.data?.message || err?.message || '';
+      const fallbackMsg =
+        lang === 'vi'
+          ? `Không thể ${action === 'ACCEPT' ? 'đồng ý' : 'từ chối'} yêu cầu kiểm định. Vui lòng thử lại.`
+          : `Failed to ${action === 'ACCEPT' ? 'accept' : 'reject'} inspection request. Please try again.`;
+      const errorMessage = backendMsg || fallbackMsg;
+      dialogService.error(errorMessage, lang === 'vi' ? 'Lỗi xử lý kiểm định' : 'Inspection Error');
+      setInspectionActionNotice(lang === 'vi' ? `Lỗi: ${errorMessage}` : `Error: ${errorMessage}`);
+      setTimeout(() => setInspectionActionNotice(null), 5000);
     } finally {
       setOrderActionLoading(null);
     }

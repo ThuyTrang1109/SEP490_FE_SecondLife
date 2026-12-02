@@ -30,6 +30,7 @@ import { shippingService } from '../../services/shippingService';
 import { notificationWsClient } from '../../services/notificationWsClient';
 import { orderService } from '../../services/orderService';
 import { inspectorService } from '../../services/inspectorService';
+import { observeResourceChanges } from '../../services/observeResourceChanges';
 import { dialogService } from '../../utils/dialogService';
 import { translateApiError } from '../../services/apiClient';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
@@ -583,7 +584,15 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
     if (matchesOrder || matchesShipment) void loadShipmentData(true);
   }), [loadShipmentData, order.id, order.linkedOrderId, order.inspectionOrderId, shipments]);
 
-  // Poll SecondLife every 12 seconds as fallback when the WebSocket event is missed.
+  useEffect(
+    () => observeResourceChanges(['SHIPMENT', 'ORDER', 'INSPECTION'], () => {
+      void loadShipmentData(true);
+      void loadOrderExtraDetails();
+    }),
+    [loadShipmentData, loadOrderExtraDetails],
+  );
+
+  // Polling Effect (12 seconds, tạm dừng khi tab ẩn hoặc khi chuyến đã hoàn tất/hủy)
   useEffect(() => {
     if (!pollingActive || isLoading || isSyncing || isLalamoveShipmentTerminal(activeShipment)) return;
 
@@ -1177,7 +1186,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                             : activeShipment.leg === 'CENTER_TO_SELLER'
                               ? 'Chặng 2: Hoàn trả ➔ Người bán'
                               : activeShipment.leg === 'SELLER_TO_BUYER'
-                                ? 'Giao thẳng (Người Bán ➔ Người Mua)'
+                                ? 'Giao thẳng'
                                 : activeShipment.leg === 'BUYER_TO_SELLER'
                                   ? 'Hoàn hàng (Người Mua ➔ Người Bán)'
                                   : activeShipment.leg}

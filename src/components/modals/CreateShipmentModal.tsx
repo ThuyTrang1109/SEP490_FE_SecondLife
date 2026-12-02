@@ -24,6 +24,8 @@ import { translateSystemNotification } from '../../utils/systemNotificationTrans
 import { resolveOrderListing } from '../../utils/catalogCache';
 import { resolveInspectionCenter } from '../../utils/orderUtils';
 import { upsertShipment } from '../../utils/lalamoveTracking';
+import { navigatePath } from '../../app/router/browser';
+import { paths } from '../../app/router/paths';
 import {
   getOrderSellerAddress,
   getOrderSellerName,
@@ -71,16 +73,18 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
   const [apiCenters, setApiCenters] = useState<any[]>([]);
   const [inspectionOrderInfo, setInspectionOrderInfo] = useState<any | null>(null);
   const [sellerPickup, setSellerPickup] = useState<ShippingAddressDto | null>(null);
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState<boolean>(true);
 
   React.useEffect(() => {
     let isMounted = true;
+    setIsLoadingAddresses(true);
     inspectorService.getInspectionCenters().then((list) => {
       if (isMounted && list && list.length > 0) {
         setApiCenters(list);
       }
     }).catch(() => { });
 
-    shippingService.getPickupAddress().then((pa) => {
+    const pickupPromise = shippingService.getPickupAddress().then((pa) => {
       if (isMounted && pa) {
         setSellerPickup(pa);
       }
@@ -124,16 +128,29 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
     };
 
     const inspTargetId = findInspId();
-    if (inspTargetId) {
-      inspectorService.getOrder(inspTargetId, { bypassCache: true }).then((dto) => {
-        if (isMounted && dto) {
-          setInspectionOrderInfo(dto);
-        }
-      }).catch(() => { });
-    }
+    const inspPromise = inspTargetId
+      ? inspectorService.getOrder(inspTargetId, { bypassCache: true }).then((dto) => {
+          if (isMounted && dto) {
+            setInspectionOrderInfo(dto);
+          }
+        }).catch(() => { })
+      : Promise.resolve();
+
+    Promise.allSettled([pickupPromise, inspPromise]).finally(() => {
+      if (isMounted) setIsLoadingAddresses(false);
+    });
 
     return () => { isMounted = false; };
   }, [order.id, (order as any).inspectionOrderId]);
+
+  const parseCoordinate = (val: unknown): number | null => {
+    if (typeof val === 'number' && Number.isFinite(val) && val !== 0) return val;
+    if (typeof val === 'string' && val.trim() !== '') {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed) && parsed !== 0) return parsed;
+    }
+    return null;
+  };
 
   // Lấy chính xác địa chỉ và thông tin Trung tâm Kiểm định của đơn hàng từ API (không dùng mock)
   const hubCenter = React.useMemo(() => {
@@ -151,8 +168,8 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             name: directName || found.name,
             address: directAddress || found.address || '',
             phone: directPhone || found.phone || '',
-            lat: typeof found.latitude === 'number' ? found.latitude : 10.8752,
-            lng: typeof found.longitude === 'number' ? found.longitude : 106.7725,
+            lat: parseCoordinate(found.latitude),
+            lng: parseCoordinate(found.longitude),
           };
         }
       }
@@ -162,18 +179,18 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
         name: directName || first.name,
         address: directAddress || first.address || '',
         phone: directPhone || first.phone || '',
-        lat: typeof first.latitude === 'number' ? first.latitude : 10.8752,
-        lng: typeof first.longitude === 'number' ? first.longitude : 106.7725,
+        lat: parseCoordinate(first.latitude),
+        lng: parseCoordinate(first.longitude),
       };
     }
 
     return resolveInspectionCenter({ ...order, inspectionCenterId: directId });
   }, [order, apiCenters, inspectionOrderInfo]);
 
-  const cleanPhone = (p?: string, def: string = '0912345678'): string => {
+  const cleanPhone = (p?: string): string => {
     const d = (p || '').replace(/\D/g, '');
     if (/^(?:0|84)\d{9,10}$/.test(d)) return d.startsWith('84') ? '0' + d.slice(2) : d;
-    return def;
+    return '';
   };
 
   // Parse buyer delivery info if stored as JSON or object
@@ -213,10 +230,15 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       extractAddressText(inspectionOrderInfo?.sellerPickupAddressJson) ||
       getOrderSellerAddress(order);
 
-    if (candidate && candidate !== 'Kho người bán (Đang cập nhật địa chỉ)') {
-      return candidate;
+    const trimmed = String(candidate || '').trim();
+    if (
+      trimmed &&
+      trimmed !== 'Kho người bán (Đang cập nhật địa chỉ)' &&
+      trimmed !== 'Địa chỉ kho đã lưu trong hồ sơ người bán'
+    ) {
+      return trimmed;
     }
-    return order.listing?.location || candidate || 'Địa chỉ kho đã lưu trong hồ sơ người bán';
+    return '';
   }, [sellerPickup, order, inspectionOrderInfo]);
 
   const sellerContactName = React.useMemo(() => {
@@ -241,8 +263,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       order.listing?.seller?.phone ||
       inspectionOrderInfo?.sellerContact?.phone ||
       inspectionOrderInfo?.sellerPhone ||
-      getOrderSellerPhone(order),
-      '0969768917'
+      getOrderSellerPhone(order)
     );
   }, [sellerPickup, order, inspectionOrderInfo]);
 
@@ -259,10 +280,11 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       extractAddressText((order as any).buyerContact?.address) ||
       extractAddressText(inspectionOrderInfo?.deliveryAddress);
 
-    if (candidate && candidate !== 'Địa chỉ nhận hàng của người mua') {
-      return candidate;
+    const trimmed = String(candidate || '').trim();
+    if (trimmed && trimmed !== 'Địa chỉ nhận hàng của người mua') {
+      return trimmed;
     }
-    return candidate || 'Địa chỉ nhận hàng của người mua';
+    return '';
   }, [parsedBuyerDelivery, order, inspectionOrderInfo]);
 
   const buyerContactName = React.useMemo(() => {
@@ -287,37 +309,85 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       (order as any).buyer?.phone ||
       inspectionOrderInfo?.buyerContact?.phone ||
       inspectionOrderInfo?.buyerPhone ||
-      getOrderBuyerPhone(order),
-      '0987654321'
+      getOrderBuyerPhone(order)
     );
   }, [parsedBuyerDelivery, order, inspectionOrderInfo]);
 
-  const sellerLat = typeof sellerPickup?.latitude === 'number' && sellerPickup.latitude !== 0
-    ? sellerPickup.latitude
-    : (typeof (order as any).sellerLatitude === 'number' && (order as any).sellerLatitude !== 0)
-      ? (order as any).sellerLatitude
-      : 21.0333;
+  const sellerLat =
+    parseCoordinate(sellerPickup?.latitude) ??
+    parseCoordinate((order as any).sellerLatitude) ??
+    parseCoordinate((order as any).pickupLatitude) ??
+    parseCoordinate(inspectionOrderInfo?.sellerLatitude);
 
-  const sellerLng = typeof sellerPickup?.longitude === 'number' && sellerPickup.longitude !== 0
-    ? sellerPickup.longitude
-    : (typeof (order as any).sellerLongitude === 'number' && (order as any).sellerLongitude !== 0)
-      ? (order as any).sellerLongitude
-      : 105.7937;
+  const sellerLng =
+    parseCoordinate(sellerPickup?.longitude) ??
+    parseCoordinate((order as any).sellerLongitude) ??
+    parseCoordinate((order as any).pickupLongitude) ??
+    parseCoordinate(inspectionOrderInfo?.sellerLongitude);
 
-  const buyerLat = typeof parsedBuyerDelivery?.latitude === 'number' && parsedBuyerDelivery.latitude !== 0
-    ? parsedBuyerDelivery.latitude
-    : (typeof (order as any).buyerLatitude === 'number' && (order as any).buyerLatitude !== 0)
-      ? (order as any).buyerLatitude
-      : 10.8698;
+  const buyerLat =
+    parseCoordinate(parsedBuyerDelivery?.latitude) ??
+    parseCoordinate(parsedBuyerDelivery?.lat) ??
+    parseCoordinate((order as any).buyerLatitude) ??
+    parseCoordinate((order as any).deliveryLatitude) ??
+    parseCoordinate(inspectionOrderInfo?.buyerLatitude);
 
-  const buyerLng = typeof parsedBuyerDelivery?.longitude === 'number' && parsedBuyerDelivery.longitude !== 0
-    ? parsedBuyerDelivery.longitude
-    : (typeof (order as any).buyerLongitude === 'number' && (order as any).buyerLongitude !== 0)
-      ? (order as any).buyerLongitude
-      : 106.6844;
+  const buyerLng =
+    parseCoordinate(parsedBuyerDelivery?.longitude) ??
+    parseCoordinate(parsedBuyerDelivery?.lng) ??
+    parseCoordinate((order as any).buyerLongitude) ??
+    parseCoordinate((order as any).deliveryLongitude) ??
+    parseCoordinate(inspectionOrderInfo?.buyerLongitude);
+
+  const missingSellerFields = React.useMemo(() => {
+    const missing: string[] = [];
+    if (!sellerFullAddress) {
+      missing.push(lang === 'vi' ? 'Địa chỉ kho lấy hàng của người bán' : 'Seller pickup warehouse address');
+    }
+    if (!sellerContactPhone) {
+      missing.push(lang === 'vi' ? 'Số điện thoại liên hệ kho lấy hàng' : 'Seller pickup contact phone');
+    }
+    if (!isHubInspection && (sellerLat === null || sellerLng === null)) {
+      missing.push(lang === 'vi' ? 'Tọa độ GPS kho lấy hàng của người bán' : 'Seller pickup GPS coordinates');
+    }
+    return missing;
+  }, [sellerFullAddress, sellerContactPhone, sellerLat, sellerLng, isHubInspection, lang]);
+
+  const missingBuyerFields = React.useMemo(() => {
+    if (isHubInspection) return [];
+    const missing: string[] = [];
+    if (!buyerFullAddress) {
+      missing.push(lang === 'vi' ? 'Địa chỉ nhận hàng của người mua' : 'Buyer delivery address');
+    }
+    if (!buyerContactPhone) {
+      missing.push(lang === 'vi' ? 'Số điện thoại nhận hàng của người mua' : 'Buyer contact phone');
+    }
+    if (buyerLat === null || buyerLng === null) {
+      missing.push(lang === 'vi' ? 'Tọa độ GPS điểm giao hàng của người mua' : 'Buyer delivery GPS coordinates');
+    }
+    return missing;
+  }, [isHubInspection, buyerFullAddress, buyerContactPhone, buyerLat, buyerLng, lang]);
+
+  const missingShippingFields = React.useMemo(
+    () => [...missingSellerFields, ...missingBuyerFields],
+    [missingSellerFields, missingBuyerFields]
+  );
+
+  const handleGoToPickupWarehouseSettings = () => {
+    onClose();
+    navigatePath(paths.profile);
+  };
 
   const handleCreateShipment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoadingAddresses || missingShippingFields.length > 0) {
+      setErrorMsg(
+        lang === 'vi'
+          ? 'Thiếu thông tin địa chỉ, tọa độ GPS hoặc số điện thoại hợp lệ. Vui lòng kiểm tra và cập nhật trước khi tạo vận đơn.'
+          : 'Missing required address, GPS coordinates, or valid phone number. Please update before creating a shipment.'
+      );
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg(null);
 
@@ -325,7 +395,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
     const sName = sellerContactName;
     const sPhone = sellerContactPhone;
     const rName = isHubInspection ? (hubCenter?.name || 'Trung tâm kiểm định') : buyerContactName;
-    const rPhone = isHubInspection ? cleanPhone(hubCenter?.phone, '0987654321') : buyerContactPhone;
+    const rPhone = isHubInspection ? cleanPhone(hubCenter?.phone) : buyerContactPhone;
 
     try {
       let shipment: ShipmentBackend | null = null;
@@ -511,6 +581,45 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             </div>
           )}
 
+          {!isLoadingAddresses && missingShippingFields.length > 0 && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-2 animate-fadeIn">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="space-y-1 flex-1">
+                  <div className="font-bold text-rose-900">
+                    {lang === 'vi'
+                      ? 'Không thể tạo vận đơn do thiếu thông tin giao nhận bắt buộc:'
+                      : 'Cannot create shipment due to missing required shipping details:'}
+                  </div>
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-rose-800">
+                    {missingShippingFields.map((field) => (
+                      <li key={field}>{field}</li>
+                    ))}
+                  </ul>
+                  {missingBuyerFields.length > 0 && (
+                    <p className="text-[11px] text-rose-700 pt-0.5">
+                      {lang === 'vi'
+                        ? 'Vui lòng liên hệ người mua hoặc bộ phận hỗ trợ để bổ sung địa chỉ / số điện thoại nhận hàng hợp lệ.'
+                        : 'Please contact the buyer or support to provide a valid delivery address and phone number.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {missingSellerFields.length > 0 && (
+                <div className="pl-6">
+                  <button
+                    type="button"
+                    onClick={handleGoToPickupWarehouseSettings}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] transition cursor-pointer shadow-xs"
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{lang === 'vi' ? 'Cập nhật địa chỉ kho lấy hàng' : 'Update Pickup Warehouse'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* MỤC 1: SẢN PHẨM CẦN GIAO */}
           <div className="flex items-center gap-3 bg-slate-50 p-2.5 sm:p-3 rounded-2xl border border-gray-200 shadow-2xs">
             <img
@@ -565,8 +674,14 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-slate-900 text-xs">Kho lấy hàng (Người bán)</span>
-                  <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-semibold border border-emerald-200">
-                    {sellerPickup?.address ? 'Kho lấy hàng xác minh' : 'GPS sẵn sàng'}
+                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${
+                    sellerFullAddress && (isHubInspection || (sellerLat !== null && sellerLng !== null))
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : 'bg-rose-100 text-rose-800 border-rose-200'
+                  }`}>
+                    {sellerFullAddress && (isHubInspection || (sellerLat !== null && sellerLng !== null))
+                      ? (sellerPickup?.address ? 'Kho lấy hàng xác minh' : 'GPS sẵn sàng')
+                      : 'Thiếu địa chỉ / GPS'}
                   </span>
                 </div>
                 <div className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
@@ -574,10 +689,12 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                   <span>{sellerContactName}</span>
                   <span className="text-slate-400">•</span>
                   <Phone className="w-3 h-3 text-slate-500 inline shrink-0" />
-                  <span className="font-mono text-slate-700">{sellerContactPhone}</span>
+                  <span className={`font-mono ${sellerContactPhone ? 'text-slate-700' : 'text-rose-600 font-semibold'}`}>
+                    {sellerContactPhone || (lang === 'vi' ? 'Chưa cập nhật SĐT' : 'Missing phone')}
+                  </span>
                 </div>
-                <span className="text-slate-700 text-xs block leading-tight font-medium">
-                  {sellerFullAddress}
+                <span className={`text-xs block leading-tight font-medium ${sellerFullAddress ? 'text-slate-700' : 'text-rose-600'}`}>
+                  {sellerFullAddress || (lang === 'vi' ? 'Chưa cập nhật địa chỉ kho lấy hàng' : 'Pickup address not set')}
                 </span>
                 <span className="text-[10px] text-amber-700 italic block">
                   {isAtHome
@@ -603,12 +720,15 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                       ? `Điểm đến: ${hubCenter.name}`
                       : 'Điểm giao hàng (Người mua)'}
                   </span>
-                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${isHubInspection
-                    ? 'bg-blue-100 text-blue-800 border-blue-200'
-                    : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                  {!isHubInspection && (
+                    <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${
+                      buyerFullAddress && buyerLat !== null && buyerLng !== null
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                        : 'bg-rose-100 text-rose-800 border-rose-200'
                     }`}>
-                    {isHubInspection ? '' : 'GPS người nhận'}
-                  </span>
+                      {buyerFullAddress && buyerLat !== null && buyerLng !== null ? 'GPS người nhận' : 'Thiếu địa chỉ / GPS'}
+                    </span>
+                  )}
                 </div>
                 {!isHubInspection && (
                   <div className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
@@ -616,11 +736,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                     <span>{buyerContactName}</span>
                     <span className="text-slate-400">•</span>
                     <Phone className="w-3 h-3 text-slate-500 inline shrink-0" />
-                    <span className="font-mono text-slate-700">{buyerContactPhone}</span>
+                    <span className={`font-mono ${buyerContactPhone ? 'text-slate-700' : 'text-rose-600 font-semibold'}`}>
+                      {buyerContactPhone || (lang === 'vi' ? 'Chưa cập nhật SĐT' : 'Missing phone')}
+                    </span>
                   </div>
                 )}
-                <span className="text-slate-700 text-xs block leading-tight font-medium">
-                  {isHubInspection ? hubCenter.address : buyerFullAddress}
+                <span className={`text-xs block leading-tight font-medium ${isHubInspection || buyerFullAddress ? 'text-slate-700' : 'text-rose-600'}`}>
+                  {isHubInspection ? hubCenter.address : (buyerFullAddress || (lang === 'vi' ? 'Chưa cập nhật địa chỉ giao hàng' : 'Delivery address not set'))}
                 </span>
                 {isHubInspection ? (
                   <span className="text-[10px] text-blue-700 italic block">
@@ -724,21 +846,27 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || order.escrowStatus === 'AWAITING_PAYMENT'}
-              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${order.escrowStatus === 'AWAITING_PAYMENT'
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-[#c34c36] hover:bg-[#dc4729] text-white cursor-pointer disabled:opacity-50'
-                }`}
+              disabled={isSubmitting || isLoadingAddresses || order.escrowStatus === 'AWAITING_PAYMENT' || missingShippingFields.length > 0}
+              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${
+                order.escrowStatus === 'AWAITING_PAYMENT' || (!isLoadingAddresses && missingShippingFields.length > 0)
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  : 'bg-[#c34c36] hover:bg-[#dc4729] text-white cursor-pointer disabled:opacity-50'
+              }`}
             >
-              {isSubmitting ? (
+              {isSubmitting || isLoadingAddresses ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
-                  <span>Đang kết nối...</span>
+                  <span>{isLoadingAddresses ? 'Đang tải địa chỉ...' : 'Đang kết nối...'}</span>
                 </>
               ) : order.escrowStatus === 'AWAITING_PAYMENT' ? (
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-gray-500" />
                   <span>Chờ khách ký quỹ Escrow</span>
+                </>
+              ) : missingShippingFields.length > 0 ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Thiếu thông tin giao nhận</span>
                 </>
               ) : (
                 <>

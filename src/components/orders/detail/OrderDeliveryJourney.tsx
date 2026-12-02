@@ -125,7 +125,7 @@ export function OrderDeliveryJourney({
               <div className="text-xs font-bold text-[#24263e] uppercase tracking-wider flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-4 h-4 text-blue-600" />
-                  <span>Hành trình giao hàng trực tiếp (Người bán → Người mua)</span>
+                  <span>Hành trình giao thẳng</span>
                 </div>
                 <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                   1 chặng giao thẳng

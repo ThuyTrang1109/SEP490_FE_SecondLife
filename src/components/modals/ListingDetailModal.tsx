@@ -658,11 +658,26 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                   </div>
 
                   {/* View Seller Reviews Trigger */}
-                  <div className="pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[10px]">
+                  <div className="pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[10px] gap-2">
                     <span className="text-slate-600">
                       {lang === 'vi' ? 'Đơn hoàn thành: ' : 'Completed: '}
                       <strong className="text-emerald-700">{realReputation?.evaluatedOrders ?? 0} đơn</strong>
                     </span>
+                    {onOpenSellerReviews && (currentListing.sellerId || listing.sellerId) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenSellerReviews(
+                            String(currentListing.sellerId || listing.sellerId),
+                            currentListing.sellerName || listing.sellerName || (lang === 'vi' ? 'Người bán' : 'Seller')
+                          )
+                        }
+                        className="inline-flex items-center gap-0.5 font-bold text-[#c34c36] hover:underline cursor-pointer"
+                      >
+                        <span>{lang === 'vi' ? 'Xem đánh giá' : 'View reviews'}</span>
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -780,6 +795,16 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                   <div className="w-full py-2.5 px-3 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs text-center border border-amber-200">
                     {lang === 'vi' ? 'Sản phẩm đang trong quá trình kiểm định / hoàn trả về người bán' : 'Item is currently under inspection / returning to seller'}
                   </div>
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => setIsReportModalOpen(true)}
+                      className="w-full py-1.5 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Flag className="w-3.5 h-3.5 text-rose-500" />
+                      <span>{lang === 'vi' ? 'Báo cáo tin đăng' : 'Report listing'}</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-1.5 pt-1">
@@ -798,6 +823,17 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     <MessageSquare className="w-3.5 h-3.5 text-[#c34c36]" />
                     <span>{lang === 'vi' ? 'Chat & đàm phán trả giá với người bán' : 'Chat & Make Counter Offer'}</span>
                   </button>
+
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => setIsReportModalOpen(true)}
+                      className="w-full py-1.5 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Flag className="w-3.5 h-3.5 text-rose-500" />
+                      <span>{lang === 'vi' ? 'Báo cáo tin đăng' : 'Report listing'}</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -936,9 +972,25 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-700 bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md border border-amber-200/80">
-                  {realSellerRating ? `${realSellerRating} ⭐` : (lang === 'vi' ? 'Người bán mới' : 'New Seller')}
+                <span className="text-[11px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-md border border-amber-200/80 inline-flex items-center gap-1">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span>{realSellerRating ? `${realSellerRating} / 5` : (lang === 'vi' ? 'Người bán mới' : 'New Seller')}</span>
                 </span>
+                {onOpenSellerReviews && (currentListing.sellerId || listing.sellerId) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenSellerReviews(
+                        String(currentListing.sellerId || listing.sellerId),
+                        currentListing.sellerName || listing.sellerName || (lang === 'vi' ? 'Người bán' : 'Seller')
+                      )
+                    }
+                    className="text-[11px] font-bold text-[#c34c36] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <span>{lang === 'vi' ? 'Xem hồ sơ đánh giá' : 'Open reviews'}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1106,20 +1158,20 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
             </div>
 
-            {(isUnderInspectionOrReturning) ? (
+            {isUnderInspectionOrReturning ? (
               <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xs flex items-center gap-1.5 shrink-0 cursor-not-allowed">
                 <span>{lang === 'vi' ? 'Đang kiểm định / hoàn trả' : 'Under inspection / returning'}</span>
               </span>
-            ) : (
+            ) : (!isOwnListing && !isAdmin && !isUnavailableForPurchase) ? (
               <button
                 type="button"
-                onClick={() => onChatClick(listing)}
+                onClick={() => onChatClick(currentListing)}
                 className="text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xs flex items-center gap-1.5 cursor-pointer transition shrink-0"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>{lang === 'vi' ? 'Thương lượng kiểm định' : 'Negotiate Inspection'}</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

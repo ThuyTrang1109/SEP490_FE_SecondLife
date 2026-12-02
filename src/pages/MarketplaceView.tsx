@@ -17,6 +17,7 @@ import {
 import type { CategoryBackend, Language, Listing } from '../types';
 import { categoryService } from '../services/categoryService';
 import { postService } from '../services/postService';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 import type {
   MarketplaceCondition,
   MarketplacePost,
@@ -116,6 +117,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
 
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1);
+    const stopResourceObserver = observeResourceChanges(['LISTING'], refresh);
     const refreshFromStorage = (event: StorageEvent) => {
       if (event.key === 'secondlife_order_placed_signal' || event.key?.startsWith('listing_available_')) refresh();
     };
@@ -124,6 +126,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
     window.addEventListener('secondlife_inspection_completed', refresh);
     window.addEventListener('secondlife_shipment_updated', refresh);
     return () => {
+      stopResourceObserver();
       window.removeEventListener('storage', refreshFromStorage);
       window.removeEventListener('secondlife_listing_status_changed', refresh);
       window.removeEventListener('secondlife_inspection_completed', refresh);

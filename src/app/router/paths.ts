@@ -48,6 +48,7 @@ const customerRoutes = (role: 'buyer' | 'seller'): AppRoute[] => [
   { path: `/${role}/chat`, role, tab: 'chat' },
   { path: `/${role}/chat/:conversationId`, role, tab: 'chat' },
   { path: `/${role}/disputes`, role, tab: 'disputes' },
+  { path: `/${role}/disputes/:reportId`, role, tab: 'disputes' },
   { path: `/${role}/withdrawals`, role, tab: 'withdrawals' },
   { path: `/${role}/withdrawals/:withdrawalId`, role, tab: 'withdrawals' },
   { path: `/${role}/inspections`, role, allowedRoles: ['buyer', 'seller'], tab: 'orders' },
@@ -68,7 +69,7 @@ export const routeGroups: Record<string, AppRoute[]> = {
   account: [
     { path: customerProfilePath, allowedRoles: ['buyer', 'seller'], tab: 'profile', modal: 'profile' },
   ],
-  buyer: [...customerRoutes('buyer'), { path: '/buyer/disputes/:reportId', role: 'buyer', tab: 'disputes' }],
+  buyer: [...customerRoutes('buyer')],
   seller: [
     ...customerRoutes('seller'),
     { path: '/seller/products', role: 'seller', tab: 'seller-dashboard' },
@@ -117,6 +118,10 @@ export const paths = {
   inspectorResult: (id: string) => `/inspector/inspections/${encodeURIComponent(id)}/result`,
   sellerProduct: (id: string) => `/seller/products/${encodeURIComponent(id)}`,
   editProduct: (id: string) => `/seller/products/${encodeURIComponent(id)}/edit`,
+  disputes: (role: UserRole, id?: string) => {
+    if (role === 'staff') return id ? `/staff/disputes/${encodeURIComponent(id)}` : '/staff/disputes';
+    return `/${role === 'seller' ? 'seller' : 'buyer'}/disputes${id ? `/${encodeURIComponent(id)}` : ''}`;
+  },
   withdrawals: (role: UserRole, id?: string) => {
     if (role === 'admin') return '/admin/withdrawals';
     if (role === 'staff') return '/staff/withdrawals';
@@ -214,13 +219,14 @@ export function resolveAppRoute(input: string, role: UserRole = 'buyer'): RouteM
     '/inspector-center/center-profile': '/inspection-center/center-profile',
     '/inspection-center/center-info': '/inspection-center/center-profile',
     '/inspector-center/center-info': '/inspection-center/center-profile',
-    '/inspector-center/wallet': '/inspection-center/wallet',    '/buyer': '/buyer/dashboard', '/seller': '/seller/dashboard', '/staff': '/staff/dashboard', '/admin': '/admin/dashboard',
+    '/inspector-center/wallet': '/inspection-center/wallet',
+    '/buyer': '/buyer/dashboard', '/seller': '/seller/dashboard', '/staff': '/staff/dashboard', '/admin': '/admin/dashboard',
     '/buyer-inspection-decision': params.get('orderId') || params.get('id')
       ? paths.decision(role, params.get('orderId') || params.get('id')!) : pathForTab('orders', role),
   };
   target ||= aliases[url.pathname.replace(/\/$/, '')];
   const reportLink = url.pathname.match(/^\/reports\/([^/]+)\/?$/);
-  if (reportLink) target = '/buyer/disputes/' + encodeURIComponent(decodePart(reportLink[1]));
+  if (reportLink) target = paths.disputes(role, decodePart(reportLink[1]));
   const walletWithdrawalLink = url.pathname.match(/^\/wallet\/withdrawals\/([^/]+)\/?$/);
   if (walletWithdrawalLink) target = paths.withdrawals(role, decodePart(walletWithdrawalLink[1]));
   const oldOrder = url.pathname.match(/^\/(?:buyer\/orders|seller\/orders|orders?)\/([^/]+)$/);

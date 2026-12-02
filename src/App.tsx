@@ -878,6 +878,7 @@ export default function App() {
   const [chatPartnerAvatar, setChatPartnerAvatar] = useState<string | undefined>(undefined);
   const [chatRoom, setChatRoom] = useState<ChatRoomDto | undefined>(undefined);
   const [unreadChatsCount, setUnreadChatsCount] = useState<number>(0);
+  const chatRoomsCacheRef = useRef<ChatRoomDto[]>([]);
   const [sellerReviewsModalData, setSellerReviewsModalData] = useState<{ sellerId: string; sellerName: string } | null>(null);
   const [reportingOrderForDispute, setReportingOrderForDispute] = useState<EscrowOrder | null>(null);
 
@@ -1106,6 +1107,10 @@ export default function App() {
     if (notification?.referenceType === 'REPORT' && isValidUUID(notification.referenceId ?? '')) {
       if (target.pathname.startsWith('/staff/reports/')) {
         target.pathname = '/staff/disputes/' + encodeURIComponent(notification.referenceId!);
+      } else if (currentRole === 'seller' && !target.pathname.startsWith('/staff/') && !target.pathname.startsWith('/admin/')) {
+        target.pathname = paths.disputes('seller', notification.referenceId!);
+      } else if (currentRole === 'buyer' && (target.pathname === '/disputes' || target.pathname.startsWith('/reports/'))) {
+        target.pathname = paths.disputes('buyer', notification.referenceId!);
       }
     }
     const match = resolveAppRoute(`${target.pathname}${target.search}${target.hash}`, currentRole);
@@ -2119,6 +2124,108 @@ export default function App() {
     }
   }, [currentUser?.id]);
 
+  // Live Navbar unread chats badge count (initial load + WS /user/queue/messages + read/storage events)
+  React.useEffect(() => {
+    const userId = currentUser?.id ? String(currentUser.id) : '';
+    const isInternalChatExcluded = ['admin', 'inspector', 'inspection_center'].includes(currentRole);
+    if (!userId || isRestoringSession || isInternalChatExcluded) {
+      chatRoomsCacheRef.current = [];
+      setUnreadChatsCount(0);
+      return;
+    }
+
+    let active = true;
+    const computeUnreadCount = (rooms: ChatRoomDto[]): number => {
+      let count = 0;
+      for (const room of rooms) {
+        if (!room?.id) continue;
+        const readTime = Number(localStorage.getItem(`chat_room_last_read_${room.id}_${userId}`) || 0);
+        const touchTime = Number(localStorage.getItem(`chat_room_latest_touch_${room.id}`) || 0);
+        const serverTime = room.updatedAt ? new Date(room.updatedAt).getTime() : 0;
+        const latestActivity = Math.max(touchTime, serverTime);
+        const lastSenderId = localStorage.getItem(`chat_room_latest_sender_${room.id}`);
+        if (lastSenderId && lastSenderId.toLowerCase() === userId.toLowerCase()) {
+          continue;
+        }
+        if (latestActivity > readTime) {
+          count += 1;
+        }
+      }
+      return count;
+    };
+
+    const refreshUnreadChats = async () => {
+      try {
+        const rooms = await chatService.getChatRooms();
+        if (!active) return;
+        const uniqueRooms: ChatRoomDto[] = [];
+        const seen = new Set<string>();
+        for (const r of rooms) {
+          if (r?.id && !seen.has(r.id)) {
+            seen.add(r.id);
+            uniqueRooms.push(r);
+          }
+        }
+        chatRoomsCacheRef.current = uniqueRooms;
+        setUnreadChatsCount(computeUnreadCount(uniqueRooms));
+      } catch {
+        // Keep last known count on transient network error
+      }
+    };
+
+    void refreshUnreadChats();
+
+    const unsubChat = notificationWsClient.subscribeChat((msg) => {
+      if (!active || !msg?.conversationId) return;
+      const now = Date.now();
+      try {
+        localStorage.setItem(`chat_room_latest_touch_${msg.conversationId}`, String(now));
+        if (msg.messageContent) {
+          localStorage.setItem(`chat_room_latest_msg_${msg.conversationId}`, msg.messageContent);
+        }
+        if (msg.senderId) {
+          localStorage.setItem(`chat_room_latest_sender_${msg.conversationId}`, String(msg.senderId));
+        }
+      } catch { }
+
+      const exists = chatRoomsCacheRef.current.some((r) => r.id === msg.conversationId);
+      if (exists) {
+        chatRoomsCacheRef.current = chatRoomsCacheRef.current.map((r) =>
+          r.id === msg.conversationId ? { ...r, updatedAt: new Date(now).toISOString() } : r
+        );
+        setUnreadChatsCount(computeUnreadCount(chatRoomsCacheRef.current));
+      } else {
+        void refreshUnreadChats();
+      }
+    }, () => { });
+
+    const recomputeFromCache = () => {
+      if (!active) return;
+      setUnreadChatsCount(computeUnreadCount(chatRoomsCacheRef.current));
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith('chat_room_')) {
+        recomputeFromCache();
+      }
+    };
+
+    const stopChatResourceObserver = observeResourceChanges(['CHAT'], () => {
+      void refreshUnreadChats();
+    });
+
+    window.addEventListener('chat_room_read_updated', recomputeFromCache);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      active = false;
+      unsubChat();
+      stopChatResourceObserver();
+      window.removeEventListener('chat_room_read_updated', recomputeFromCache);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [currentUser?.id, currentRole, isRestoringSession]);
+
   // Event-driven real-time synchronization via WebSocket STOMP
   React.useEffect(() => {
     if (routeAccess !== 'allowed' || isRestoringSession || !currentUser?.id) return;
@@ -2303,6 +2410,7 @@ export default function App() {
       (orderFeedRows.detail?.id === orderId ? orderFeedRows.detail : undefined) || orders.find((item) => item.id === orderId);
     if (order && getBuyerInspectionStage(order)) return;
     try {
+      await orderService.confirmDelivery(orderId);
       if (typeof window !== 'undefined') {
         localStorage.setItem(`order_receipt_confirmed_${orderId}`, 'true');
       }
@@ -2313,21 +2421,16 @@ export default function App() {
             : ord
         )
       );
-      await orderService.confirmDelivery(orderId);
       showToast(lang === 'vi' ? 'Đã xác nhận nhận hàng! Tiền trong Escrow đã được giải ngân thành công cho người bán.' : 'Delivery confirmed! Escrow funds released to seller.');
       loadUserOrders(true);
       loadUserWallet();
     } catch (err: any) {
-      console.warn('Backend confirmDelivery fallback:', err);
-      const errMsg = err?.response?.data?.message || err.message || 'Không thể xác nhận nhận hàng';
-      showToast(`Thông báo: ${errMsg}`);
-      setOrders((prev) =>
-        prev.map((ord) =>
-          ord.id === orderId
-            ? { ...ord, escrowStatus: 'COMPLETED_RELEASED', backendStatus: 'COMPLETED', status: 'COMPLETED' }
-            : ord
-        )
-      );
+      console.warn('Backend confirmDelivery failed:', err);
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể xác nhận nhận hàng. Vui lòng thử lại.' : 'Failed to confirm delivery. Please try again.');
+      showToast(errMsg);
     }
   };
 
@@ -2408,33 +2511,30 @@ export default function App() {
     );
 
     try {
-      // Lưu thông tin lý do hủy vào localStorage ngay lập tức
+      // Gọi backend hủy đơn trước khi cập nhật state / localStorage
+      if (isInspectionOrder) {
+        if (isSellerCancel) {
+          await inspectorService.respondRequest(orderId, {
+            action: 'REJECT',
+            sellerConsentZinLoss: false,
+            rejectReason: effectiveCancelData.reason,
+          });
+        } else {
+          await inspectorService.buyerRespondRequest(orderId, {
+            action: 'REJECT',
+            note: effectiveCancelData.reason,
+          });
+        }
+      } else {
+        // Đơn hàng tiêu chuẩn (không kiểm định): gọi backend hủy đơn
+        await orderService.cancelOrder(orderId, effectiveCancelData);
+      }
+
+      // Lưu thông tin lý do hủy vào localStorage sau khi backend xác nhận thành công
       try {
         localStorage.setItem(`order_cancellation_info_${orderId}`, JSON.stringify(effectiveCancelData));
         localStorage.setItem(`order_cancelled_${orderId}`, 'true');
       } catch { }
-
-      // Nếu là đơn kiểm định, không gọi /api/v1/orders/{id}/cancel (vì backend chỉ hỗ trợ bảng orders, gọi sẽ gây lỗi 404)
-      if (isInspectionOrder) {
-        if (isSellerCancel) {
-          try {
-            await inspectorService.respondRequest(orderId, {
-              action: 'REJECT',
-              sellerConsentZinLoss: false,
-              rejectReason: effectiveCancelData.reason,
-            });
-          } catch (inspErr) {
-            console.warn('Inspection seller reject issue:', inspErr);
-          }
-        }
-      } else {
-        // Đơn hàng tiêu chuẩn (không kiểm định): gọi backend hủy đơn
-        try {
-          await orderService.cancelOrder(orderId, effectiveCancelData);
-        } catch (orderErr) {
-          console.warn('Backend order cancel error (cancelling locally):', orderErr);
-        }
-      }
 
       setOrders((prev) =>
         prev.map((ord) =>
@@ -2537,7 +2637,11 @@ export default function App() {
       showToast(lang === 'vi' ? 'Đã hủy đơn hàng! Tiền ký quỹ Escrow đã được hoàn lại 100% vào ví người mua.' : 'Order cancelled and refunded to buyer.');
     } catch (err: any) {
       console.warn('handleCancelOrder error:', err);
-      showToast(lang === 'vi' ? 'Đã hủy đơn hàng thành công! Tiền ký quỹ Escrow được bảo vệ an toàn.' : 'Order cancelled successfully!');
+      const errMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể hủy đơn hàng. Vui lòng thử lại.' : 'Failed to cancel order. Please try again.');
+      showToast(errMsg);
     }
   };
 
@@ -3519,6 +3623,9 @@ export default function App() {
                 setChatRoom(undefined);
                 openChat(item);
               }}
+              onOpenSellerReviews={(sellerId, sellerName) => {
+                setSellerReviewsModalData({ sellerId, sellerName });
+              }}
               lang={lang}
             />
           </Suspense>
@@ -3683,7 +3790,7 @@ export default function App() {
             lang={lang}
             onOpenDisputes={['buyer', 'seller'].includes(currentRole) ? (reportId) => {
               setIsProfileDialogOpen(false);
-              navigatePath(reportId ? '/buyer/disputes/' + encodeURIComponent(reportId) : pathForTab('disputes', currentRole));
+              navigatePath(reportId ? paths.disputes(currentRole, reportId) : pathForTab('disputes', currentRole));
             } : undefined}
             onUpdateProfile={(updated) => {
               handleUserProfileUpdated(

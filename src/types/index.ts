@@ -395,6 +395,7 @@ export interface ChatMessage {
   senderRole: 'buyer' | 'seller' | 'system';
   text: string;
   timestamp: string;
+  createdAt?: string;
   isOffer?: boolean;
   offerAmountVnd?: number;
   offerStatus?: 'pending' | 'accepted' | 'declined' | 'countered' | 'cancelled';
@@ -781,6 +782,7 @@ export interface Negotiation {
   sellerId?: string;
   offeredPrice: number;
   status: NegotiationStatusBackend;
+  proposedByRole?: 'BUYER' | 'SELLER' | string;
   createdAt?: string;
   expiredAt?: string;
 }

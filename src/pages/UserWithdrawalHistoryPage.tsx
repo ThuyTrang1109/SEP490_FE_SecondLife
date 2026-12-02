@@ -32,6 +32,7 @@ import {
   WITHDRAWAL_STATUS_LABELS,
 } from '../services/walletService';
 import { mediaService } from '../services/mediaService';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 import { MobileEvidenceQrModal } from '../components/admin/MobileEvidenceQrModal';
 import { WithdrawalStatusTimeline } from '../components/wallet/WithdrawalStatusTimeline';
 import { formatVND } from '../utils/translations';
@@ -260,9 +261,11 @@ export const UserWithdrawalHistoryPage: React.FC<UserWithdrawalHistoryPageProps>
     };
     window.addEventListener('secondlife_wallet_updated', onWalletRefresh);
     window.addEventListener('wallet_balance_updated', onWalletRefresh);
+    const stopResourceObserver = observeResourceChanges(['WALLET', 'WITHDRAWAL'], onWalletRefresh);
     return () => {
       window.removeEventListener('secondlife_wallet_updated', onWalletRefresh);
       window.removeEventListener('wallet_balance_updated', onWalletRefresh);
+      stopResourceObserver();
     };
   }, [loadData, page]);
 

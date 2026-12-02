@@ -22,6 +22,8 @@ import {
   Send,
   FileText,
   Smartphone,
+  ArrowRightLeft,
+  Info,
 } from 'lucide-react';
 import { MobileEvidenceQrModal } from './MobileEvidenceQrModal';
 import { WithdrawalStatusTimeline } from '../wallet/WithdrawalStatusTimeline';
@@ -34,6 +36,11 @@ import {
   getDefaultWithdrawalEvidenceMaxBytes,
   formatEvidenceSizeLimit,
 } from '../../services/walletService';
+import {
+  fundSourceService,
+  StaffFundSourceOptionResponse,
+  getReconciliationMeta,
+} from '../../services/fundSourceService';
 import { formatVND } from '../../utils/translations';
 import { Language, UserProfile } from '../../types';
 
@@ -43,6 +50,12 @@ interface WithdrawalsTabProps {
   currentUser?: UserProfile | null;
   portalMode?: 'admin' | 'staff';
   onPendingCountChange?: (count: number) => void;
+  initialSearchTerm?: string;
+  onConsumeInitialSearch?: () => void;
+  onOpenFundFlowReconciliation?: (payload: {
+    fundTransactionId?: string | null;
+    withdrawalId: string;
+  }) => void;
 }
 
 const ACTIONABLE_STATUSES = [
@@ -170,12 +183,29 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
   currentUser,
   portalMode = 'admin',
   onPendingCountChange,
+  initialSearchTerm,
+  onConsumeInitialSearch,
+  onOpenFundFlowReconciliation,
 }) => {
   const [withdrawals, setWithdrawals] = useState<WalletWithdrawalResponseDto[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>(initialSearchTerm || '');
   const [listError, setListError] = useState<string | null>(null);
+
+  // Active SecondLife payout fund sources for Staff transfer confirmation
+  const [activeFundSources, setActiveFundSources] = useState<StaffFundSourceOptionResponse[]>([]);
+  const [loadingFundSources, setLoadingFundSources] = useState<boolean>(false);
+  const [selectedSourceAccountId, setSelectedSourceAccountId] = useState<string>('');
+  const [bankTransactionRef, setBankTransactionRef] = useState<string>('');
+
+  useEffect(() => {
+    if (initialSearchTerm) {
+      setStatusFilter('ALL');
+      setSearchTerm(initialSearchTerm);
+      onConsumeInitialSearch?.();
+    }
+  }, [initialSearchTerm, onConsumeInitialSearch]);
 
   // Detail & processing modal state
   const [detailItem, setDetailItem] = useState<WalletWithdrawalResponseDto | null>(null);
@@ -316,11 +346,40 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
     };
   }, [detailItem?.id, detailItem?.evidenceUrl, detailItem?.status, evidenceRefreshKey]);
 
+  // Load active payout fund sources when detailItem is in PROCESSING (Staff mode only)
+  useEffect(() => {
+    if (portalMode === 'admin' || !detailItem || detailItem.status !== 'PROCESSING') return;
+    let cancelled = false;
+    setLoadingFundSources(true);
+    fundSourceService
+      .getActiveStaffWithdrawalSources()
+      .then((list) => {
+        if (cancelled) return;
+        setActiveFundSources(list);
+        if (detailItem.sourceAccountId) {
+          setSelectedSourceAccountId(detailItem.sourceAccountId);
+        } else if (list.length === 1) {
+          setSelectedSourceAccountId(list[0].id);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setActiveFundSources([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFundSources(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detailItem?.id, detailItem?.status, detailItem?.sourceAccountId]);
+
   const openDetailModal = (item: WalletWithdrawalResponseDto) => {
     setDetailItem(item);
     setActionNote('');
     setNoteError(null);
     setTransferConfirmedCheck(false);
+    setSelectedSourceAccountId(item.sourceAccountId || '');
+    setBankTransactionRef(item.bankTransactionRef || '');
     setDisputeOutcome('RESOLVED_VALID_TRANSFER');
     setModalError(null);
   };
@@ -418,6 +477,8 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
     options?: {
       note?: string;
       disputeResolutionOutcome?: string;
+      sourceAccountId?: string;
+      bankTransactionRef?: string;
       openDetailAfter?: boolean;
       successMessage?: string;
     },
@@ -426,13 +487,25 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
     setModalError(null);
     setListError(null);
     try {
+      const extra: {
+        disputeResolutionOutcome?: string;
+        sourceAccountId?: string;
+        bankTransactionRef?: string;
+      } = {};
+      if (options?.disputeResolutionOutcome) {
+        extra.disputeResolutionOutcome = options.disputeResolutionOutcome;
+      }
+      if (options?.sourceAccountId) {
+        extra.sourceAccountId = options.sourceAccountId;
+      }
+      if (options?.bankTransactionRef) {
+        extra.bankTransactionRef = options.bankTransactionRef;
+      }
       const updated = await walletService.reviewWithdrawal(
         item.id,
         action,
         options?.note ?? actionNote.trim(),
-        options?.disputeResolutionOutcome
-          ? { disputeResolutionOutcome: options.disputeResolutionOutcome }
-          : undefined,
+        Object.keys(extra).length > 0 ? extra : undefined,
       );
       setWithdrawals((prev) =>
         prev.map((row) => (row.id === updated.id ? updated : row)),
@@ -498,6 +571,12 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
       );
       return;
     }
+    if (activeFundSources.length > 0 && !selectedSourceAccountId) {
+      setModalError(
+        'Vui lòng chọn Tài khoản nguồn SecondLife đã sử dụng để chuyển khoản.',
+      );
+      return;
+    }
     if (!transferConfirmedCheck) {
       setModalError(
         'Vui lòng tích chọn xác nhận đã đối chiếu đúng thông tin ngân hàng và số tiền chuyển.',
@@ -506,6 +585,8 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
     }
     await executeAction(item, 'CONFIRM_TRANSFER', {
       note: actionNote.trim() || 'Đã chuyển khoản thủ công thành công',
+      sourceAccountId: selectedSourceAccountId || undefined,
+      bankTransactionRef: bankTransactionRef.trim() || undefined,
       successMessage: `Đã xác nhận chuyển khoản ${formatVND(item.amount)} cho lệnh #${item.requestCode || item.id.slice(0, 8)}.`,
     });
   };
@@ -556,8 +637,10 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
     });
   };
 
+  const isAdminOversight = portalMode === 'admin';
+
   const isAssignedToAnotherStaff = (item: WalletWithdrawalResponseDto) => {
-    if (portalMode === 'admin') return false;
+    if (isAdminOversight) return false;
     if (!item.acceptedBy || !currentUser?.id) return false;
     return item.acceptedBy !== currentUser.id;
   };
@@ -576,16 +659,20 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
             <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
               {portalMode === 'staff'
                 ? lang === 'vi'
-                  ? 'XỬ LÝ CHUYỂN KHOẢN RÚT TIỀN VÍ'
+                  ? 'XỬ LÝ RÚT TIỀN VÍ'
                   : 'STAFF WITHDRAWAL TRANSFER PROCESSING'
                 : lang === 'vi'
-                  ? 'QUẢN LÝ & PHÊ DUYỆT RÚT TIỀN VÍ'
-                  : 'WALLET WITHDRAWAL REQUESTS'}
+                  ? 'GIÁM SÁT & ĐỐI SOÁT RÚT TIỀN VÍ'
+                  : 'WITHDRAWAL OVERSIGHT & RECONCILIATION'}
             </h2>
             <p className="text-xs text-slate-500">
-              {lang === 'vi'
-                ? 'Tiếp nhận yêu cầu, đối chiếu tài khoản ngân hàng, quét VietQR, tải ảnh biên lai và xác nhận chuyển khoản thủ công'
-                : 'Claim requests, verify beneficiary bank info, upload transfer proof, and confirm manual bank transfers'}
+              {portalMode === 'staff'
+                ? lang === 'vi'
+                  ? 'Tiếp nhận yêu cầu, đối chiếu tài khoản ngân hàng, quét VietQR, tải ảnh biên lai và xác nhận chuyển khoản thủ công'
+                  : 'Claim requests, verify beneficiary bank info, upload transfer proof, and confirm manual bank transfers'
+                : lang === 'vi'
+                  ? 'Chế độ giám sát & kiểm toán Admin: kiểm tra chi tiết lệnh rút tiền, biên lai chuyển khoản, lịch sử xử lý và đối soát dòng tiền thực chi'
+                  : 'Admin oversight & audit mode: inspect withdrawal details, transfer proofs, status history, and reconcile bank outflows'}
             </p>
           </div>
         </div>
@@ -600,6 +687,16 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
           <span>{lang === 'vi' ? 'Làm mới' : 'Refresh'}</span>
         </button>
       </div>
+
+      {/* Admin Oversight Banner */}
+      {portalMode === 'admin' && (
+        <div className="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 flex items-start gap-2.5 text-xs text-indigo-950">
+          <Info className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
+          <div>
+            <span className="font-extrabold">Phạm vi giám sát Admin:</span> Nhân viên vận hành (Staff) trực tiếp thực hiện chuyển khoản thủ công và chọn tài khoản nguồn SecondLife; Admin theo dõi truy vết dòng tiền, cấu hình tài khoản nguồn và thực hiện đối soát thủ công với sao kê ngân hàng.
+          </div>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -771,6 +868,7 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                   <th className="py-3 px-3">Chủ ví</th>
                   <th className="py-3 px-3">Số tiền</th>
                   <th className="py-3 px-3">Tài khoản nhận</th>
+                  <th className="py-3 px-3">Nguồn tiền & Đối soát</th>
                   <th className="py-3 px-3">Trạng thái</th>
                   <th className="py-3 px-3">Ghi chú</th>
                   <th className="py-3 px-3 text-right">Thao tác</th>
@@ -842,6 +940,51 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                         </div>
                       </td>
 
+                      <td className="py-3 px-3 max-w-[195px]">
+                        {item.sourceAccountId ||
+                        (item.sourceAccountCode && item.sourceAccountCode !== 'NOT_RECORDED') ? (
+                          <div className="space-y-0.5">
+                            <div className="font-mono font-bold text-slate-900 text-[11px] truncate">
+                              {item.sourceAccountCode || '—'}
+                            </div>
+                            <div className="text-[10px] text-slate-600 truncate">
+                              {item.sourceBankName || '—'}{' '}
+                              {item.sourceAccountNumberMasked
+                                ? `· ${item.sourceAccountNumberMasked}`
+                                : ''}
+                            </div>
+                          </div>
+                        ) : ['TRANSFERRED_AWAITING_REVIEW', 'COMPLETED', 'DISPUTED', 'DISPUTE_PROCESSING', 'DISPUTE_RESOLVED'].includes(item.status) ? (
+                          <div
+                            className="text-[10.5px] text-slate-500 font-medium"
+                            title="Giao dịch được chuyển trước khi hệ thống áp dụng quản lý tài khoản nguồn"
+                          >
+                            Dữ liệu cũ (chưa gắn TK)
+                          </div>
+                        ) : (
+                          <span className="text-[10.5px] text-slate-400 italic">Chưa chuyển</span>
+                        )}
+                        {item.bankTransactionRef && (
+                          <div
+                            className="text-[10px] font-mono text-slate-500 truncate mt-0.5"
+                            title={item.bankTransactionRef}
+                          >
+                            Ref: {item.bankTransactionRef}
+                          </div>
+                        )}
+                        {item.reconciliationStatus && (
+                          <div className="mt-1">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold border whitespace-nowrap ${
+                                getReconciliationMeta(item.reconciliationStatus).badgeClass
+                              }`}
+                            >
+                              {getReconciliationMeta(item.reconciliationStatus).label}
+                            </span>
+                          </div>
+                        )}
+                      </td>
+
                       <td className="py-3 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${statusMeta.badgeClass}`}
@@ -878,9 +1021,9 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                           )}
                       </td>
 
-                      <td className="py-3 px-3 text-right">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          {canQuickClaim && (
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {!isAdminOversight && canQuickClaim && (
                             <button
                               type="button"
                               disabled={submittingAction !== null}
@@ -891,7 +1034,7 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                                   successMessage: `Đã tiếp nhận xử lý lệnh #${item.requestCode || item.id.slice(0, 8)}.`,
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                              className="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
                             >
                               <Check className="w-3 h-3 shrink-0" />
                               <span>
@@ -905,23 +1048,53 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                           <button
                             type="button"
                             onClick={() => openDetailModal(item)}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${item.status === 'PROCESSING' ||
-                              item.status === 'DISPUTED' ||
-                              item.status === 'DISPUTE_PROCESSING'
-                              ? 'bg-[#24263e] hover:bg-[#c34c36] text-white shadow-xs'
-                              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                              }`}
+                            className={`h-7 px-2.5 rounded-lg text-[11px] font-bold transition inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap border ${
+                              !isAdminOversight &&
+                              (item.status === 'PROCESSING' ||
+                                item.status === 'DISPUTED' ||
+                                item.status === 'DISPUTE_PROCESSING')
+                                ? 'bg-[#24263e] hover:bg-[#c34c36] text-white border-[#24263e] shadow-xs'
+                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                            }`}
                           >
                             <Eye className="w-3 h-3 shrink-0" />
                             <span>
-                              {item.status === 'PROCESSING'
-                                ? 'Chuyển khoản'
-                                : item.status === 'DISPUTED' ||
-                                  item.status === 'DISPUTE_PROCESSING'
-                                  ? 'Xử lý lỗi'
-                                  : 'Chi tiết'}
+                              {isAdminOversight
+                                ? 'Chi tiết'
+                                : item.status === 'PROCESSING'
+                                  ? 'Chuyển khoản'
+                                  : item.status === 'DISPUTED' ||
+                                    item.status === 'DISPUTE_PROCESSING'
+                                    ? 'Xử lý lỗi'
+                                    : 'Chi tiết'}
                             </span>
                           </button>
+
+                          {isAdminOversight &&
+                            onOpenFundFlowReconciliation &&
+                            (item.fundTransactionId ||
+                              [
+                                'TRANSFERRED_AWAITING_REVIEW',
+                                'COMPLETED',
+                                'DISPUTED',
+                                'DISPUTE_PROCESSING',
+                                'DISPUTE_RESOLVED',
+                              ].includes(item.status)) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenFundFlowReconciliation({
+                                    fundTransactionId: item.fundTransactionId,
+                                    withdrawalId: item.id,
+                                  })
+                                }
+                                className="h-7 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+                                title="Mở chi tiết dòng tiền & Đối soát thủ công"
+                              >
+                                <ArrowRightLeft className="w-3 h-3 shrink-0" />
+                                <span>Đối soát nguồn</span>
+                              </button>
+                            )}
                         </div>
                       </td>
                     </tr>
@@ -942,7 +1115,8 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-extrabold text-sm sm:text-base tracking-tight">
-                    Xử lý lệnh rút tiền #{detailItem.requestCode || detailItem.id.slice(0, 8)}
+                    {isAdminOversight ? 'Giám sát lệnh rút tiền' : 'Xử lý lệnh rút tiền'} #
+                    {detailItem.requestCode || detailItem.id.slice(0, 8)}
                   </h3>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusMeta(detailItem.status).badgeClass
@@ -1124,6 +1298,77 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                 </div>
               </div>
 
+              {/* Fund Source & Reconciliation Traceability Block */}
+              {(detailItem.sourceAccountId ||
+                detailItem.bankTransactionRef ||
+                detailItem.reconciliationStatus ||
+                detailItem.fundTransactionId ||
+                [
+                  'TRANSFERRED_AWAITING_REVIEW',
+                  'COMPLETED',
+                  'DISPUTED',
+                  'DISPUTE_PROCESSING',
+                  'DISPUTE_RESOLVED',
+                ].includes(detailItem.status)) && (
+                <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                      <ArrowRightLeft className="w-4 h-4 text-indigo-700" />
+                      <span>Truy vết tài khoản nguồn &amp; Đối soát</span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {detailItem.reconciliationStatus && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            getReconciliationMeta(detailItem.reconciliationStatus).badgeClass
+                          }`}
+                        >
+                          {getReconciliationMeta(detailItem.reconciliationStatus).label}
+                        </span>
+                      )}
+                      {isAdminOversight && onOpenFundFlowReconciliation && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const target = {
+                              fundTransactionId: detailItem.fundTransactionId,
+                              withdrawalId: detailItem.id,
+                            };
+                            closeDetailModal();
+                            onOpenFundFlowReconciliation(target);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#24263e] hover:bg-[#c34c36] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ArrowRightLeft className="w-3 h-3" />
+                          <span>Xem đối soát dòng tiền</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-700">
+                    <div>
+                      Tài khoản nguồn:{' '}
+                      {detailItem.sourceAccountId || detailItem.sourceAccountCode ? (
+                        <strong className="font-mono text-slate-900">
+                          {detailItem.sourceAccountCode} · {detailItem.sourceBankName} ·{' '}
+                          {detailItem.sourceAccountNumberMasked}
+                        </strong>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">
+                          NOT_RECORDED
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      Mã GD ngân hàng (FT / Bank Ref):{' '}
+                      <strong className="font-mono text-slate-900">
+                        {detailItem.bankTransactionRef || '—'}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Exception request alert if present */}
               {detailItem.exceptionRequestedAt && (
                 <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
@@ -1204,7 +1449,9 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                     </p>
                   </div>
 
-                  {detailItem.status === 'PROCESSING' && !isAssignedToAnotherStaff(detailItem) && (
+                  {!isAdminOversight &&
+                    detailItem.status === 'PROCESSING' &&
+                    !isAssignedToAnotherStaff(detailItem) && (
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
@@ -1280,8 +1527,8 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                 )}
               </div>
 
-              {/* Action Controls by Status */}
-              {['PENDING', 'TRANSFER_FAILED'].includes(detailItem.status) && (
+              {/* Action Controls by Status (Staff operational workflow only; Admin is Oversight & Audit Mode) */}
+              {!isAdminOversight && ['PENDING', 'TRANSFER_FAILED'].includes(detailItem.status) && (
                 <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                   <div className="font-extrabold text-slate-900">
                     Thao tác xử lý yêu cầu
@@ -1353,7 +1600,7 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                 </div>
               )}
 
-              {detailItem.status === 'PROCESSING' && (
+              {!isAdminOversight && detailItem.status === 'PROCESSING' && (
                 <div className="p-4 rounded-xl bg-white border border-sky-200 space-y-3.5">
                   <div className="font-extrabold text-slate-900">
                     Xác nhận kết quả chuyển khoản
@@ -1365,9 +1612,63 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                     </div>
                   ) : (
                     <>
+                      {/* SecondLife Payout Source Account Selector */}
+                      <div className="space-y-1.5">
+                        <label className="block font-bold text-slate-700">
+                          Tài khoản nguồn SecondLife đã sử dụng{' '}
+                          {activeFundSources.length > 0 && (
+                            <span className="text-rose-500">*</span>
+                          )}
+                        </label>
+                        {loadingFundSources ? (
+                          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 flex items-center gap-2">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Đang tải danh sách tài khoản nguồn chi trả...</span>
+                          </div>
+                        ) : activeFundSources.length > 0 ? (
+                          <select
+                            value={selectedSourceAccountId}
+                            onChange={(e) => {
+                              setSelectedSourceAccountId(e.target.value);
+                              if (modalError) setModalError(null);
+                            }}
+                            className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#24263e]/20 focus:border-[#24263e]"
+                          >
+                            <option value="">-- Chọn tài khoản nguồn đã dùng chuyển khoản --</option>
+                            {activeFundSources.map((src) => (
+                              <option key={src.id} value={src.id}>
+                                {src.internalCode} • {src.bankName} • {src.accountNumberMasked}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold flex items-start gap-2">
+                            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                            <span>
+                              Admin chưa cấu hình tài khoản nguồn chi trả đang hoạt động. Giao dịch xác nhận sẽ được ghi nhận ở trạng thái{' '}
+                              <strong className="font-mono">NOT_RECORDED</strong> để Admin đối soát bổ sung.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bank Transaction Ref Input */}
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">
-                          Ghi chú giao dịch / Mã tham chiếu ngân hàng (hoặc lý do lỗi / từ chối):
+                          Mã tham chiếu giao dịch ngân hàng (FT / Bank Ref):
+                        </label>
+                        <input
+                          type="text"
+                          value={bankTransactionRef}
+                          onChange={(e) => setBankTransactionRef(e.target.value)}
+                          placeholder="Ví dụ: FT26120100123456"
+                          className="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#24263e]/20 focus:border-[#24263e]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          Ghi chú giao dịch (hoặc lý do lỗi / từ chối):
                         </label>
                         <textarea
                           ref={actionNoteRef}
@@ -1414,7 +1715,8 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                           disabled={
                             submittingAction !== null ||
                             !detailItem.evidenceUrl ||
-                            !transferConfirmedCheck
+                            !transferConfirmedCheck ||
+                            (activeFundSources.length > 0 && !selectedSourceAccountId)
                           }
                           onClick={() => void handleConfirmTransfer(detailItem)}
                           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1496,7 +1798,7 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                 </div>
               )}
 
-              {['DISPUTED', 'DISPUTE_PROCESSING'].includes(detailItem.status) && (
+              {!isAdminOversight && ['DISPUTED', 'DISPUTE_PROCESSING'].includes(detailItem.status) && (
                 <div className="p-4 rounded-xl bg-white border border-purple-200 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="font-extrabold text-slate-900">

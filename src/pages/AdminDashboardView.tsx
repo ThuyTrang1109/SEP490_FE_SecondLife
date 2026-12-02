@@ -101,7 +101,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { CatalogAiTab } from '../components/admin/CatalogAiTab';
-import { SystemWalletTab } from '../components/admin/SystemWalletTab';
+import { SystemWalletTab, SystemWalletWorkspace } from '../components/admin/SystemWalletTab';
 import { CommissionRulesTab } from '../components/admin/CommissionRulesTab';
 import { InspectionGovernanceTab } from '../components/admin/InspectionGovernanceTab';
 import { TermsOfServiceAdminTab } from '../components/admin/TermsOfServiceAdminTab';
@@ -283,6 +283,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   // Modal dialog states
   const [auditFundsOrderId, setAuditFundsOrderId] = useState<string | null>(null);
   const [directAuditInput, setDirectAuditInput] = useState<string>('');
+  const [systemWalletWorkspace, setSystemWalletWorkspace] = useState<SystemWalletWorkspace>('system-ledger');
+  const [deepLinkFundTxId, setDeepLinkFundTxId] = useState<string | null>(null);
+  const [deepLinkFundWithdrawalId, setDeepLinkFundWithdrawalId] = useState<string | null>(null);
+  const [withdrawalInitialSearch, setWithdrawalInitialSearch] = useState<string>('');
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const userDropdownRef = React.useRef<HTMLDivElement>(null);
 
@@ -1251,7 +1255,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     },
     {
       id: 'withdrawals' as AdminTab,
-      label: lang === 'vi' ? 'DUYỆT RÚT TIỀN VÍ' : 'WALLET WITHDRAWALS',
+      label: lang === 'vi' ? 'GIÁM SÁT RÚT TIỀN VÍ' : 'WITHDRAWAL OVERSIGHT',
       icon: Wallet,
       badge: null
     },
@@ -1526,7 +1530,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {/* MAIN WORKSPACE CONTENT */}
         <div
           className={`flex-1 min-w-0 ${activeTab === 'system-wallet'
-            ? 'h-[calc(100vh-3.25rem)] sm:h-[calc(100vh-3.5rem)] flex flex-col overflow-hidden p-2 sm:p-3'
+            ? 'p-3 sm:p-5 space-y-4'
             : 'p-4 sm:p-6 space-y-5'
             }`}
         >
@@ -2311,8 +2315,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* ======================================================== */}
           {activeTab === 'customers' && (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#fce5da] p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-100">
+                <div className="shrink-0">
                   <h3 className="text-sm font-bold text-slate-900 uppercase">
                     Danh sách khách hàng & tài khoản hoạt động ({backendUsers.length || 44} Thành viên)
                   </h3>
@@ -2320,14 +2324,14 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     Quản lý danh tính người mua, người bán đã xác thực căn cước & bảo chứng tài chính
                   </p>
                 </div>
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
+                <div className="relative flex-1 min-w-[240px]">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={userSearchTerm}
                     onChange={(e) => setUserSearchTerm(e.target.value)}
                     placeholder="Tìm tên, SĐT, email..."
-                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-[#fce5da]"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-slate-200 text-xs outline-none focus:border-slate-400 bg-slate-50/50 focus:bg-white transition"
                   />
                 </div>
               </div>
@@ -2336,13 +2340,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-600 text-[11px] font-bold">
-                      <th className="py-2.5 px-4">Tên khách hàng</th>
-                      <th className="py-2.5 px-4">Số điện thoại</th>
-                      <th className="py-2.5 px-4">Email</th>
-                      <th className="py-2.5 px-4">Vai trò</th>
-                      <th className="py-2.5 px-4">Trạng thái Tài khoản</th>
-                      <th className="py-2.5 px-4">Xác thực Email OTP</th>
-                      <th className="py-2.5 px-4 text-right">Thao tác</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Khách hàng</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">SĐT</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Vai trò</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Trạng thái</th>
+                      <th className="py-2.5 px-2.5 whitespace-nowrap">Email OTP</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -2356,68 +2359,89 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         )
                         .map((user, i) => (
                           <tr key={user.id || i} className="hover:bg-slate-50/70 transition">
-                            <td className="py-3 px-4 font-bold text-slate-900">{user.fullName || 'Thành viên SecondLife'}</td>
-                            <td className="py-3 px-4 font-mono text-slate-600">{user.phone || '—'}</td>
-                            <td className="py-3 px-4 text-slate-600">{user.email}</td>
-                            <td className="py-3 px-4">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                            <td className="py-3 px-3 max-w-[240px]">
+                              <div
+                                className="font-bold text-slate-900 truncate"
+                                title={user.fullName || 'Thành viên SecondLife'}
+                              >
+                                {user.fullName || 'Thành viên SecondLife'}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate mt-0.5" title={user.email}>
+                                {user.email}
+                              </div>
+                            </td>
+                            <td className="py-3 px-2.5 font-mono text-slate-600 whitespace-nowrap">
+                              {user.phone || '—'}
+                            </td>
+                            <td className="py-3 px-2.5 whitespace-nowrap">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
                                 {user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'BUYER'}
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-bold text-slate-800">
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${user.accountStatus === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
-                                }`}>
+                            <td className="py-3 px-2.5 whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center justify-center min-w-[64px] h-6 px-2 rounded-full text-[10px] font-bold whitespace-nowrap ${user.accountStatus === 'ACTIVE'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  }`}
+                              >
                                 {user.accountStatus}
                               </span>
                             </td>
-                            <td className="py-3 px-4">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               {user.emailVerified ? (
-                                <span className="flex items-center gap-1 w-fit px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  Đã xác thực
+                                <span className="inline-flex items-center justify-center gap-1 min-w-[96px] h-6 px-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap">
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  <span>Đã xác thực</span>
                                 </span>
                               ) : (
-                                <span className="flex items-center gap-1 w-fit px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
-                                  <AlertTriangle className="w-3 h-3" />
-                                  Chờ xác thực
+                                <span className="inline-flex items-center justify-center gap-1 min-w-[96px] h-6 px-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-bold whitespace-nowrap">
+                                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                                  <span>Chờ xác thực</span>
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                {user.roles?.includes('SELLER') && (
+                            <td className="py-3 px-3 text-center whitespace-nowrap">
+                              <div className="inline-flex items-center justify-center gap-1.5">
+                                {user.roles?.includes('SELLER') ? (
                                   <button
                                     onClick={() => handleOpenLiftRestrictionModal(user.id, user.fullName || user.email)}
-                                    className="px-2 py-1 rounded-lg text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center gap-1 transition cursor-pointer"
+                                    className="w-[98px] h-7 px-2 rounded-lg text-[10.5px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 inline-flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
                                     title="Gỡ bỏ hạn chế bán hàng (POST /admin/sellers/{id}/reputation/lift-restriction)"
                                   >
-                                    <Unlock className="w-3 h-3 text-amber-600" />
+                                    <Unlock className="w-3 h-3 text-amber-600 shrink-0" />
                                     <span>Gỡ hạn chế</span>
                                   </button>
+                                ) : (
+                                  <span
+                                    className="w-[98px] h-7 px-2 rounded-lg text-[10.5px] font-semibold bg-emerald-50/60 text-emerald-700 border border-emerald-200/80 inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 select-none"
+                                    title="Tài khoản không bị hạn chế"
+                                  >
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                    <span>TK uy tín</span>
+                                  </span>
                                 )}
                                 <button
                                   onClick={() => handleOpenUserRolesModal(user.id, user.fullName || user.email)}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center gap-1 transition cursor-pointer"
+                                  className="h-7 px-2 rounded-lg text-[10.5px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 inline-flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
                                   title="Phân vai trò tài khoản"
                                 >
-                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                                   <span>Vai trò</span>
                                 </button>
                                 <button
                                   onClick={() => handleViewUserDetail(user.id)}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 transition cursor-pointer"
+                                  className="h-7 px-2 rounded-lg text-[10.5px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 inline-flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
                                   title="Xem chi tiết tài khoản"
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
+                                  <Eye className="w-3.5 h-3.5 shrink-0" />
                                   <span>Chi tiết</span>
                                 </button>
                                 <button
                                   onClick={() => handleToggleUserStatus(user.id, user.accountStatus)}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${user.accountStatus === 'ACTIVE'
-                                    ? 'bg-rose-100 hover:bg-rose-200 text-rose-700'
-                                    : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-700'
+                                  className={`w-[68px] h-7 px-2 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center transition cursor-pointer whitespace-nowrap shrink-0 border ${user.accountStatus === 'ACTIVE'
+                                    ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
                                     }`}
                                 >
                                   {user.accountStatus === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
@@ -2432,26 +2456,28 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         { name: 'Cửa hàng gia dụng đức', phone: '0988 765 432', email: 'kt05@gmail.com', role: 'Người bán', status: 'ACTIVE', kyc: 'Đã xác thực OTP' }
                       ].map((user, i) => (
                         <tr key={i} className="hover:bg-slate-50/70 transition">
-                          <td className="py-3 px-4 font-bold text-slate-900">{user.name}</td>
-                          <td className="py-3 px-4 font-mono text-slate-600">{user.phone}</td>
-                          <td className="py-3 px-4 text-slate-600">{user.email}</td>
-                          <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                          <td className="py-3 px-3 max-w-[240px]">
+                            <div className="font-bold text-slate-900 truncate">{user.name}</div>
+                            <div className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</div>
+                          </td>
+                          <td className="py-3 px-2.5 font-mono text-slate-600 whitespace-nowrap">{user.phone}</td>
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
                               {user.role}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-bold text-slate-800">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center min-w-[64px] h-6 px-2 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                               {user.status}
                             </span>
                           </td>
-                          <td className="py-3 px-4">
-                            <span className="flex items-center gap-1 w-fit px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Đã xác thực
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <span className="inline-flex items-center justify-center gap-1 min-w-[96px] h-6 px-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap">
+                              <CheckCircle2 className="w-3 h-3 shrink-0" />
+                              <span>Đã xác thực</span>
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-3 px-3 text-right">
                             <span className="text-[10px] text-slate-400 font-bold">—</span>
                           </td>
                         </tr>
@@ -2652,7 +2678,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* TAB: WITHDRAWALS (DUYỆT YÊU CẦU RÚT TIỀN VÍ)             */}
           {/* ======================================================== */}
           {activeTab === 'withdrawals' && (
-            <WithdrawalsTab lang={lang} onNotice={triggerNotice} portalMode="admin" />
+            <WithdrawalsTab
+              lang={lang}
+              onNotice={triggerNotice}
+              portalMode="admin"
+              initialSearchTerm={withdrawalInitialSearch}
+              onConsumeInitialSearch={() => setWithdrawalInitialSearch('')}
+              onOpenFundFlowReconciliation={({ fundTransactionId, withdrawalId }) => {
+                setSystemWalletWorkspace('fund-flows');
+                setDeepLinkFundTxId(fundTransactionId || null);
+                setDeepLinkFundWithdrawalId(fundTransactionId ? null : withdrawalId);
+                setActiveTab('system-wallet');
+              }}
+            />
           )}
 
           {/* ======================================================== */}
@@ -3219,8 +3257,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* TAB: SYSTEM WALLET & RECONCILIATION                      */}
           {/* ======================================================== */}
           {activeTab === 'system-wallet' && (
-            <div className="flex-1 min-h-0 flex flex-col min-w-0 bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#24263e] p-2.5 sm:p-3 overflow-hidden">
-              <SystemWalletTab onOpenInspectionAudit={(id) => setAuditFundsOrderId(id)} />
+            <div className="min-w-0 bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#24263e] p-3 sm:p-4">
+              <SystemWalletTab
+                onOpenInspectionAudit={(id) => setAuditFundsOrderId(id)}
+                initialWorkspace={systemWalletWorkspace}
+                initialFundTransactionId={deepLinkFundTxId}
+                initialWithdrawalId={deepLinkFundWithdrawalId}
+                onConsumeFundDeepLink={() => {
+                  setDeepLinkFundTxId(null);
+                  setDeepLinkFundWithdrawalId(null);
+                }}
+                onOpenWithdrawalRequest={(ref) => {
+                  setWithdrawalInitialSearch(ref);
+                  setActiveTab('withdrawals');
+                }}
+                onNotice={triggerNotice}
+              />
             </div>
           )}
 

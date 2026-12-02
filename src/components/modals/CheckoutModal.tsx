@@ -54,6 +54,7 @@ import { saveScopedLocalNotification } from '../../utils/notificationStorage';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 import { formatLalamoveVehicle, formatShippingLeg } from '../../utils/lalamoveVehicle';
+import { isListingInspectionPassed } from '../../utils/listingInspection';
 
 export const parseLalamoveVehicleLimits = (text: string) => {
   if (!text) return [];
@@ -543,10 +544,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
   const quoteDebounceTimerRef = useRef<any>(null);
 
+  const isAlreadyPreInspected = Boolean(listing.isInspected === true || isListingInspectionPassed(listing));
+  const isDirectBlocked = Boolean(listing.requiresInspection && !isAlreadyPreInspected);
+
   // Delivery & Protection Option: 'INSPECTION' (Verify Then Ship) or 'DIRECT' (Direct Door-to-Door)
   const [deliveryOption, setDeliveryOption] = useState<'INSPECTION' | 'DIRECT'>(
-    listing.requiresInspection ? 'INSPECTION' : 'DIRECT'
+    isDirectBlocked ? 'INSPECTION' : 'DIRECT'
   );
+
+  useEffect(() => {
+    if (isAlreadyPreInspected && deliveryOption === 'INSPECTION') {
+      setDeliveryOption('DIRECT');
+    } else if (isDirectBlocked && deliveryOption === 'DIRECT') {
+      setDeliveryOption('INSPECTION');
+    }
+  }, [isAlreadyPreInspected, isDirectBlocked, deliveryOption]);
 
   // Confirmation of disassembly and voiding of original "zin" condition
   const [agreedZinLoss, setAgreedZinLoss] = useState(false);
@@ -1636,98 +1648,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       let finalShippingFee = shippingFee;
       let finalTotalPaid = upfrontAmount;
 
-      if (isInspected) {
-        if (inspectionMethod === 'AT_CENTER' && isAtCenterQuoteExpired) {
-          setOrderError(lang === 'vi' ? 'Báo giá Lalamove đã hết hạn. Vui lòng bấm làm mới báo giá trước khi tiếp tục.' : 'Lalamove shipping quote has expired. Please refresh quote.');
-          setSubmittingOrder(false);
-          return;
-        }
-
-        // Gửi yêu cầu mua có kiểm định tới Backend qua POST /api/v1/inspection/requests
-        let validPhone = (buyerPhone || currentUser?.phone || '').replace(/\D/g, '');
-        if (!validPhone.startsWith('0') && !validPhone.startsWith('84')) validPhone = '0' + validPhone;
-        if (validPhone.length < 10 || validPhone.length > 11) validPhone = '0912345678';
-        const buyerLat = Number(deliveryLatitude) || 10.762622;
-        const buyerLng = Number(deliveryLongitude) || 106.660172;
-
-        const hubNote = selectedCenter ? `[Trung tâm tiếp nhận: ${selectedCenter.name} - ${selectedCenter.city}]` : '';
-        const fullNote = [deliveryNote, hubNote].filter(Boolean).join(' | ');
-
-        const config = inspectionQuote?.inspectionConfiguration;
-        const targetCenterId = config?.inspectionCenterId || (isValidUuid(selectedCenterId) ? selectedCenterId : undefined);
-        try {
-          const beInspectionOrder = await inspectorService.createRequest({
-            postId: listing.id,
-            orderType: inspectionMethod,
-            buyerFeePercent,
-            buyerConsentZin: agreedZinLoss ? true : undefined,
-            buyerConsentZinLoss: agreedZinLoss ? true : undefined,
-            buyerLatitude: buyerLat,
-            buyerLongitude: buyerLng,
-            buyerDeliveryAddress: {
-              name: (buyerName || currentUser?.name || 'Khách hàng').trim().slice(0, 100),
-              phone: validPhone,
-              address: (activeAddress?.streetAddress || streetAddress || '').trim(),
-              latitude: buyerLat,
-              longitude: buyerLng,
-            },
-            note: fullNote || undefined,
-            negotiationId: negotiationId || undefined,
-            inspectionCenterId: targetCenterId,
-            expectedFeeProposalId: config?.feeProposalId || undefined,
-            expectedChecklistTemplateId: config?.checklistTemplateId || undefined,
-            inspectionShippingQuoteId: inspectionMethod === 'AT_CENTER' ? (inspectionQuote?.shippingQuote?.id || undefined) : undefined,
-          });
-          if (beInspectionOrder?.id) {
-            orderId = String(beInspectionOrder.id);
-          }
-        } catch (inspErr: any) {
-          console.warn('Backend inspection request issue:', inspErr);
-          const errMsg = (inspErr?.message || '').toLowerCase();
-          if (errMsg.includes('chính mình') || errMsg.includes('own post')) {
-            setOrderError(lang === 'vi' ? 'Bạn đang đăng nhập bằng tài khoản người bán của bài đăng này. Không thể tự mua hàng của chính mình.' : 'You cannot buy your own post.');
-            setSubmittingOrder(false);
-            return;
-          }
-          if (errMsg.includes('đang diễn ra') || errMsg.includes('active inspection')) {
-            setOrderError(lang === 'vi' ? 'Bài đăng đã có đơn kiểm định khác đang diễn ra. Vui lòng chờ kết quả kiểm định.' : 'Another inspection order is already in progress.');
-            setSubmittingOrder(false);
-            return;
-          }
-          if (inspErr?.status === 409 || errMsg.includes('409') || errMsg.includes('thay đổi') || errMsg.includes('mới')) {
-            setOrderError(lang === 'vi' ? 'Báo giá hoặc tiêu chuẩn kiểm định đã có cập nhật mới từ hệ thống. Đang tải lại báo giá, vui lòng xác nhận số tiền mới trước khi bấm gửi.' : 'Inspection quote updated. Reloading quote, please confirm new pricing.');
-            setInspectionQuote(null);
-            await fetchInspectionQuote(deliveryLatitude, deliveryLongitude);
-            setSubmittingOrder(false);
-            return;
-          }
-          setOrderError(inspErr?.message || (lang === 'vi' ? 'Không thể khởi tạo đơn kiểm định.' : 'Failed to create inspection order.'));
-          setSubmittingOrder(false);
-          return;
-        }
-      } else {
-        // Gọi Backend Order trực tiếp qua POST /api/v1/orders
-        const quoteIdToUse = activeQuote?.quoteId || ghnQuote?.quoteId;
-        if (!quoteIdToUse) {
-          throw new Error(lang === 'vi' ? 'Không tìm thấy mã báo giá vận chuyển hợp lệ. Vui lòng thử lại.' : 'Shipping quote ID is missing.');
-        }
-        if (negotiationId && !negotiationValidation.valid) {
-          setOrderError(negotiationValidation.error || "Thương lượng không hợp lệ.");
-          setSubmittingOrder(false);
-          return;
-        }
-        const backendOrder = await orderService.createOrder({
-          postId: listing.id,
-          shippingQuoteId: quoteIdToUse,
-          requestId: currentRequestId,
-          paymentMethod,
-          ...(validNegotiationId ? { negotiationId: validNegotiationId } : {}),
-        });
-        if (backendOrder?.id) orderId = backendOrder.id;
-        finalChargedPrice = backendOrder?.finalPrice || productPrice;
-        finalShippingFee = backendOrder?.shippingFee || shippingFee;
-        finalTotalPaid = backendOrder?.totalPaid ? Number(backendOrder.totalPaid) : totalAmount;
+      // Gọi Backend Order trực tiếp qua POST /api/v1/orders
+      const quoteIdToUse = activeQuote?.quoteId || ghnQuote?.quoteId;
+      if (!quoteIdToUse) {
+        throw new Error(lang === 'vi' ? 'Không tìm thấy mã báo giá vận chuyển hợp lệ. Vui lòng thử lại.' : 'Shipping quote ID is missing.');
       }
+      if (negotiationId && !negotiationValidation.valid) {
+        setOrderError(negotiationValidation.error || "Thương lượng không hợp lệ.");
+        setSubmittingOrder(false);
+        return;
+      }
+      const backendOrder = await orderService.createOrder({
+        postId: listing.id,
+        shippingQuoteId: quoteIdToUse,
+        requestId: currentRequestId,
+        paymentMethod,
+        ...(validNegotiationId ? { negotiationId: validNegotiationId } : {}),
+      });
+      if (backendOrder?.id) orderId = backendOrder.id;
+      finalChargedPrice = backendOrder?.finalPrice || productPrice;
+      finalShippingFee = backendOrder?.shippingFee || shippingFee;
+      finalTotalPaid = backendOrder?.totalPaid ? Number(backendOrder.totalPaid) : totalAmount;
 
       const shippingLegsData: ShippingLeg[] = isInspected
         ? (inspectionMethod === 'AT_HOME'
@@ -2662,68 +2603,111 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {/* Option 1: Kiểm định hàng qua Hub */}
-                  <div
-                    onClick={() => setDeliveryOption('INSPECTION')}
-                    className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${deliveryOption === 'INSPECTION'
-                      ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
-                          {lang === 'vi' ? 'Thương lượng qua Chat' : 'Negotiate in Chat'}
-                        </span>
-                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${deliveryOption === 'INSPECTION' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
-                          }`}>
-                          {deliveryOption === 'INSPECTION' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                  {/* Option 1: Kiểm định hàng qua Hub (hoặc thông báo đã đạt kiểm định trước khi đăng bán) */}
+                  {isAlreadyPreInspected ? (
+                    <div className="p-3.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 relative flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                            {lang === 'vi' ? 'Đã kiểm định đạt chuẩn' : 'Pre-listing Inspected'}
+                          </span>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         </div>
-                      </div>
 
-                      <div className="flex items-start gap-2.5 pt-0.5">
-                        <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                          <ShieldCheck className="w-4 h-4" />
+                        <div className="flex items-start gap-2.5 pt-0.5">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h5 className="font-extrabold text-xs text-emerald-950 leading-tight">
+                              {lang === 'vi' ? 'Không cần kiểm định lại' : 'Already Passed Inspection'}
+                            </h5>
+                            <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
+                              {lang === 'vi' ? 'Đạt chuẩn kiểm định trước đăng bán' : 'Verified before listing'}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
-                            {lang === 'vi' ? 'Kiểm định hàng qua Hub' : 'Hub Lab Inspection'}
-                          </h5>
-                          <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
-                            Verify Then Ship
+
+                        <p className="text-[11px] text-emerald-900/90 leading-relaxed pt-1">
+                          {lang === 'vi'
+                            ? 'Sản phẩm này đã vượt qua quy trình kiểm định kỹ thuật của SecondLife trước khi đăng bán. Bạn có thể đặt mua giao thẳng ngay với bảo vệ Escrow 100%.'
+                            : 'This item has already passed SecondLife pre-listing technical inspection. You can buy directly with 100% Escrow protection.'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => setDeliveryOption('INSPECTION')}
+                      className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${deliveryOption === 'INSPECTION'
+                        ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                            {lang === 'vi' ? 'Thương lượng qua Chat' : 'Negotiate in Chat'}
+                          </span>
+                          <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${deliveryOption === 'INSPECTION' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
+                            }`}>
+                            {deliveryOption === 'INSPECTION' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5 pt-0.5">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
+                              {lang === 'vi' ? 'Kiểm định hàng qua Hub' : 'Hub Lab Inspection'}
+                            </h5>
+                            <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
+                              Verify Then Ship
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
+                          {lang === 'vi'
+                            ? 'Kỹ sư Hub Lab kiểm định kỹ thuật sản phẩm.'
+                            : 'Engineers inspect technical condition, apply tamper NFC seal before final delivery.'}
+                        </p>
+
+                        <div className="mt-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>
+                            {lang === 'vi'
+                              ? 'Tháo máy kiểm định • Cần thương lượng trước'
+                              : 'Disassembled for testing • Requires negotiation'}
                           </span>
                         </div>
                       </div>
-
-                      <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
-                        {lang === 'vi'
-                          ? 'Kỹ sư Hub Lab kiểm định kỹ thuật sản phẩm.'
-                          : 'Engineers inspect technical condition, apply tamper NFC seal before final delivery.'}
-                      </p>
-
-                      <div className="mt-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        <span>
-                          {lang === 'vi'
-                            ? 'Tháo máy kiểm định • Cần thương lượng trước'
-                            : 'Disassembled for testing • Requires negotiation'}
-                        </span>
-                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Option 2: Giao thẳng */}
                   <div
-                    onClick={() => setDeliveryOption('DIRECT')}
-                    className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${deliveryOption === 'DIRECT'
-                      ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                    onClick={() => {
+                      if (!isDirectBlocked) setDeliveryOption('DIRECT');
+                    }}
+                    aria-disabled={isDirectBlocked}
+                    className={`p-3.5 rounded-2xl border-2 transition-all relative flex flex-col justify-between ${isDirectBlocked
+                      ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                      : deliveryOption === 'DIRECT'
+                        ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs cursor-pointer'
+                        : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                       }`}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {lang === 'vi' ? 'Mua ngay tức thì' : 'Buy Now'}
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${isDirectBlocked
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          }`}>
+                          {isDirectBlocked
+                            ? (lang === 'vi' ? 'Không khả dụng' : 'Unavailable')
+                            : (lang === 'vi' ? 'Mua ngay tức thì' : 'Buy Now')}
                         </span>
                         <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${deliveryOption === 'DIRECT' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
                           }`}>
@@ -2732,15 +2716,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       </div>
 
                       <div className="flex items-start gap-2.5 pt-0.5">
-                        <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                        <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${isDirectBlocked ? 'bg-slate-400' : 'bg-blue-600'}`}>
                           <Truck className="w-4 h-4" />
                         </div>
                         <div>
                           <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
                             {lang === 'vi' ? 'Giao thẳng trực tiếp' : 'Direct Door-to-Door'}
                           </h5>
-                          <span className="text-[11px] text-blue-700 font-bold block mt-0.5">
-                            {lang === 'vi' ? 'Người bán → Người mua (Mua ngay)' : 'Direct Delivery (Buy Now)'}
+                          <span className={`text-[11px] font-bold block mt-0.5 ${isDirectBlocked ? 'text-slate-500' : 'text-blue-700'}`}>
+                            {lang === 'vi' ? 'Giao thẳng (Mua ngay)' : 'Direct Delivery (Buy Now)'}
                           </span>
                         </div>
                       </div>
@@ -2750,6 +2734,17 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           ? 'Tài xế Lalamove lấy hàng từ người bán và phát thẳng tới địa chỉ của bạn. Đồng kiểm ngoại quan lúc nhận hàng.'
                           : 'Lalamove courier picks up from seller and delivers straight to you with co-inspection upon receipt.'}
                       </p>
+
+                      {isDirectBlocked && (
+                        <div className="mt-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
+                          <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span>
+                            {lang === 'vi'
+                              ? 'Sản phẩm giá trị cao bắt buộc kiểm định trước khi mua'
+                              : 'High-value item requires inspection before purchase'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -4153,6 +4148,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </button>
                   )}
                 </div>
+              ) : (!submittingOrder && isLocationConfirmed && (Boolean(quoteError) || quoteLoading || !ghnQuote)) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (quoteAbortControllerRef.current) quoteAbortControllerRef.current.abort();
+                    calculateLalamoveQuote(deliveryLatitude, deliveryLongitude, streetAddress, buyerName, buyerPhone);
+                  }}
+                  className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-600 to-[#c34c36] hover:opacity-95 text-white rounded-2xl font-black text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {quoteLoading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                      <span>{lang === 'vi' ? 'Đang tải báo giá Lalamove (Nhấn để thử lại)' : 'Loading Lalamove quote (Click to retry)'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4 text-white" />
+                      <span>{lang === 'vi' ? 'Chưa có báo giá vận chuyển - Nhấn để Thử lại' : 'No shipping quote - Click to Retry'}</span>
+                    </>
+                  )}
+                </button>
               ) : (
                 <button
                   type="submit"
@@ -4173,35 +4189,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           : (lang === 'vi' ? 'Đang tạo đơn & lấy mã VietQR...' : 'Creating order & generating VietQR...')}
                       </span>
                     </>
-                  ) : (!isLocationConfirmed || !ghnQuote || Boolean(quoteError)) ? (
-                    <div
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (quoteError || quoteLoading) {
-                          if (quoteAbortControllerRef.current) quoteAbortControllerRef.current.abort();
-                          calculateLalamoveQuote(deliveryLatitude, deliveryLongitude, streetAddress, buyerName, buyerPhone);
-                        }
-                      }}
-                      className={`w-full py-1 text-center font-bold text-xs sm:text-sm flex items-center justify-center gap-2 ${quoteError || quoteLoading ? 'cursor-pointer hover:underline' : 'cursor-not-allowed'
-                        }`}
-                    >
-                      {quoteLoading ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                          <span>Đang tải báo giá Lalamove (Nhấn để thử lại nếu lâu)...</span>
-                        </>
-                      ) : quoteError ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 text-white" />
-                          <span>Chưa có báo giá vận chuyển - Nhấn để Thử lại</span>
-                        </>
-                      ) : (
-                        <>
-                          <Truck className="w-4 h-4 text-white" />
-                          <span>Vui lòng chọn địa chỉ nhận hàng để tính phí</span>
-                        </>
-                      )}
-                    </div>
+                  ) : !isLocationConfirmed ? (
+                    <>
+                      <Truck className="w-4 h-4 text-white" />
+                      <span>{lang === 'vi' ? 'Vui lòng chọn địa chỉ nhận hàng để tính phí' : 'Please select a delivery address to calculate fee'}</span>
+                    </>
                   ) : paymentMethod === 'WALLET' ? (
                     <>
                       <Lock className="w-4 h-4 text-white" />

@@ -34,6 +34,7 @@ import { SellerDisputeResponseModal } from '../components/seller/SellerDisputeRe
 import { SellerDisputeFees } from '../components/seller/SellerDisputeFees';
 import { SellerOrderDisputes } from '../components/seller/SellerOrderDisputes';
 import { shippingService } from '../services/shippingService';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 import { formatVND } from '../utils/translations';
 import { formatDisputeDateTime } from '../utils/orders/orderDispute';
 import {
@@ -214,6 +215,15 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
   useEffect(() => {
     fetchReports();
   }, [fetchReports]);
+
+  useEffect(() => {
+    return observeResourceChanges(['REPORT', 'ORDER', 'SHIPMENT'], () => {
+      void fetchReports(true);
+      if (detailId) {
+        setDetailRefresh((value) => value + 1);
+      }
+    });
+  }, [fetchReports, detailId]);
 
   // Translations & Helpers
   const getReasonLabel = (code: ReportReasonCode | string) => {
@@ -453,6 +463,8 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
               onOpenPost={onNavigateToPost}
               lang={lang}
               getReasonLabel={getReasonLabel}
+              initialReportId={initialReportId}
+              onCloseInitialReport={onCloseReport}
             />
             <SellerDisputeFees onOpenOrder={onNavigateToOrder} />
           </>

@@ -53,6 +53,7 @@ import { walletService, WalletBackend, notifyWalletBalanceUpdated } from '../ser
 import { saveScopedLocalNotification } from '../utils/notificationStorage';
 import { getCustomerInspectionStatus, getInspectionPurchaseDecision, inspectionPurchaseDecisionLabel, isExpiredInspectionPurchase, extractInspectionRejectionDetails, parseInspectorVerdictNote } from '../utils/inspectionPurchase';
 import { notificationWsClient } from '../services/notificationWsClient';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 import { getInspectionBuyerDestination, getInspectionDecisionStatus, getInspectionReportMedia, getInspectionStageOne, getInspectionStageTwo } from '../utils/inspectionDecisionData';
 import { canAppealInspection, getHubReturnProgress, getHubReturnState, getReturnReserveMessage, isHubReturnCase, getInboundShipmentProgress, getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getOrderAllShipments } from '../utils/orders/shipmentCache';
@@ -239,7 +240,14 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
     const unsubscribe = notificationWsClient.subscribeListener((notification) => {
       if (notification.referenceType === 'INSPECTION_ORDER' && notification.referenceId === effectiveOrderId) void fetchData(true);
     });
-    return () => { unsubscribe(); request?.abort(); };
+    const stopResourceObserver = observeResourceChanges(['INSPECTION', 'ORDER', 'SHIPMENT'], () => {
+      void fetchData(true);
+    });
+    return () => {
+      unsubscribe();
+      stopResourceObserver();
+      request?.abort();
+    };
   }, [effectiveOrderId]);
 
   // Fallback to synthesize inspectionDto from order if inspectionDto is not yet loaded

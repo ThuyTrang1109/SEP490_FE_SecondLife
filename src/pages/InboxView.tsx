@@ -1,5 +1,6 @@
 import { useBrowserLocation, navigatePath } from '../app/router/browser';
 import { resolveAppRoute, paths } from '../app/router/paths';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Listing, Language, UserRole, UserProfile, Negotiation, InspectionProposalPrefillData } from '../types';
 import {
@@ -79,7 +80,13 @@ export const InboxView: React.FC<InboxViewProps> = ({
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
 
   // Negotiations state
-  const [negotiationTab, setNegotiationTab] = useState<'seller' | 'buyer'>('seller');
+  const isSellerPerspective = (chatRoute.role || currentRole) === 'seller';
+  const [negotiationTab, setNegotiationTab] = useState<'seller' | 'buyer'>(
+    isSellerPerspective ? 'seller' : 'buyer'
+  );
+  useEffect(() => {
+    setNegotiationTab(isSellerPerspective ? 'seller' : 'buyer');
+  }, [isSellerPerspective]);
   const [sellerNegotiations, setSellerNegotiations] = useState<Negotiation[]>([]);
   const [buyerNegotiations, setBuyerNegotiations] = useState<Negotiation[]>([]);
   const [loadingNegotiations, setLoadingNegotiations] = useState<boolean>(false);
@@ -316,12 +323,18 @@ export const InboxView: React.FC<InboxViewProps> = ({
       loadChatRooms();
     });
 
+    const stopResourceObserver = observeResourceChanges(['CHAT', 'NEGOTIATION'], () => {
+      void loadChatRooms();
+      void loadNegotiations();
+    });
+
     const intervalId = setInterval(() => {
       loadChatRooms();
     }, 12000);
 
     return () => {
       unsubscribe();
+      stopResourceObserver();
       clearInterval(intervalId);
     };
   }, [loadChatRooms, loadNegotiations]);
@@ -356,10 +369,17 @@ export const InboxView: React.FC<InboxViewProps> = ({
   }, [selectedRoomId, requestedPostId, rooms, loading, routeLocation, activeUserId, chatRoute.role, currentRole]);
 
   const handleSelectRoom = (room: ChatRoomDto) => {
-    navigatePath(paths.chat(chatRoute.role || currentRole, room.id));
     if (activeUserId) {
+      try {
+        const prevRead = localStorage.getItem(`chat_room_last_read_${room.id}_${activeUserId}`);
+        if (prevRead) {
+          sessionStorage.setItem(`chat_room_prev_read_${room.id}_${activeUserId}`, prevRead);
+        }
+      } catch { }
       localStorage.setItem(`chat_room_last_read_${room.id}_${activeUserId}`, Date.now().toString());
+      window.dispatchEvent(new CustomEvent('chat_room_read_updated', { detail: { roomId: room.id, userId: activeUserId } }));
     }
+    navigatePath(paths.chat(chatRoute.role || currentRole, room.id));
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
@@ -477,6 +497,45 @@ export const InboxView: React.FC<InboxViewProps> = ({
       showNotice(lang === 'vi' ? 'Đã hủy đề xuất thương lượng.' : 'Cancelled negotiation.');
     } catch {
       showNotice(lang === 'vi' ? 'Lỗi khi hủy đề xuất.' : 'Error cancelling negotiation.');
+    } finally {
+      setActionInProgressId(null);
+    }
+  };
+
+  const handleOpenNegotiationChat = async (neg: Negotiation) => {
+    const matched = rooms.find((r) => {
+      if (r.postId !== neg.postId) return false;
+      if (negotiationTab === 'buyer' && activeUserId) {
+        return !r.buyerId || String(r.buyerId) === activeUserId;
+      }
+      if (negotiationTab === 'seller' && neg.buyerId) {
+        return String(r.buyerId) === String(neg.buyerId);
+      }
+      return true;
+    }) || rooms.find((r) => r.postId === neg.postId);
+
+    if (matched) {
+      handleSelectRoom(matched);
+      setActiveTab('chats');
+      return;
+    }
+
+    setActionInProgressId(neg.id);
+    try {
+      const created = await chatService.getOrCreateRoom(neg.postId);
+      if (created?.id) {
+        setRooms((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+        handleSelectRoom(created);
+        setActiveTab('chats');
+      } else {
+        showNotice(lang === 'vi' ? 'Không thể mở phòng chat cho tin đăng này.' : 'Unable to open chat room for this listing.');
+      }
+    } catch (err: any) {
+      showNotice(
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể mở phòng chat. Vui lòng thử lại.' : 'Unable to open chat room. Please try again.')
+      );
     } finally {
       setActionInProgressId(null);
     }
@@ -664,7 +723,7 @@ export const InboxView: React.FC<InboxViewProps> = ({
                             if (isReturning) {
                               return (
                                 <span className="text-[9px] font-bold px-1.5 py-0.2 rounded border bg-amber-50 text-amber-800 border-amber-300">
-                                  {lang === 'vi' ? '' : 'Returning'}
+                                  {lang === 'vi' ? 'Đang hoàn hàng' : 'Returning'}
                                 </span>
                               );
                             }
@@ -736,16 +795,11 @@ export const InboxView: React.FC<InboxViewProps> = ({
                       <span>Trạng thái: <strong>{neg.status}</strong></span>
                       <button
                         type="button"
-                        onClick={() => {
-                          const matched = rooms.find((r) => r.postId === neg.postId);
-                          if (matched) {
-                            navigatePath(paths.chat(chatRoute.role || currentRole, matched.id));
-                            setActiveTab('chats');
-                          }
-                        }}
-                        className="text-blue-600 font-bold hover:underline"
+                        disabled={isActionLoading}
+                        onClick={() => void handleOpenNegotiationChat(neg)}
+                        className="text-blue-600 font-bold hover:underline cursor-pointer disabled:opacity-50"
                       >
-                        Vào chat
+                        {lang === 'vi' ? 'Vào chat' : 'Open chat'}
                       </button>
                     </div>
 

@@ -4,6 +4,12 @@ import { EscrowOrder, Language } from '../../types';
 import { formatVND } from '../../utils/translations';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { OrderReviewDto } from '../../services/orderReviewService';
+import { mediaService } from '../../services/mediaService';
+
+const ALLOWED_REVIEW_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_REVIEW_IMAGE_EXT = /\.(jpe?g|png|webp)$/i;
+const MAX_REVIEW_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_REVIEW_PHOTOS = 4;
 
 interface ProductReviewModalProps {
   order: EscrowOrder;
@@ -52,6 +58,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
   const [photos, setPhotos] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Khởi tạo state từ existingReview nếu có
@@ -99,24 +106,83 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
     );
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (isFrozen || isSubmitting) return;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isFrozen || isSubmitting || isUploadingPhotos) return;
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    const remainingSlots = 4 - photos.length;
-    const filesToProcess = Array.from(files).slice(0, remainingSlots);
 
-    filesToProcess.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (uploadEvent) => {
-        const result = uploadEvent.target?.result as string;
-        if (result) {
-          setPhotos((prev) => (prev.length < 4 ? [...prev, result] : prev));
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    const remainingSlots = MAX_REVIEW_PHOTOS - photos.length;
+    if (remainingSlots <= 0) {
+      setErrorMsg(lang === 'vi' ? 'Chỉ được tải lên tối đa 4 ảnh đánh giá.' : 'You can upload up to 4 review photos.');
+      e.target.value = '';
+      return;
+    }
+
+    const selectedFiles = Array.from(files);
+    const validFiles: File[] = [];
+    const validationErrors: string[] = [];
+
+    for (const file of selectedFiles) {
+      if (validFiles.length >= remainingSlots) {
+        validationErrors.push(
+          lang === 'vi'
+            ? `Chỉ lấy tối đa ${MAX_REVIEW_PHOTOS} ảnh.`
+            : `Maximum ${MAX_REVIEW_PHOTOS} photos allowed.`
+        );
+        break;
+      }
+      const isAllowedType =
+        ALLOWED_REVIEW_IMAGE_TYPES.has(file.type.toLowerCase()) ||
+        (!file.type && ALLOWED_REVIEW_IMAGE_EXT.test(file.name));
+      if (!isAllowedType) {
+        validationErrors.push(
+          lang === 'vi'
+            ? `"${file.name}" không đúng định dạng (chỉ hỗ trợ JPG, PNG, WebP).`
+            : `"${file.name}" has an unsupported format (JPG, PNG, WebP only).`
+        );
+        continue;
+      }
+      if (file.size > MAX_REVIEW_IMAGE_BYTES) {
+        validationErrors.push(
+          lang === 'vi'
+            ? `"${file.name}" vượt quá giới hạn 5 MB.`
+            : `"${file.name}" exceeds the 5 MB limit.`
+        );
+        continue;
+      }
+      validFiles.push(file);
+    }
+
     e.target.value = '';
+
+    if (validFiles.length === 0) {
+      if (validationErrors.length > 0) setErrorMsg(validationErrors[0]);
+      return;
+    }
+
+    setIsUploadingPhotos(true);
+    setErrorMsg(validationErrors.length > 0 ? validationErrors[0] : null);
+
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of validFiles) {
+        const res = await mediaService.uploadImage(file, 'reviews');
+        if (res?.url) {
+          uploadedUrls.push(res.url);
+        }
+      }
+      if (uploadedUrls.length > 0) {
+        setPhotos((prev) => [...prev, ...uploadedUrls].slice(0, MAX_REVIEW_PHOTOS));
+      }
+    } catch (err: any) {
+      setErrorMsg(
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.' : 'Failed to upload photo. Please try again.')
+      );
+    } finally {
+      setIsUploadingPhotos(false);
+    }
   };
 
   const handleRemovePhoto = (index: number) => {
@@ -427,25 +493,34 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
                         </div>
                       ))}
 
-                      {!isFrozen && photos.length < 4 && (
+                      {!isFrozen && photos.length < MAX_REVIEW_PHOTOS && (
                         <>
                           <input
                             ref={fileInputRef}
                             type="file"
-                            accept="image/*"
+                            accept="image/jpeg,image/png,image/webp"
                             multiple
                             className="hidden"
-                            onChange={handleFileChange}
+                            onChange={(e) => { void handleFileChange(e); }}
                           />
                           <button
                             type="button"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isUploadingPhotos}
                             onClick={() => fileInputRef.current?.click()}
-                            className="w-14 h-14 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#c34c36] flex flex-col items-center justify-center text-slate-400 hover:text-[#c34c36] bg-[#faf8f5] transition cursor-pointer"
-                            title="Thêm ảnh chụp thực tế từ thiết bị"
+                            className="w-14 h-14 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#c34c36] flex flex-col items-center justify-center text-slate-400 hover:text-[#c34c36] bg-[#faf8f5] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            title={lang === 'vi' ? 'Thêm ảnh chụp thực tế (JPG, PNG, WebP, tối đa 5 MB/ảnh)' : 'Upload photos (JPG, PNG, WebP, max 5 MB each)'}
                           >
-                            <Upload className="w-4 h-4 mb-0.5" />
-                            <span className="text-[9px] font-bold">{lang === 'vi' ? 'Tải ảnh' : 'Upload'}</span>
+                            {isUploadingPhotos ? (
+                              <>
+                                <Loader2 className="w-4 h-4 mb-0.5 animate-spin text-[#c34c36]" />
+                                <span className="text-[9px] font-bold text-[#c34c36]">{lang === 'vi' ? 'Đang tải' : 'Uploading'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-4 h-4 mb-0.5" />
+                                <span className="text-[9px] font-bold">{lang === 'vi' ? 'Tải ảnh' : 'Upload'}</span>
+                              </>
+                            )}
                           </button>
                         </>
                       )}
@@ -485,7 +560,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
               {!isFrozen && (
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isUploadingPhotos}
                   className="px-6 py-2 rounded-xl bg-gradient-to-r from-[#c34c36] to-[#d6604b] text-white hover:opacity-95 text-xs font-black shadow-md transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isSubmitting ? (

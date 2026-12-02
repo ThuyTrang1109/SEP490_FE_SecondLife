@@ -5,7 +5,7 @@ import path from 'node:path';
 import { formatLalamoveVehicle, formatShippingLeg } from '../utils/lalamoveVehicle';
 
 test('1. formatShippingLeg converts all route codes to Vietnamese', () => {
-  assert.equal(formatShippingLeg('SELLER_TO_BUYER'), 'Người bán → Người mua');
+  assert.equal(formatShippingLeg('SELLER_TO_BUYER'), 'Giao thẳng');
   assert.equal(formatShippingLeg('SELLER_TO_CENTER'), 'Người bán → Trung tâm kiểm định');
   assert.equal(formatShippingLeg('SELLER_TO_HUB'), 'Người bán → Trung tâm kiểm định');
   assert.equal(formatShippingLeg('CENTER_TO_BUYER'), 'Trung tâm kiểm định → Người mua');
@@ -13,7 +13,7 @@ test('1. formatShippingLeg converts all route codes to Vietnamese', () => {
   assert.equal(formatShippingLeg('CENTER_TO_SELLER'), 'Trung tâm kiểm định → Người bán');
   assert.equal(formatShippingLeg('HUB_TO_SELLER'), 'Trung tâm kiểm định → Người bán');
   assert.equal(formatShippingLeg('BUYER_TO_SELLER'), 'Người mua → Người bán');
-  assert.equal(formatShippingLeg(undefined), 'Người bán → Người mua');
+  assert.equal(formatShippingLeg(undefined), 'Giao thẳng');
 });
 
 test('2. formatLalamoveVehicle outputs Vietnamese names without English (Pick-up)', () => {

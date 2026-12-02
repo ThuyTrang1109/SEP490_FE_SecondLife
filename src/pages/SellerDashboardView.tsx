@@ -29,10 +29,12 @@ import {
   ChevronLeft,
   ChevronRight,
   PackageCheck,
-  Package
+  Package,
+  Search
 } from 'lucide-react';
 import { Listing, Language, UserProfile, ItemBackend, EscrowOrder } from '../types';
 import { itemService } from '../services/itemService';
+import { orderService } from '../services/orderService';
 import { formatConditionGrade, formatVND } from '../utils/translations';
 import { getSortablePostTimestamp } from '../utils/orderUtils';
 import { sellerService, SellerVerificationResponseDto } from '../services/sellerService';
@@ -114,7 +116,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   currentUser,
   onDeleteListing,
 }) => {
-  const [filterStatus, setFilterStatus] = useState<'ALL' | 'active' | 'draft' | 'pending' | 'rejected' | 'reserved' | 'sold'>('ALL');
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'active' | 'pending' | 'draft' | 'rejected' | 'reserved' | 'sold'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [draftToDelete, setDraftToDelete] = useState<{ id: string; title: string } | null>(null);
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
@@ -176,8 +179,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const [bankName, setBankName] = useState(currentUser?.bankAccount?.bankName || '');
   const [accountNumber, setAccountNumber] = useState(currentUser?.bankAccount?.accountNumber || '');
   const [accountHolder, setAccountHolder] = useState(currentUser?.bankAccount?.accountHolder || currentUser?.name || '');
-  const [sellerWalletBalance, setSellerWalletBalance] = useState<number>(currentUser?.walletBalanceVnd ?? currentUser?.walletBalance ?? 0);
-  const [payoutAmount, setPayoutAmount] = useState<number>(currentUser?.walletBalanceVnd ?? currentUser?.walletBalance ?? 0);
+  const [sellerWalletBalance, setSellerWalletBalance] = useState<number | null>(null);
+  const [sellerEscrowHeldBalance, setSellerEscrowHeldBalance] = useState<number | null>(null);
   const [payoutSuccessMsg, setPayoutSuccessMsg] = useState<string | null>(null);
   const [isSellerReviewsOpen, setIsSellerReviewsOpen] = useState(false);
 
@@ -336,7 +339,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       setShowViolationWarning(true);
       const timer = setTimeout(() => {
         setShowViolationWarning(false);
-      }, 5000);
+      }, 15000);
       return () => clearTimeout(timer);
     }
   }, [myReputation?.sellingRestricted, myReputation?.warningCode]);
@@ -346,7 +349,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       setShowModalViolationWarning(true);
       const timer = setTimeout(() => {
         setShowModalViolationWarning(false);
-      }, 5000);
+      }, 15000);
       return () => clearTimeout(timer);
     }
   }, [isReputationHistoryOpen, myReputation?.sellingRestricted, myReputation?.warningCode]);
@@ -520,9 +523,40 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
       walletService.getMyWallet()
         .then((w) => {
-          if (w) setSellerWalletBalance(Number(w.balance || 0));
+          if (w && typeof w.balance === 'number') {
+            setSellerWalletBalance(Number(w.balance));
+          }
         })
         .catch(() => { });
+
+      (async () => {
+        try {
+          const allSellerOrders: any[] = [];
+          const firstPage = await orderService.getSellerOrders(0, 50);
+          allSellerOrders.push(...(firstPage?.content || []));
+          const totalOrderPages = Math.min(firstPage?.totalPages ?? 1, 5);
+          for (let p = 1; p < totalOrderPages; p++) {
+            const nextPage = await orderService.getSellerOrders(p, 50);
+            if (!nextPage?.content?.length) break;
+            allSellerOrders.push(...nextPage.content);
+          }
+          const heldTotal = allSellerOrders
+            .filter((o: any) => {
+              const es = String(o.escrowStatus || '').toUpperCase();
+              const st = String(o.status || '').toUpperCase();
+              return (
+                (es === 'HELD' || es === 'FROZEN') &&
+                st !== 'CANCELLED' &&
+                st !== 'REFUNDED' &&
+                st !== 'COMPLETED'
+              );
+            })
+            .reduce((sum: number, o: any) => sum + Number(o.finalPrice || o.amount || 0), 0);
+          setSellerEscrowHeldBalance(heldTotal);
+        } catch {
+          // keep fallback value
+        }
+      })();
 
       reputationService.getMyReputation()
         .then((rep) => {
@@ -548,8 +582,26 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
         })
         .catch(() => { });
 
-      const res = await postService.getMyPosts(0, 50);
-      const posts = (res as any)?.items || (res as any)?.data?.items || (res as any)?.content || (res as any)?.data || (Array.isArray(res) ? res : []);
+      const pageSize = 50;
+      const maxPages = 10;
+      const posts: any[] = [];
+      const seenPostIds = new Set<string>();
+      for (let pageIdx = 0; pageIdx < maxPages; pageIdx++) {
+        const res = await postService.getMyPosts(pageIdx, pageSize);
+        const pageItems = (res as any)?.items || (res as any)?.data?.items || (res as any)?.content || (res as any)?.data || (Array.isArray(res) ? res : []);
+        if (!Array.isArray(pageItems) || pageItems.length === 0) break;
+        for (const item of pageItems) {
+          const pid = String(item?.id || item?.postId || '');
+          if (pid && seenPostIds.has(pid)) continue;
+          if (pid) seenPostIds.add(pid);
+          posts.push(item);
+        }
+        const totalPages = Number((res as any)?.totalPages ?? (res as any)?.data?.totalPages ?? 0);
+        const isLast = Boolean((res as any)?.isLast ?? (res as any)?.last ?? (res as any)?.data?.isLast ?? (res as any)?.data?.last);
+        if (isLast || (totalPages > 0 && pageIdx + 1 >= totalPages) || pageItems.length < pageSize) {
+          break;
+        }
+      }
       if (posts && posts.length > 0) {
         const mapped: Listing[] = posts.map((p: any) => {
           const rawImages: string[] = Array.isArray(p.imageUrls) && p.imageUrls.length > 0
@@ -674,7 +726,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     });
   }, [sellerId, fetchSellerData]);
 
-  useEffect(() => observeResourceChanges(["ORDER","LISTING","INSPECTION","SHIPMENT"], () => { if (sellerId) { setInspectionRefresh(n => n + 1); void fetchSellerData(); } }), [sellerId, fetchSellerData]);
+  useEffect(() => observeResourceChanges(["ORDER","LISTING","INSPECTION","SHIPMENT","WALLET","WITHDRAWAL"], () => { if (sellerId) { setInspectionRefresh(n => n + 1); void fetchSellerData(); } }), [sellerId, fetchSellerData]);
 
   const handlePublishInspectedPost = async (item: Listing) => {
     if (publishingPostId || item.backendStatus !== 'READY_TO_PUBLISH') return;
@@ -913,20 +965,46 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     return 'pending_payment';
   }, [inspectionByPost]);
 
+  const matchesSearchQuery = React.useCallback((l: Listing) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(l.title || '').toLowerCase().includes(q) ||
+      String(l.id || '').toLowerCase().includes(q) ||
+      String(l.brand || '').toLowerCase().includes(q) ||
+      String(l.model || '').toLowerCase().includes(q) ||
+      String(l.itemName || '').toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
+  const isPendingNormalListing = (l: Listing): boolean => {
+    const bs = String(l.backendStatus || '').toUpperCase();
+    if (bs === 'DRAFT' || l.status === 'draft') return false;
+    return (
+      bs === 'PENDING' ||
+      bs === 'PENDING_REVIEW' ||
+      bs === 'PENDING_APPROVAL' ||
+      bs === 'PENDING_INSPECTION' ||
+      bs === 'READY_TO_PUBLISH' ||
+      l.status === 'pending_inspection'
+    );
+  };
+
   const filteredNormalListings = React.useMemo(() => {
     const list = normalListings.filter((l) => {
+      if (!matchesSearchQuery(l)) return false;
       if (filterStatus === 'ALL') return true;
       if (filterStatus === 'draft') {
-        return l.backendStatus === 'DRAFT' || l.status === 'draft';
+        return l.backendStatus === 'DRAFT' || l.status === 'draft' || l.backendStatus === 'RETURNED';
       }
       if (filterStatus === 'pending') {
-        return (l.backendStatus === 'PENDING' || l.backendStatus === 'PENDING_REVIEW') && l.status !== 'draft';
+        return isPendingNormalListing(l);
       }
       if (filterStatus === 'rejected') {
-        return l.backendStatus === 'REJECTED';
+        return l.backendStatus === 'REJECTED' || l.status === 'rejected';
       }
       if (filterStatus === 'active') return (l.backendStatus === 'ACTIVE' || l.status === 'active') && l.backendStatus !== 'RETURNING' && l.backendStatus !== 'RETURNED';
-      if (filterStatus === 'reserved') return l.backendStatus === 'RESERVED' || l.status === 'reserved' || l.backendStatus === 'RETURNING';
+      if (filterStatus === 'reserved') return !isPendingNormalListing(l) && (l.backendStatus === 'RESERVED' || l.status === 'reserved' || l.backendStatus === 'RETURNING');
       if (filterStatus === 'sold') {
         return (l.backendStatus === 'SOLD' || l.status === 'sold') && l.backendStatus !== 'RETURNING' && l.backendStatus !== 'RETURNED';
       }
@@ -938,10 +1016,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       const timeB = getSortablePostTimestamp(b);
       return sortOrder === 'oldest' ? timeA - timeB : timeB - timeA;
     });
-  }, [normalListings, filterStatus, sortOrder]);
+  }, [normalListings, filterStatus, sortOrder, matchesSearchQuery]);
 
   const filteredHighValueListings = React.useMemo(() => {
     const list = highValueListings.filter((l) => {
+      if (!matchesSearchQuery(l)) return false;
       if (highValueFilter === 'ALL') return true;
       return getHighValueItemStage(l) === highValueFilter;
     });
@@ -951,7 +1030,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       const timeB = getSortablePostTimestamp(b);
       return sortOrder === 'oldest' ? timeA - timeB : timeB - timeA;
     });
-  }, [highValueListings, highValueFilter, sortOrder, getHighValueItemStage]);
+  }, [highValueListings, highValueFilter, sortOrder, getHighValueItemStage, matchesSearchQuery]);
 
   const highValueFilterTabs = React.useMemo(() => [
     { key: 'ALL' as const, label: lang === 'vi' ? 'Tất cả' : 'All', count: highValueListings.length },
@@ -970,11 +1049,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
   useEffect(() => {
     setListingsPage(1);
-  }, [filterStatus, sortOrder]);
+  }, [filterStatus, sortOrder, searchQuery]);
 
   useEffect(() => {
     setHighValuePage(1);
-  }, [highValueFilter, sortOrder]);
+  }, [highValueFilter, sortOrder, searchQuery]);
 
   const totalListingsPages = Math.ceil(filteredNormalListings.length / ITEMS_PER_PAGE) || 1;
   const currentListingsPage = Math.min(Math.max(1, listingsPage), totalListingsPages);
@@ -1144,18 +1223,32 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     return `${d.toLocaleDateString('vi-VN')} lúc ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
   };
 
-  const totalEarnings = currentUser?.walletBalanceVnd ?? currentUser?.walletBalance ?? 0;
-  const pendingEscrow = currentUser?.escrowLockedVnd ?? 0;
+  const totalEarnings = sellerWalletBalance ?? currentUser?.walletBalanceVnd ?? currentUser?.walletBalance ?? 0;
+  const fallbackEscrowFromOrders = useMemo(() => {
+    if (!Array.isArray(orders) || orders.length === 0) {
+      return currentUser?.escrowLockedVnd ?? 0;
+    }
+    const uid = currentUser?.id ? String(currentUser.id).toLowerCase() : '';
+    return orders
+      .filter((o: any) => {
+        const orderSellerId = String(o.sellerId || o.listing?.sellerId || '').toLowerCase();
+        if (uid && orderSellerId && orderSellerId !== uid) return false;
+        const es = String(o.escrowStatus || '').toUpperCase();
+        const st = String(o.backendStatus || o.status || '').toUpperCase();
+        return (
+          (es === 'HELD' || es === 'FROZEN' || es === 'HELD_IN_ESCROW') &&
+          st !== 'CANCELLED' &&
+          st !== 'REFUNDED' &&
+          st !== 'COMPLETED'
+        );
+      })
+      .reduce((sum: number, o: any) => sum + Number(o.itemPriceVnd ?? o.finalPrice ?? o.amount ?? 0), 0);
+  }, [orders, currentUser?.id, currentUser?.escrowLockedVnd]);
+  const pendingEscrow = sellerEscrowHeldBalance ?? fallbackEscrowFromOrders;
 
-  const handleRequestPayout = () => {
-    setIsPayoutModalOpen(false);
-    setPayoutSuccessMsg(
-      lang === 'vi'
-        ? `Đã gửi lệnh rút ${formatVND(payoutAmount)} về tài khoản ${accountHolder} (${bankName.split('-')[0]}). Tiền sẽ về tài khoản trong 1-3 phút!`
-        : `Withdrawal request for ${formatVND(payoutAmount)} sent to ${accountHolder} (${bankName.split('-')[0]}). Funds will arrive in 1-3 minutes!`
-    );
-    setTimeout(() => setPayoutSuccessMsg(null), 6000);
-  };
+  const isEkycApproved = myVerification?.status === 'APPROVED';
+  const isEkycRejected = myVerification?.status === 'REJECTED' || myVerification?.status === 'RESUBMIT_REQUIRED';
+  const isEkycPending = Boolean(myVerification && !isEkycApproved && !isEkycRejected);
 
   return (
     <div className="space-y-8 pb-16 text-[#24263e]">
@@ -1254,12 +1347,32 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl border-2 border-[#24263e]/20 shadow-xs"
                 role="seller"
               />
-              <div
-                className="absolute -bottom-1 -right-1 bg-emerald-600 text-white p-0.5 rounded-full text-xs shadow-xs"
-                title={lang === 'vi' ? 'Đã xác minh eKYC' : 'eKYC Verified'}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-              </div>
+              {isEkycApproved ? (
+                <div
+                  className="absolute -bottom-1 -right-1 bg-emerald-600 text-white p-0.5 rounded-full text-xs shadow-xs"
+                  title={lang === 'vi' ? 'Đã xác minh eKYC' : 'eKYC Verified'}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                </div>
+              ) : isEkycRejected ? (
+                <div
+                  className="absolute -bottom-1 -right-1 bg-rose-600 text-white p-0.5 rounded-full text-xs shadow-xs"
+                  title={lang === 'vi' ? 'Hồ sơ eKYC cần cập nhật' : 'eKYC Action Required'}
+                >
+                  <AlertCircle className="w-3.5 h-3.5" />
+                </div>
+              ) : (
+                <div
+                  className={`absolute -bottom-1 -right-1 text-white p-0.5 rounded-full text-xs shadow-xs ${isEkycPending ? 'bg-amber-500' : 'bg-slate-400'}`}
+                  title={
+                    isEkycPending
+                      ? (lang === 'vi' ? 'Đang chờ duyệt eKYC' : 'eKYC Pending Review')
+                      : (lang === 'vi' ? 'Chưa xác minh eKYC' : 'eKYC Unverified')
+                  }
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5 min-w-0">
@@ -1270,11 +1383,39 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenVerificationHistory}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold shadow-2xs transition cursor-pointer"
-                  title={lang === 'vi' ? 'Đã xác minh eKYC - Bấm để xem lịch sử nộp hồ sơ' : 'eKYC Verified - Click to view history'}
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold shadow-2xs transition cursor-pointer ${
+                    isEkycApproved
+                      ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
+                      : isEkycRejected
+                        ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-800'
+                        : isEkycPending
+                          ? 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800'
+                          : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                  }`}
+                  title={
+                    isEkycApproved
+                      ? (lang === 'vi' ? 'Đã xác minh eKYC - Bấm để xem lịch sử nộp hồ sơ' : 'eKYC Verified - Click to view history')
+                      : (lang === 'vi' ? 'Bấm để xem trạng thái và lịch sử nộp hồ sơ eKYC' : 'Click to view eKYC status and history')
+                  }
                 >
-                  <CheckCircle2 className={`w-3 h-3 ${myVerification?.status === 'APPROVED' ? 'text-emerald-600' : 'text-amber-500'}`} />
-                  <span>{myVerification?.status === 'APPROVED' ? (lang === 'vi' ? 'Đã xác minh eKYC' : 'eKYC Verified') : (lang === 'vi' ? 'Chưa xác minh eKYC' : 'Unverified')}</span>
+                  {isEkycApproved ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  ) : isEkycRejected ? (
+                    <AlertCircle className="w-3 h-3 text-rose-600" />
+                  ) : (
+                    <Clock className={`w-3 h-3 ${isEkycPending ? 'text-amber-600' : 'text-slate-500'}`} />
+                  )}
+                  <span>
+                    {isEkycApproved
+                      ? (lang === 'vi' ? 'Đã xác minh eKYC' : 'eKYC Verified')
+                      : myVerification?.status === 'RESUBMIT_REQUIRED'
+                        ? (lang === 'vi' ? 'Cần nộp lại eKYC' : 'eKYC Resubmit Required')
+                        : myVerification?.status === 'REJECTED'
+                          ? (lang === 'vi' ? 'eKYC bị từ chối' : 'eKYC Rejected')
+                          : isEkycPending
+                            ? (lang === 'vi' ? 'Đang chờ duyệt eKYC' : 'eKYC Pending')
+                            : (lang === 'vi' ? 'Chưa xác minh eKYC' : 'Unverified')}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -1949,15 +2090,40 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
               </div>
             </div>
 
-            {/* Bottom row: Filter Segmented Bar */}
+            {/* Search Bar & Filter Segmented Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={lang === 'vi' ? 'Tìm theo tên sản phẩm, mã tin, thương hiệu...' : 'Search by title, ID, brand...'}
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#c34c36] text-xs text-slate-800 placeholder:text-slate-400 transition"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    title={lang === 'vi' ? 'Xóa từ khóa' : 'Clear search'}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto scrollbar-none">
-              {(['ALL', 'active', 'draft', 'reserved', 'sold', 'rejected'] as const).map((st) => {
+              {(['ALL', 'active', 'pending', 'draft', 'reserved', 'sold', 'rejected'] as const).map((st) => {
                 const isActive = filterStatus === st;
                 const count = normalListings.filter(item => {
+                  if (!matchesSearchQuery(item)) return false;
                   if (st === 'ALL') return true;
                   if (st === 'active') return (item.backendStatus === 'ACTIVE' || item.status === 'active') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED';
+                  if (st === 'pending') return isPendingNormalListing(item);
                   if (st === 'draft') return item.backendStatus === 'DRAFT' || item.status === 'draft' || item.backendStatus === 'RETURNED';
-                  if (st === 'reserved') return item.backendStatus === 'RESERVED' || item.status === 'reserved' || item.backendStatus === 'RETURNING';
+                  if (st === 'reserved') return !isPendingNormalListing(item) && (item.backendStatus === 'RESERVED' || item.status === 'reserved' || item.backendStatus === 'RETURNING');
                   if (st === 'sold') return (item.status === 'sold' || item.backendStatus === 'SOLD') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED';
                   if (st === 'rejected') return item.backendStatus === 'REJECTED' || item.status === 'rejected';
                   return true;
@@ -1966,13 +2132,15 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   ? (lang === 'vi' ? 'Tất cả' : 'All')
                   : st === 'active'
                     ? (lang === 'vi' ? 'Đang bán' : 'Active')
-                    : st === 'draft'
-                      ? (lang === 'vi' ? 'Bản nháp' : 'Drafts')
-                      : st === 'reserved'
-                        ? (lang === 'vi' ? 'Đang giữ hàng' : 'Reserved')
-                        : st === 'sold'
-                          ? (lang === 'vi' ? 'Đã bán' : 'Sold')
-                          : (lang === 'vi' ? 'Bị từ chối' : 'Rejected');
+                    : st === 'pending'
+                      ? (lang === 'vi' ? 'Chờ duyệt / kiểm định' : 'Pending')
+                      : st === 'draft'
+                        ? (lang === 'vi' ? 'Bản nháp' : 'Drafts')
+                        : st === 'reserved'
+                          ? (lang === 'vi' ? 'Đang giữ hàng' : 'Reserved')
+                          : st === 'sold'
+                            ? (lang === 'vi' ? 'Đã bán' : 'Sold')
+                            : (lang === 'vi' ? 'Bị từ chối' : 'Rejected');
                 return (
                   <button
                     key={st}
@@ -2035,31 +2203,37 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={`inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ${item.backendStatus === 'REJECTED'
                           ? 'bg-rose-600 text-white'
-                          : item.backendStatus === 'RETURNING'
-                            ? 'bg-amber-600 text-white'
-                            : item.backendStatus === 'RETURNED'
-                              ? 'bg-purple-600 text-white'
-                              : item.backendStatus === 'DRAFT' || item.status === 'draft'
-                                ? 'bg-slate-500 text-white'
-                                : item.status === 'sold' || item.backendStatus === 'SOLD'
-                                  ? 'bg-slate-700 text-white'
-                                  : item.status === 'active'
-                                    ? 'bg-[#24263e] text-white'
-                                    : 'bg-[#c34c36] text-white'
+                          : isPendingNormalListing(item)
+                            ? 'bg-amber-500 text-white'
+                            : item.backendStatus === 'RETURNING'
+                              ? 'bg-amber-600 text-white'
+                              : item.backendStatus === 'RETURNED'
+                                ? 'bg-purple-600 text-white'
+                                : item.backendStatus === 'DRAFT' || item.status === 'draft'
+                                  ? 'bg-slate-500 text-white'
+                                  : item.status === 'sold' || item.backendStatus === 'SOLD'
+                                    ? 'bg-slate-700 text-white'
+                                    : item.status === 'active'
+                                      ? 'bg-[#24263e] text-white'
+                                      : 'bg-[#c34c36] text-white'
                           }`}>
                           {item.backendStatus === 'REJECTED'
-                            ? (lang === 'vi' ? '● Bị từ chối' : '● Rejected')
-                            : item.backendStatus === 'RETURNING'
-                              ? (lang === 'vi' ? '● Đang hoàn trả' : '● Returning')
-                              : item.backendStatus === 'RETURNED'
-                                ? (lang === 'vi' ? '● Đã hoàn trả' : '● Returned')
-                                : item.backendStatus === 'DRAFT' || item.status === 'draft'
-                                  ? (lang === 'vi' ? '● Bản nháp' : '● Draft')
-                                  : item.status === 'sold' || item.backendStatus === 'SOLD'
-                                    ? (lang === 'vi' ? '● Đã bán' : '● Sold')
-                                    : item.status === 'active'
-                                      ? (lang === 'vi' ? '● Đang bán' : '● Active')
-                                      : (lang === 'vi' ? '● Đã cọc ký quỹ' : '● Escrow Deposited')}
+                            ? (lang === 'vi' ? 'Bị từ chối' : 'Rejected')
+                            : item.backendStatus === 'PENDING_INSPECTION' || item.status === 'pending_inspection'
+                              ? (lang === 'vi' ? 'Chờ kiểm định' : 'Pending Inspection')
+                              : isPendingNormalListing(item)
+                                ? (lang === 'vi' ? 'Chờ duyệt' : 'Pending Review')
+                                : item.backendStatus === 'RETURNING'
+                                  ? (lang === 'vi' ? 'Đang hoàn trả' : 'Returning')
+                                  : item.backendStatus === 'RETURNED'
+                                    ? (lang === 'vi' ? 'Đã hoàn trả' : 'Returned')
+                                    : item.backendStatus === 'DRAFT' || item.status === 'draft'
+                                      ? (lang === 'vi' ? 'Bản nháp' : 'Draft')
+                                      : item.status === 'sold' || item.backendStatus === 'SOLD'
+                                        ? (lang === 'vi' ? 'Đã bán' : 'Sold')
+                                        : item.status === 'active'
+                                          ? (lang === 'vi' ? 'Đang bán' : 'Active')
+                                          : (lang === 'vi' ? 'Đã cọc ký quỹ' : 'Escrow Deposited')}
                         </span>
                         {sellerInspectionState.passed && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-2xs">
@@ -2216,7 +2390,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       <WithdrawalModal
         isOpen={isPayoutModalOpen}
         onClose={() => setIsPayoutModalOpen(false)}
-        availableBalance={sellerWalletBalance}
+        availableBalance={totalEarnings}
         initialBankName={bankName}
         initialAccountNumber={accountNumber}
         initialAccountHolder={accountHolder}
@@ -2487,6 +2661,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
         <SellerReviewsModal
           sellerId={currentUser?.id || ''}
           sellerName={currentUser?.name || 'Người bán'}
+          isVerified={isEkycApproved}
           isOpen={isSellerReviewsOpen}
           onClose={() => setIsSellerReviewsOpen(false)}
           lang={lang}
@@ -2593,7 +2768,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
             {/* Modal Body: Scrollable */}
             <div className="space-y-4 overflow-y-auto pr-1">
-              {/* Cảnh báo ưu tiên nếu có (hiển thị 5 giây rồi tự ẩn) */}
+              {/* Cảnh báo ưu tiên nếu có (hiển thị 15 giây rồi tự ẩn) */}
               {showModalViolationWarning && (myReputation?.sellingRestricted ? (
                 <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-start justify-between gap-2.5 animate-fadeIn">
                   <div className="flex items-start gap-2.5">

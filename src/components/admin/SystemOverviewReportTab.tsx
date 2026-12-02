@@ -17,7 +17,10 @@ import {
   ChevronRight,
   FileSpreadsheet,
   DollarSign,
-  Activity
+  Activity,
+  ArrowRightLeft,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-react';
 import {
   adminOrderService,
@@ -25,6 +28,7 @@ import {
   AdminOrderStatsResponse
 } from '../../services/adminOrderService';
 import { systemWalletService } from '../../services/systemWalletService';
+import { fundSourceService, FundFlowSummaryResponse } from '../../services/fundSourceService';
 import { adminService, UserAdminResponseDto } from '../../services/adminService';
 import { SellerVerificationResponseDto } from '../../services/sellerService';
 import { adminPostService } from '../../services/adminPostService';
@@ -36,7 +40,7 @@ import { isOrderInspectionVerdictPassed } from '../../utils/listingInspection';
 import { parseDateMs } from './SystemWalletTab';
 import { AdminReportPeriodFilter } from './AdminReportPeriodFilter';
 import {
-  formatReportBounds, isInReportPeriod, reportBucket, reportGrouping, reportPeriodBounds, type ReportPeriod
+  formatReportBounds, isInReportPeriod, reportBucket, reportDateKey, reportGrouping, reportPeriodBounds, type ReportPeriod
 } from '../../utils/adminReportPeriod';
 import {
   EscrowOrder,
@@ -329,6 +333,7 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
   const [inspectionOrders, setInspectionOrders] = useState<InspectionOrderDto[]>([]);
   const [hubCenters, setHubCenters] = useState<InspectionCenter[]>([]);
   const [commissionRules, setCommissionRules] = useState<CommissionRuleResponse[]>([]);
+  const [fundFlowSummary, setFundFlowSummary] = useState<FundFlowSummaryResponse | null>(null);
 
   // Sync with parent AdminDashboardView's live backend users/verifications/listings whenever they update
   useEffect(() => {
@@ -510,6 +515,24 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
     setPeriod(next);
   };
 
+  // Refetch Fund Flow Summary whenever the selected period bounds or manual sync timestamp changes
+  useEffect(() => {
+    let cancelled = false;
+    const fromIso = bounds ? `${reportDateKey(bounds.start)}T00:00:00+07:00` : undefined;
+    const toIso = bounds ? `${reportDateKey(bounds.endExclusive)}T00:00:00+07:00` : undefined;
+    fundSourceService
+      .getFundFlowSummary({ from: fromIso, to: toIso })
+      .then((res) => {
+        if (!cancelled && res) setFundFlowSummary(res);
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bounds?.start, bounds?.endExclusive, lastSyncedAt]);
+
   // ============================================================================
   // 1. REAL FINANCIAL & SYSTEM WALLET ANALYTICS FROM DATABASE
   // ============================================================================
@@ -581,8 +604,12 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
 
     // Real Withdrawals summary from DB (/v1/wallets/admin/withdrawals)
     const filteredWithdrawals = withdrawals.filter((w) => isWithinDateRange(w.createdAt));
-    const pendingWithdrawals = filteredWithdrawals.filter((w) => ['PENDING', 'PROCESSING'].includes(w.status));
-    const approvedWithdrawals = filteredWithdrawals.filter((w) => ['TRANSFERRED_AWAITING_REVIEW', 'COMPLETED'].includes(w.status));
+    const pendingWithdrawals = filteredWithdrawals.filter((w) =>
+      ['PENDING', 'PROCESSING', 'TRANSFER_FAILED'].includes(w.status)
+    );
+    const approvedWithdrawals = filteredWithdrawals.filter((w) =>
+      ['TRANSFERRED_AWAITING_REVIEW', 'COMPLETED', 'DISPUTED', 'DISPUTE_PROCESSING', 'DISPUTE_RESOLVED'].includes(w.status)
+    );
     const rejectedWithdrawals = filteredWithdrawals.filter((w) => w.status === 'REJECTED');
 
     const pendingWithdrawalAmount = pendingWithdrawals.reduce((s, w) => s + Number(w.amount || 0), 0);
@@ -1689,23 +1716,23 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                   formatValue={(v) => formatVND(v)}
                   segments={[
                     {
-                      label: 'Ký quỹ Đơn hàng',
-                      subLabel: 'Tiền hàng tạm giữ bảo vệ người mua',
-                      value: financialAnalytics.heldEscrow,
+                      label: 'Ký quỹ Đơn hàng & Kiểm định',
+                      subLabel: 'Tiền hàng & phí kiểm định tạm giữ',
+                      value: financialAnalytics.heldEscrow + Number(systemWallet?.inspectionHeldBalance ?? 0),
                       color: '#f59e0b',
                       bgBadge: 'bg-amber-100 text-amber-800'
                     },
                     {
                       label: 'Quỹ Vận chuyển & Cước hoàn',
-                      subLabel: 'Phí giao nhận & dự phòng kiểm định',
-                      value: financialAnalytics.shippingPoolBalance + inspectionAnalytics.heldReturnReserves,
+                      subLabel: 'Phí giao nhận & dự phòng cước hoàn',
+                      value: financialAnalytics.shippingPoolBalance,
                       color: '#3b82f6',
                       bgBadge: 'bg-blue-100 text-blue-800'
                     },
                     {
-                      label: 'Doanh thu Hoa hồng Sàn',
-                      subLabel: 'Lợi nhuận phí sàn thực nhận',
-                      value: financialAnalytics.platformRevenue,
+                      label: 'Doanh thu Sàn (Hoa hồng & Gói nạp)',
+                      subLabel: 'Tổng hoa hồng, phí KĐ & gói nạp thực nhận',
+                      value: Number(systemWallet?.revenueBalance ?? financialAnalytics.platformRevenue),
                       color: '#10b981',
                       bgBadge: 'bg-emerald-100 text-emerald-800'
                     }
@@ -1769,6 +1796,103 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                   <span className="w-2 h-2 rounded-full bg-amber-400" />
                   Chờ duyệt: <strong className="text-amber-800">{financialAnalytics.pendingWithdrawalsCount}</strong> ({formatVND(financialAnalytics.pendingWithdrawalAmount)})
                 </span>
+              </div>
+            </div>
+          </div>
+
+          {/* COMPACT CARD: DÒNG TIỀN THỰC TẾ & ĐỐI SOÁT NGUỒN TIỀN */}
+          <div className="lg:col-span-12 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700 shrink-0">
+                  <ArrowRightLeft className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-black text-slate-900 tracking-tight">
+                    Dòng tiền thực tế &amp; Đối soát nguồn tiền
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Tổng hợp tiền vào SePay, tiền chi rút tiền ngân hàng và tình trạng đối soát nguồn tiền SecondLife
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('system-wallet')}
+                className="px-3.5 py-2 rounded-xl bg-[#24263e] hover:bg-[#c34c36] text-white text-xs font-bold transition inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0"
+              >
+                <span>Quản lý nguồn tiền &amp; Đối soát</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                <div className="text-[10.5px] font-bold text-emerald-800 flex items-center gap-1">
+                  <ArrowDownLeft className="w-3.5 h-3.5" />
+                  <span>Tiền vào ngân hàng (SePay)</span>
+                </div>
+                <div className="text-sm sm:text-base font-black font-mono text-emerald-950 mt-1">
+                  {formatVND(Number(fundFlowSummary?.actualBankInflow ?? 0))}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-rose-50/60 border border-rose-200/80">
+                <div className="text-[10.5px] font-bold text-rose-800 flex items-center gap-1">
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Tiền ra ngân hàng</span>
+                </div>
+                <div className="text-sm sm:text-base font-black font-mono text-rose-950 mt-1">
+                  {formatVND(Number(fundFlowSummary?.actualBankOutflow ?? 0))}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200/80">
+                <div className="text-[10.5px] font-bold text-indigo-800 flex items-center gap-1">
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  <span>Dòng tiền thuần NH</span>
+                </div>
+                <div
+                  className={`text-sm sm:text-base font-black font-mono mt-1 ${
+                    Number(
+                      fundFlowSummary?.netBankFlow ??
+                        Number(fundFlowSummary?.actualBankInflow ?? 0) -
+                          Number(fundFlowSummary?.actualBankOutflow ?? 0),
+                    ) >= 0
+                      ? 'text-indigo-950'
+                      : 'text-rose-700'
+                  }`}
+                >
+                  {(() => {
+                    const net = Number(
+                      fundFlowSummary?.netBankFlow ??
+                        Number(fundFlowSummary?.actualBankInflow ?? 0) -
+                          Number(fundFlowSummary?.actualBankOutflow ?? 0),
+                    );
+                    return `${net >= 0 ? '+' : ''}${formatVND(net)}`;
+                  })()}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-sky-50/60 border border-sky-200/80">
+                <div className="text-[10.5px] font-bold text-sky-800">Chờ đối soát</div>
+                <div className="text-sm sm:text-base font-black font-mono text-sky-950 mt-1">
+                  {fundFlowSummary?.pendingReconciliationCount ?? 0} GD
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                <div className="text-[10.5px] font-bold text-amber-800">Chưa ghi nhận nguồn</div>
+                <div className="text-sm sm:text-base font-black font-mono text-amber-950 mt-1">
+                  {fundFlowSummary?.notRecordedSourceCount ?? 0} GD
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200/90">
+                <div className="text-[10.5px] font-bold text-rose-800">Có chênh lệch</div>
+                <div className="text-sm sm:text-base font-black font-mono text-rose-950 mt-1">
+                  {fundFlowSummary?.mismatchCount ?? 0} GD
+                </div>
               </div>
             </div>
           </div>

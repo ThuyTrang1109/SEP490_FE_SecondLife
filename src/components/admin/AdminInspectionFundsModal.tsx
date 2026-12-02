@@ -350,16 +350,35 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                       </span>
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-white border border-amber-100 shadow-2xs">
-                      <span className="text-[10px] text-slate-500 block font-medium">Cước hoàn thực tế (Hub → Người bán)</span>
-                      <span className="font-bold font-mono text-slate-900 text-sm">
-                        {isInterruptedReturn
-                          ? `${formatVND(actualReturnFee)} (Tạm tính)`
-                          : hasActualReturnFee
-                            ? formatVND(actualReturnFee)
-                            : 'Chưa phát sinh (0 đ)'}
-                      </span>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
+                    <div className="p-2.5 rounded-lg bg-white border border-amber-100 shadow-2xs flex flex-col justify-between">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block font-medium leading-tight">
+                          Cước hoàn thực tế
+                        </span>
+                        <span className="text-[10px] text-slate-400 block leading-tight mb-1">
+                          (Hub → Người bán)
+                        </span>
+                        {isInterruptedReturn ? (
+                          <div className="leading-tight">
+                            <span className="block text-[11px] font-semibold text-amber-700">Tạm tính</span>
+                            <span className="block font-bold font-mono text-slate-900 text-sm">
+                              {formatVND(actualReturnFee)}
+                            </span>
+                          </div>
+                        ) : hasActualReturnFee ? (
+                          <span className="block font-bold font-mono text-slate-900 text-sm">
+                            {formatVND(actualReturnFee)}
+                          </span>
+                        ) : (
+                          <div className="leading-tight">
+                            <span className="block text-[11px] font-semibold text-slate-700">Chưa phát sinh</span>
+                            <span className="block font-bold font-mono text-slate-900 text-sm">
+                              {formatVND(0)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-500 mt-1">
                         {returnShipmentCode ? (
                           <span title={returnShipmentCode} className={isInterruptedReturn ? 'text-rose-600 font-semibold' : 'text-slate-700 font-medium'}>
                             Mã: <strong className="font-mono">{returnShipmentCode}</strong> {isInterruptedReturn ? '· Vận đơn thất bại (Chưa trừ)' : ''}
@@ -370,13 +389,15 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded-lg bg-white border border-amber-100 shadow-2xs">
-                      <span className="text-[10px] text-slate-500 block font-medium">Phương án chia tỉ lệ đơn</span>
-                      <span className="text-[13px] text-slate-700 block mt-0.5 font-semibold">
-                        Mua: {splitPlan.buyerPercent}% · Bán: {splitPlan.sellerPercent}%
-                      </span>
-                      <span className="text-[10px] text-slate-400 block truncate" title={splitPlan.label}>
-                        {splitPlan.label}
+                    <div className="p-2.5 rounded-lg bg-white border border-amber-100 shadow-2xs flex flex-col justify-between">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block font-medium">Phương án chia tỉ lệ đơn</span>
+                        <span className="text-[13px] text-slate-800 block mt-1 font-bold">
+                          Mua: {splitPlan.buyerPercent}% · Bán: {splitPlan.sellerPercent}%
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-slate-400 block mt-1">
+                        Áp dụng cho cước hoàn &amp; tiền dư
                       </span>
                     </div>
 

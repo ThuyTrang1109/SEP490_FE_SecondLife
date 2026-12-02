@@ -70,6 +70,7 @@ import {
   CreateChecklistTemplateRequest
 } from '../services';
 import { canInspectorCheckIn, getOrderScheduledAppointmentTime } from '../utils/inspectionAppointmentTime';
+import { observeResourceChanges } from '../services/observeResourceChanges';
 
 export const getOrderTimestamp = (ord: any): number => {
   if (!ord) return 0;
@@ -300,7 +301,7 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
     }
   };
 
-  // Realtime listeners for order assignment signals & storage sync
+  // Realtime listeners for WebSocket resource invalidations, BroadcastChannel, and storage sync
   useEffect(() => {
     const handleSignal = () => {
       loadInspectorOrders();
@@ -318,6 +319,36 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
         setConfirmedSignal((c) => c + 1);
       }
     };
+
+    const stopResourceObserver = observeResourceChanges(
+      ['ORDER', 'INSPECTION', 'SHIPMENT'],
+      () => {
+        loadInspectorOrders();
+        setConfirmedSignal((c) => c + 1);
+      },
+      30_000,
+    );
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('secondlife_inspection_channel');
+        channel.onmessage = (event) => {
+          const type = event?.data?.type;
+          if (
+            type === 'ORDER_ASSIGNED' ||
+            type === 'INSPECTOR_CONFIRMED' ||
+            type === 'APPOINTMENT_SCHEDULED' ||
+            type === 'APPOINTMENT_UPDATED' ||
+            type === 'APPOINTMENT_CONFIRMED'
+          ) {
+            loadInspectorOrders();
+            setConfirmedSignal((c) => c + 1);
+          }
+        };
+      }
+    } catch { }
+
     window.addEventListener('secondlife_order_assigned_signal', handleSignal);
     window.addEventListener('secondlife_inspector_confirmed_signal', handleSignal);
     window.addEventListener('secondlife_appointment_scheduled', handleSignal);
@@ -328,6 +359,8 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
     window.addEventListener('secondlife_seller_shipped_to_hub', handleSignal);
     window.addEventListener('storage', handleStorage);
     return () => {
+      stopResourceObserver();
+      try { channel?.close(); } catch { }
       window.removeEventListener('secondlife_order_assigned_signal', handleSignal);
       window.removeEventListener('secondlife_inspector_confirmed_signal', handleSignal);
       window.removeEventListener('secondlife_appointment_scheduled', handleSignal);

@@ -1,6 +1,6 @@
 import { Coins as UiCoins } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { getNegotiationStep } from '../../utils/negotiationHelper';
+import { getNegotiationStep, isValidUUID, isSellerOfferId, isNegotiationExpired } from '../../utils/negotiationHelper';
 import { ChatMessage, Listing, Language, UserRole, UserProfile, Negotiation } from '../../types';
 import { formatVND } from '../../utils/translations';
 import {
@@ -19,7 +19,8 @@ import {
   Award,
   MessageSquare,
   Lock,
-  RotateCcw
+  RotateCcw,
+  Clock
 } from 'lucide-react';
 import {
   negotiationService,
@@ -58,6 +59,19 @@ export interface DedicatedChatRoomProps {
   onBuyClick?: (listing: Listing, agreedPrice?: number, negotiationId?: string) => void;
   onOpenSellerReviews?: (sellerId: string, sellerName: string) => void;
   onRoomActivity?: () => void;
+}
+
+function formatOfferExpiry(expiredAt?: string | null, lang: Language = 'vi'): string | null {
+  if (!expiredAt) return null;
+  const d = new Date(expiredAt);
+  if (isNaN(d.getTime())) return null;
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const MM = String(d.getMonth() + 1).padStart(2, '0');
+  return lang === 'vi'
+    ? `Hiệu lực đến ${hh}:${mm} ${dd}/${MM}`
+    : `Valid until ${hh}:${mm} ${dd}/${MM}`;
 }
 
 export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
@@ -166,6 +180,16 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   const [showOfferForm, setShowOfferForm] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
   const [negotiationLoading, setNegotiationLoading] = useState(false);
+  const [roomNegotiations, setRoomNegotiations] = useState<Negotiation[]>([]);
+  const [actionToast, setActionToast] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
+  const showActionToast = useCallback((message: string, type: 'error' | 'success' = 'error') => {
+    setActionToast({ type, message });
+  }, []);
+  useEffect(() => {
+    if (!actionToast) return;
+    const timer = setTimeout(() => setActionToast(null), 4500);
+    return () => clearTimeout(timer);
+  }, [actionToast]);
   const [isSending, setIsSending] = useState(false);
   const isSendingOfferRef = useRef(false);
   const isSendingMessageRef = useRef(false);
@@ -208,6 +232,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   const [bannerCancelOrder, setBannerCancelOrder] = useState<InspectionOrderDto | null>(null);
   const [bannerCancelLoading, setBannerCancelLoading] = useState(false);
   const [bannerCancelReason, setBannerCancelReason] = useState('');
+  const [bannerCancelError, setBannerCancelError] = useState<string | null>(null);
   const { postId, buyerId } = room;
   const inspectionReader = useMemo(() => createChatInspectionReader(
     (orderId) => inspectorService.getOrder(orderId, { bypassCache: true }),
@@ -257,16 +282,38 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   );
 
   // Messenger Read/Unread State Tracking
-  const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(() => {
-    const key = `chat_room_last_read_${room.id}_${effectiveUserId || 'me'}`;
-    return Number(localStorage.getItem(key) || Date.now());
-  });
+  const readInitialLastRead = useCallback((targetRoomId: string, userId?: string | null): number | null => {
+    if (!targetRoomId || !userId) return null;
+    try {
+      const prevKey = `chat_room_prev_read_${targetRoomId}_${userId}`;
+      const fromPrev = sessionStorage.getItem(prevKey);
+      if (fromPrev !== null) {
+        sessionStorage.removeItem(prevKey);
+        const parsedPrev = Number(fromPrev);
+        return Number.isFinite(parsedPrev) && parsedPrev > 0 ? parsedPrev : null;
+      }
+      const key = `chat_room_last_read_${targetRoomId}_${userId}`;
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [initialLastReadTimestamp, setInitialLastReadTimestamp] = useState<number | null>(() =>
+    readInitialLastRead(room.id, effectiveUserId)
+  );
+
+  useEffect(() => {
+    setInitialLastReadTimestamp(readInitialLastRead(room.id, effectiveUserId));
+  }, [room.id, effectiveUserId, readInitialLastRead]);
 
   const markRoomAsRead = useCallback(() => {
     if (!room.id || !effectiveUserId) return;
     const now = Date.now();
     localStorage.setItem(`chat_room_last_read_${room.id}_${effectiveUserId}`, now.toString());
-    setLastReadTimestamp(now);
     window.dispatchEvent(new CustomEvent('chat_room_read_updated', { detail: { roomId: room.id, userId: effectiveUserId } }));
     onRoomActivity?.();
   }, [room.id, effectiveUserId, onRoomActivity]);
@@ -297,6 +344,39 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   useEffect(() => {
     loadInspectionOrderForRoom();
   }, [loadInspectionOrderForRoom]);
+
+  const loadRoomNegotiations = useCallback(async () => {
+    if (!postId) return;
+    try {
+      const page = isSeller
+        ? await negotiationService.getSellerNegotiations(0, 50)
+        : await negotiationService.getBuyerNegotiations(0, 50);
+      const list = page.content || [];
+      const filtered = list.filter((n) => {
+        const samePost = String(n.postId || '').toLowerCase() === String(postId || '').toLowerCase();
+        if (!samePost) return false;
+        if (buyerId && n.buyerId) {
+          return String(n.buyerId).toLowerCase() === String(buyerId).toLowerCase();
+        }
+        return true;
+      });
+      setRoomNegotiations(filtered);
+    } catch (err) {
+      console.warn('[DedicatedChatRoom] Could not load room negotiations:', err);
+    }
+  }, [postId, buyerId, isSeller]);
+
+  useEffect(() => {
+    void loadRoomNegotiations();
+  }, [loadRoomNegotiations]);
+
+  const dbNegotiationById = useMemo(() => {
+    const map = new Map<string, Negotiation>();
+    for (const n of roomNegotiations) {
+      if (n.id) map.set(n.id.toLowerCase(), n);
+    }
+    return map;
+  }, [roomNegotiations]);
 
   const mapDtoToChatMessage = useCallback((dto: ChatMessageDto): ChatMessage => {
     const myId = effectiveUserId?.toLowerCase();
@@ -344,6 +424,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       senderRole: isMe ? (isSeller ? 'seller' : 'buyer') : (isSeller ? 'buyer' : 'seller'),
       text: dto.messageContent,
       timestamp: timestampStr,
+      createdAt: dto.sentAt,
       isOffer,
       offerAmountVnd: offerAmount,
       offerStatus,
@@ -468,6 +549,9 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         const incoming = mapDtoToChatMessage(dto);
         syncIncomingMessage(incoming);
         markRoomAsRead();
+        if (incoming.isOffer) {
+          void loadRoomNegotiations();
+        }
 
         // Also check if this message is or mentions an inspection order
         const orderId = getChatInspectionOrderId(incoming.inspectionProposal?.orderId);
@@ -531,7 +615,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     return () => {
       unsubscribe();
     };
-  }, [room.id, mapDtoToChatMessage, markRoomAsRead, syncIncomingMessage, scrollToBottom, refreshCurrentInspectionOrder, inspectionReader, reloadMessages, listing.id, listing.title, listing.priceVnd, room.buyerId, room.sellerId]);
+  }, [room.id, mapDtoToChatMessage, markRoomAsRead, syncIncomingMessage, scrollToBottom, refreshCurrentInspectionOrder, inspectionReader, reloadMessages, loadRoomNegotiations, listing.id, listing.title, listing.priceVnd, room.buyerId, room.sellerId]);
 
   // Real-time notification, order update, and focus/visibility listener
   useEffect(() => {
@@ -579,6 +663,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       if (document.visibilityState === 'visible') {
         refreshCurrentInspectionOrder();
         reloadMessages();
+        void loadRoomNegotiations();
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -590,7 +675,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [refreshCurrentInspectionOrder, reloadMessages, inspectionReader, currentInspectionOrder?.id, onRoomActivity]);
+  }, [refreshCurrentInspectionOrder, reloadMessages, loadRoomNegotiations, inspectionReader, currentInspectionOrder?.id, onRoomActivity]);
 
   // Fallback heartbeat while an inspection order is in negotiation or payment stage
   useEffect(() => {
@@ -634,25 +719,48 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   // Analyze negotiation offers from messages
   const negotiationMap = useMemo(() => {
-    const map = new Map<string, { id: string; status: SystemOfferPayload['status']; price: number }>();
+    const map = new Map<string, {
+      id: string;
+      status: SystemOfferPayload['status'];
+      price: number;
+      senderRole?: 'buyer' | 'seller';
+      expiredAt?: string;
+    }>();
     messages.forEach((m) => {
       const parsed = parseSystemMessage(m.text);
       if (parsed.offer && parsed.offer.negotiationId) {
+        const prev = map.get(parsed.offer.negotiationId);
+        const dbMatch = dbNegotiationById.get(parsed.offer.negotiationId.toLowerCase());
+        const derivedRole: 'buyer' | 'seller' | undefined =
+          parsed.offer.senderRole ||
+          (dbMatch?.proposedByRole?.toUpperCase() === 'SELLER'
+            ? 'seller'
+            : dbMatch?.proposedByRole?.toUpperCase() === 'BUYER'
+              ? 'buyer'
+              : undefined) ||
+          prev?.senderRole ||
+          (isSellerOfferId(parsed.offer.negotiationId) ? 'seller' : undefined);
         map.set(parsed.offer.negotiationId, {
           id: parsed.offer.negotiationId,
           status: parsed.offer.status,
           price: parsed.offer.price,
+          senderRole: derivedRole,
+          expiredAt: parsed.offer.expiredAt || dbMatch?.expiredAt || prev?.expiredAt,
         });
       } else if (m.isOffer && m.negotiationId) {
+        const prev = map.get(m.negotiationId);
+        const dbMatch = dbNegotiationById.get(m.negotiationId.toLowerCase());
         map.set(m.negotiationId, {
           id: m.negotiationId,
           status: m.offerStatus === 'accepted' ? 'ACCEPTED' : m.offerStatus === 'declined' ? 'REJECTED' : m.offerStatus === 'cancelled' ? 'CANCELLED' : 'PENDING',
           price: m.offerAmountVnd || listing.priceVnd,
+          senderRole: m.offerSenderRole || prev?.senderRole,
+          expiredAt: dbMatch?.expiredAt || prev?.expiredAt,
         });
       }
     });
     return map;
-  }, [messages, listing.priceVnd]);
+  }, [messages, listing.priceVnd, dbNegotiationById]);
 
   // Map each orderId to its latest proposal message ID in the conversation
   const latestMsgIdByOrderId = useMemo(() => {
@@ -746,7 +854,9 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   }, [room.id, loadingMessages, scrollToBottom, displayMessages.length]);
 
   const activePendingNegotiation = useMemo(() => {
-    return Array.from(negotiationMap.values()).find((n) => n.status === 'PENDING');
+    return Array.from(negotiationMap.values()).find(
+      (n) => n.status === 'PENDING' && !isNegotiationExpired({ expiredAt: n.expiredAt })
+    );
   }, [negotiationMap]);
 
   const hasPendingOffer = Boolean(activePendingNegotiation);
@@ -763,8 +873,23 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   const isMaxRejectionsReached = rejectedNegotiations.length >= maxRejectionsAllowed;
 
   const acceptedNegotiations = useMemo(() => {
-    return Array.from(negotiationMap.values()).filter((n) => n.status === 'ACCEPTED');
+    return Array.from(negotiationMap.values()).filter(
+      (n) => n.status === 'ACCEPTED' && !isNegotiationExpired({ expiredAt: n.expiredAt })
+    );
   }, [negotiationMap]);
+
+  const hasAcceptedOrCompletedOffer = useMemo(() => {
+    if (acceptedNegotiations.length > 0) return true;
+    for (const n of negotiationMap.values()) {
+      if (n.status === 'COMPLETED') return true;
+      if (n.status === 'ACCEPTED' && !isNegotiationExpired({ expiredAt: n.expiredAt })) return true;
+    }
+    for (const n of roomNegotiations) {
+      if (n.status === 'COMPLETED') return true;
+      if (n.status === 'ACCEPTED' && !isNegotiationExpired(n)) return true;
+    }
+    return false;
+  }, [acceptedNegotiations, negotiationMap, roomNegotiations]);
 
   const latestAccepted = acceptedNegotiations[acceptedNegotiations.length - 1];
   const latestAcceptedOffer = latestAccepted?.price;
@@ -776,15 +901,15 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   // Check if buyer has initiated any price negotiation request in this room
   const hasBuyerRequestedNegotiation = useMemo(() => {
-    for (const [id] of negotiationMap) {
-      if (!id.startsWith('seller-offer-')) return true;
+    for (const [, entry] of negotiationMap) {
+      if (entry.senderRole !== 'seller' && !isSellerOfferId(entry.id)) return true;
     }
     return displayMessages.some((m) => {
       const parsed = parseSystemMessage(m.text);
       if (parsed.offer) {
-        return parsed.offer.senderRole !== 'seller' && !parsed.offer.negotiationId?.startsWith('seller-offer-');
+        return parsed.offer.senderRole !== 'seller' && !isSellerOfferId(parsed.offer.negotiationId);
       }
-      return Boolean(m.isOffer && !m.negotiationId?.startsWith('seller-offer-'));
+      return Boolean(m.isOffer && m.offerSenderRole !== 'seller' && !isSellerOfferId(m.negotiationId));
     });
   }, [displayMessages, negotiationMap]);
 
@@ -797,8 +922,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   );
   const isListingClosed = postStatusBadge?.isClosed || isCheckoutBlocked || listing.status === 'reserved';
 
-  // Button display condition (strict logic: seller only sees button after buyer requested!)
-  const canShowOfferButton = !isListingClosed && !isUnderInspectionOrReturning && !hasPendingOffer && (
+  // Button display condition (strict logic: locked once ACCEPTED/COMPLETED; seller only sees button after buyer requested)
+  const canShowOfferButton = !isListingClosed && !isUnderInspectionOrReturning && !hasPendingOffer && !hasAcceptedOrCompletedOffer && (
     isSeller ? hasBuyerRequestedNegotiation : !isMaxRejectionsReached
   );
 
@@ -889,45 +1014,72 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
     try {
       if (isSeller) {
-        const offerId = `seller-offer-${Date.now()}`;
-        const offerPayload: SystemOfferPayload = {
-          type: 'OFFER',
-          status: 'PENDING',
-          price: offerInput,
-          negotiationId: offerId,
-          senderRole: 'seller',
-        };
-        const systemText = `SYSTEM: ${JSON.stringify(offerPayload)}`;
-        await chatService.sendMessage(room.id, systemText);
+        const res = await negotiationService.createSellerCounterOffer(room.postId, room.buyerId, offerInput);
         setShowOfferForm(false);
+        if (res?.id) {
+          const offerPayload: SystemOfferPayload = {
+            type: 'OFFER',
+            status: 'PENDING',
+            price: res.offeredPrice ?? offerInput,
+            negotiationId: res.id,
+            senderRole: 'seller',
+            ...(res.expiredAt ? { expiredAt: res.expiredAt } : {}),
+          };
+          const optimisticOfferMsg: ChatMessage = {
+            id: `nego-${res.id}`,
+            senderId: effectiveUserId || '',
+            senderName: currentUser?.name || 'Tôi',
+            senderRole: 'seller',
+            text: `SYSTEM: ${JSON.stringify(offerPayload)}`,
+            timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+            isOffer: true,
+            offerAmountVnd: res.offeredPrice ?? offerInput,
+            offerStatus: 'pending',
+            offerSenderRole: 'seller',
+            negotiationId: res.id,
+          };
+          syncIncomingMessage(optimisticOfferMsg);
+        }
+        void Promise.allSettled([reloadMessages(), loadRoomNegotiations()]);
       } else {
         const res = await negotiationService.createNegotiation(listing.id, offerInput);
         setShowOfferForm(false);
         // Note: Backend NegotiationService already creates and broadcasts the SYSTEM offer message!
         // We optimistically create the card locally for immediate feedback without sending a duplicate message to the backend.
         if (res?.id) {
+          const offerPayload: SystemOfferPayload = {
+            type: 'OFFER',
+            status: 'PENDING',
+            price: res.offeredPrice ?? offerInput,
+            negotiationId: res.id,
+            senderRole: 'buyer',
+            ...(res.expiredAt ? { expiredAt: res.expiredAt } : {}),
+          };
           const optimisticOfferMsg: ChatMessage = {
             id: `nego-${res.id}`,
             senderId: effectiveUserId || '',
             senderName: currentUser?.name || 'Tôi',
             senderRole: 'buyer',
-            text: `SYSTEM: {"type":"OFFER","status":"PENDING","price":${offerInput},"negotiationId":"${res.id}","senderRole":"buyer"}`,
+            text: `SYSTEM: ${JSON.stringify(offerPayload)}`,
             timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
             isOffer: true,
-            offerAmountVnd: offerInput,
+            offerAmountVnd: res.offeredPrice ?? offerInput,
             offerStatus: 'pending',
             offerSenderRole: 'buyer',
             negotiationId: res.id,
           };
           syncIncomingMessage(optimisticOfferMsg);
         }
+        void Promise.allSettled([reloadMessages(), loadRoomNegotiations()]);
       }
       markRoomAsRead();
       setTimeout(() => scrollToBottom('smooth'), 50);
     } catch (err: any) {
       console.warn('Negotiation creation error:', err);
       const msg = err?.response?.data?.message || err?.message || '';
-      setOfferError(msg || (lang === 'vi' ? 'Không thể gửi đề xuất lúc này. Vui lòng thử lại.' : 'Could not create offer.'));
+      const displayMsg = msg || (lang === 'vi' ? 'Không thể gửi đề xuất giá lúc này. Vui lòng thử lại.' : 'Could not create offer.');
+      setOfferError(displayMsg);
+      showActionToast(displayMsg, 'error');
     } finally {
       setNegotiationLoading(false);
       isSendingOfferRef.current = false;
@@ -945,40 +1097,65 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     isRespondingOfferRef.current = true;
 
     try {
-      const isSellerOffer = senderRole === 'seller' || negotiationId.startsWith('seller-offer-');
-      if (!isSellerOffer) {
+      let updatedNego: Negotiation | null = null;
+      if (isValidUUID(negotiationId)) {
         if (action === 'accepted') {
-          await negotiationService.acceptNegotiation(negotiationId);
+          updatedNego = await negotiationService.acceptNegotiation(negotiationId);
         } else {
-          await negotiationService.rejectNegotiation(negotiationId);
+          updatedNego = await negotiationService.rejectNegotiation(negotiationId);
         }
         // Backend already creates and broadcasts the SYSTEM message!
-      } else {
+      } else if (isSellerOfferId(negotiationId)) {
         const offerPrice = price || listing.priceVnd;
         const statusStr = action === 'accepted' ? 'ACCEPTED' : 'REJECTED';
-        const systemText = `SYSTEM: {"type":"OFFER","status":"${statusStr}","price":${offerPrice},"negotiationId":"${negotiationId}"}`;
-        await chatService.sendMessage(room.id, systemText);
+        const legacyPayload: SystemOfferPayload = {
+          type: 'OFFER',
+          status: statusStr,
+          price: offerPrice,
+          negotiationId,
+          senderRole: senderRole || 'seller',
+        };
+        await chatService.sendMessage(room.id, `SYSTEM: ${JSON.stringify(legacyPayload)}`);
+      } else {
+        throw new Error(lang === 'vi' ? 'Mã đề xuất thương lượng không hợp lệ.' : 'Invalid negotiation ID.');
       }
 
       // Optimistically update the existing offer card in local state
-      const offerPrice = price || listing.priceVnd;
+      const offerPrice = updatedNego?.offeredPrice ?? price ?? listing.priceVnd;
       const statusStr = action === 'accepted' ? 'ACCEPTED' : 'REJECTED';
       setMessages((prev) =>
         prev.map((m) => {
           if (m.negotiationId === negotiationId) {
+            const existingParsed = parseSystemMessage(m.text).offer;
+            const resolvedSenderRole = senderRole || existingParsed?.senderRole || m.offerSenderRole;
+            const resolvedExpiredAt = updatedNego?.expiredAt || existingParsed?.expiredAt;
+            const nextPayload: SystemOfferPayload = {
+              type: 'OFFER',
+              status: statusStr,
+              price: offerPrice,
+              negotiationId,
+              ...(resolvedSenderRole ? { senderRole: resolvedSenderRole } : {}),
+              ...(resolvedExpiredAt ? { expiredAt: resolvedExpiredAt } : {}),
+            };
             return {
               ...m,
               offerStatus: action,
-              text: `SYSTEM: {"type":"OFFER","status":"${statusStr}","price":${offerPrice},"negotiationId":"${negotiationId}"}`,
+              text: `SYSTEM: ${JSON.stringify(nextPayload)}`,
             };
           }
           return m;
         })
       );
 
+      void Promise.allSettled([reloadMessages(), loadRoomNegotiations()]);
       markRoomAsRead();
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Offer response error:', err);
+      const msg = err?.response?.data?.message || err?.message || '';
+      showActionToast(
+        msg || (lang === 'vi' ? 'Không thể phản hồi đề xuất giá lúc này. Vui lòng thử lại.' : 'Could not respond to offer.'),
+        'error'
+      );
     } finally {
       isRespondingOfferRef.current = false;
     }
@@ -994,14 +1171,21 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     isCancellingOfferRef.current = true;
 
     try {
-      const isSellerOffer = senderRole === 'seller' || negotiationId.startsWith('seller-offer-');
-      if (!isSellerOffer) {
+      if (isValidUUID(negotiationId)) {
         await negotiationService.cancelNegotiation(negotiationId);
         // Backend already creates and broadcasts the SYSTEM CANCELLED message!
-      } else {
+      } else if (isSellerOfferId(negotiationId)) {
         const offerPrice = price || listing.priceVnd;
-        const systemText = `SYSTEM: {"type":"OFFER","status":"CANCELLED","price":${offerPrice},"negotiationId":"${negotiationId}"}`;
-        await chatService.sendMessage(room.id, systemText);
+        const legacyPayload: SystemOfferPayload = {
+          type: 'OFFER',
+          status: 'CANCELLED',
+          price: offerPrice,
+          negotiationId,
+          senderRole: senderRole || 'seller',
+        };
+        await chatService.sendMessage(room.id, `SYSTEM: ${JSON.stringify(legacyPayload)}`);
+      } else {
+        throw new Error(lang === 'vi' ? 'Mã đề xuất thương lượng không hợp lệ.' : 'Invalid negotiation ID.');
       }
 
       // Optimistically update the existing offer card in local state to CANCELLED
@@ -1009,19 +1193,34 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       setMessages((prev) =>
         prev.map((m) => {
           if (m.negotiationId === negotiationId) {
+            const existingParsed = parseSystemMessage(m.text).offer;
+            const resolvedSenderRole = senderRole || existingParsed?.senderRole || m.offerSenderRole;
+            const nextPayload: SystemOfferPayload = {
+              type: 'OFFER',
+              status: 'CANCELLED',
+              price: offerPrice,
+              negotiationId,
+              ...(resolvedSenderRole ? { senderRole: resolvedSenderRole } : {}),
+            };
             return {
               ...m,
               offerStatus: 'cancelled',
-              text: `SYSTEM: {"type":"OFFER","status":"CANCELLED","price":${offerPrice},"negotiationId":"${negotiationId}"}`,
+              text: `SYSTEM: ${JSON.stringify(nextPayload)}`,
             };
           }
           return m;
         })
       );
 
+      void Promise.allSettled([reloadMessages(), loadRoomNegotiations()]);
       markRoomAsRead();
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Offer cancel error:', err);
+      const msg = err?.response?.data?.message || err?.message || '';
+      showActionToast(
+        msg || (lang === 'vi' ? 'Không thể hủy đề xuất giá lúc này. Vui lòng thử lại.' : 'Could not cancel offer.'),
+        'error'
+      );
     } finally {
       isCancellingOfferRef.current = false;
     }
@@ -1117,27 +1316,18 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   const handleConfirmBannerCancel = async () => {
     if (!bannerCancelOrder) return;
     setBannerCancelLoading(true);
+    setBannerCancelError(null);
     try {
       const reasonText = bannerCancelReason.trim() || (lang === 'vi' ? 'Người mua chủ động hủy yêu cầu kiểm định' : 'Buyer cancelled inspection request');
-      let res: InspectionOrderDto;
-      try {
-        res = await inspectorService.buyerRespondRequest(bannerCancelOrder.id, {
-          action: 'REJECT',
-          note: reasonText,
-        });
-      } catch (err) {
-        console.warn('Backend buyerRespondRequest issue (cancelling locally):', err);
-        res = {
-          ...bannerCancelOrder,
-          status: 'CANCELLED',
-          note: reasonText,
-        };
-      }
+      const res = await inspectorService.buyerRespondRequest(bannerCancelOrder.id, {
+        action: 'REJECT',
+        note: reasonText,
+      });
 
       const updatedRes: InspectionOrderDto = {
         ...res,
-        status: 'CANCELLED',
-        note: `Người mua từ chối đề xuất: ${reasonText}`,
+        status: res?.status || 'CANCELLED',
+        note: res?.note || `Người mua từ chối đề xuất: ${reasonText}`,
       };
 
       try {
@@ -1151,9 +1341,15 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       } catch { }
 
       setBannerCancelOrder(null);
+      setBannerCancelError(null);
       await handleInspectionOrderUpdated(updatedRes);
     } catch (err: any) {
       console.warn('Failed to cancel inspection request from banner:', err);
+      setBannerCancelError(
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể hủy yêu cầu kiểm định. Vui lòng thử lại.' : 'Failed to cancel inspection request. Please try again.')
+      );
     } finally {
       setBannerCancelLoading(false);
     }
@@ -1251,14 +1447,15 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   // Unread divider detection
   const firstUnreadMsgId = useMemo(() => {
-    if (!lastReadTimestamp) return null;
+    if (!initialLastReadTimestamp || initialLastReadTimestamp <= 0) return null;
     const unread = displayMessages.find((m) => {
-      const isFromPartner = m.senderId && m.senderId.toLowerCase() !== effectiveUserId?.toLowerCase();
-      // If message index is greater than messages before lastReadTimestamp
-      return isFromPartner;
+      const isFromPartner = Boolean(m.senderId && m.senderId.toLowerCase() !== effectiveUserId?.toLowerCase());
+      if (!isFromPartner) return false;
+      const msgTime = m.createdAt ? new Date(m.createdAt).getTime() : NaN;
+      return Number.isFinite(msgTime) && msgTime > initialLastReadTimestamp;
     });
     return unread?.id || null;
-  }, [displayMessages, lastReadTimestamp, effectiveUserId]);
+  }, [displayMessages, initialLastReadTimestamp, effectiveUserId]);
 
   // Last sent message by ME
   const myLastMsgIndex = useMemo(() => {
@@ -1412,8 +1609,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                     </span>
                   ) : null}
                   {isReturningToSeller ? (
-                    <span>
-
+                    <span className="text-[10px] font-bold bg-amber-50 text-amber-800 px-2 py-0.5 rounded border border-amber-300">
+                      {lang === 'vi' ? 'Đang hoàn hàng' : 'Returning'}
                     </span>
                   ) : hasActiveInspection ? (
                     <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200 flex items-center gap-1">
@@ -1449,6 +1646,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                     onClick={() => {
                       setBannerCancelOrder(currentInspectionOrder);
                       setBannerCancelReason('');
+                      setBannerCancelError(null);
                     }}
                     className="px-2.5 py-1.5 sm:px-3 sm:py-2 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1 transition cursor-pointer active:scale-95"
                     title={lang === 'vi' ? 'Hủy yêu cầu kiểm định' : 'Cancel inspection request'}
@@ -1528,6 +1726,31 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           )}
         </div>
       </div>
+
+      {/* INLINE ACTION TOAST */}
+      {actionToast && (
+        <div
+          role="alert"
+          className={`px-4 py-2 border-b text-xs font-bold flex items-center justify-between gap-2 shrink-0 animate-fadeIn ${
+            actionToast.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">{actionToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionToast(null)}
+            className="p-0.5 rounded hover:bg-black/5 cursor-pointer shrink-0"
+            aria-label="Đóng thông báo"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 3. MESSAGE STREAM */}
       <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-[#fdfdfd]" style={{ overscrollBehavior: "contain" }}>
@@ -1637,7 +1860,14 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                 ) : parsedSys.isSystem && parsedSys.offer ? (
                   (() => {
                     const offer = parsedSys.offer;
-                    const latestStatus = (offer.negotiationId && negotiationMap.get(offer.negotiationId)?.status) || offer.status;
+                    const mapEntry = offer.negotiationId ? negotiationMap.get(offer.negotiationId) : undefined;
+                    const matchedDbNego = offer.negotiationId ? dbNegotiationById.get(offer.negotiationId.toLowerCase()) : undefined;
+                    const resolvedExpiredAt = offer.expiredAt || mapEntry?.expiredAt || matchedDbNego?.expiredAt;
+                    const rawStatus = mapEntry?.status || offer.status;
+                    const isClientExpired =
+                      (rawStatus === 'PENDING' || rawStatus === 'ACCEPTED') &&
+                      isNegotiationExpired({ expiredAt: resolvedExpiredAt });
+                    const latestStatus = isClientExpired ? 'EXPIRED' : rawStatus;
                     const isAccepted = latestStatus === 'ACCEPTED';
                     const isCompleted = latestStatus === 'COMPLETED';
                     const isAgreed = isAccepted || isCompleted;
@@ -1646,8 +1876,14 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                     const isExpired = latestStatus === 'EXPIRED';
                     const isPending = latestStatus === 'PENDING';
                     const canUseOffer = !isCheckoutBlocked && canBuyChatOffer(room.postStatus, { ...offer, status: latestStatus });
+                    const expiryLabel = (isPending || isAccepted) ? formatOfferExpiry(resolvedExpiredAt, lang) : null;
 
-                    const isSellerOffer = offer.senderRole === 'seller' || offer.negotiationId?.startsWith('seller-offer-');
+                    const isSellerOffer =
+                      offer.senderRole === 'seller' ||
+                      mapEntry?.senderRole === 'seller' ||
+                      matchedDbNego?.proposedByRole?.toUpperCase() === 'SELLER' ||
+                      isSellerOfferId(offer.negotiationId);
+                    const resolvedOfferSenderRole: 'buyer' | 'seller' = isSellerOffer ? 'seller' : 'buyer';
                     const isProposerMe = isSellerOffer ? isSeller : isBuyer;
                     const isRecipientMe = isSellerOffer ? isBuyer : isSeller;
 
@@ -1720,12 +1956,19 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                                       : ''}
                           </p>
 
+                          {expiryLabel && (
+                            <div className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 mb-1.5">
+                              <Clock className="w-3 h-3 shrink-0" />
+                              <span>{expiryLabel}</span>
+                            </div>
+                          )}
+
                           {/* Recipient Action buttons */}
                           {isPending && !isListingClosed && isRecipientMe && offer.negotiationId && (
                             <div className="flex items-center justify-center gap-2 mt-2 pt-2 border-t border-amber-200/60">
                               <button
                                 type="button"
-                                onClick={() => handleRespondOffer(offer.negotiationId, 'accepted', offer.senderRole, offer.price)}
+                                onClick={() => handleRespondOffer(offer.negotiationId!, 'accepted', resolvedOfferSenderRole, offer.price)}
                                 className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-xs transition"
                               >
                                 <Check className="w-3.5 h-3.5" />
@@ -1733,7 +1976,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleRespondOffer(offer.negotiationId, 'declined', offer.senderRole, offer.price)}
+                                onClick={() => handleRespondOffer(offer.negotiationId!, 'declined', resolvedOfferSenderRole, offer.price)}
                                 className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1 cursor-pointer shadow-xs transition"
                               >
                                 <X className="w-3.5 h-3.5" />
@@ -1747,7 +1990,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                             <div className="mt-2 pt-2 border-t border-amber-200/60 flex justify-center">
                               <button
                                 type="button"
-                                onClick={() => handleCancelOffer(offer.negotiationId, offer.senderRole, offer.price)}
+                                onClick={() => handleCancelOffer(offer.negotiationId!, resolvedOfferSenderRole, offer.price)}
                                 className="px-3 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-bold cursor-pointer transition flex items-center gap-1"
                               >
                                 <X className="w-3 h-3" />
@@ -2020,15 +2263,27 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
             </p>
             <textarea
               value={bannerCancelReason}
-              onChange={(e) => setBannerCancelReason(e.target.value)}
+              onChange={(e) => {
+                setBannerCancelReason(e.target.value);
+                if (bannerCancelError) setBannerCancelError(null);
+              }}
               placeholder={lang === 'vi' ? 'Nhập lý do hủy (tùy chọn)...' : 'Enter cancellation reason (optional)...'}
               rows={3}
               className="w-full p-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 bg-slate-50"
             />
+            {bannerCancelError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{bannerCancelError}</span>
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setBannerCancelOrder(null)}
+                onClick={() => {
+                  setBannerCancelOrder(null);
+                  setBannerCancelError(null);
+                }}
                 className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 {lang === 'vi' ? 'Giữ lại' : 'Keep'}

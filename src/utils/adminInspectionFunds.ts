@@ -318,7 +318,7 @@ export function resolveFeeSplitPlan(funds?: AdminInspectionOrderFundsDTO | null)
     const sellerPercent = 100 - buyerPercent;
     return {
       code: 'CUSTOM',
-      label: `Tỷ lệ ${buyerPercent}% (Mua) - ${sellerPercent}% (Bán)`,
+      label: `Người mua ${buyerPercent}% / Người bán ${sellerPercent}%`,
       buyerPercent,
       sellerPercent,
     };

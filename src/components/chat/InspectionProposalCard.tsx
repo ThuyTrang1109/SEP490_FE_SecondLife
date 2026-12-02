@@ -670,25 +670,15 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
     setActionError(null);
     try {
       const reasonText = cancelReason.trim() || (lang === 'vi' ? 'Người mua chủ động hủy yêu cầu kiểm định' : 'Buyer cancelled inspection proposal');
-      let res: InspectionOrderDto;
-      try {
-        res = await inspectorService.buyerRespondRequest(order.id, {
-          action: 'REJECT',
-          note: reasonText,
-        });
-      } catch (err: any) {
-        console.warn('Backend buyerRespondRequest issue (falling back to local update):', err);
-        res = {
-          ...order,
-          status: 'CANCELLED',
-          note: reasonText,
-        };
-      }
+      const res = await inspectorService.buyerRespondRequest(order.id, {
+        action: 'REJECT',
+        note: reasonText,
+      });
 
       const updatedRes: InspectionOrderDto = {
         ...res,
-        status: 'CANCELLED',
-        note: `Người mua từ chối đề xuất: ${reasonText}`,
+        status: res?.status || 'CANCELLED',
+        note: res?.note || `Người mua từ chối đề xuất: ${reasonText}`,
       };
 
       try {
@@ -705,7 +695,11 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
       onOrderUpdated(updatedRes);
     } catch (err: any) {
       console.warn('Failed to cancel inspection request:', err);
-      setActionError(err?.message || (lang === 'vi' ? 'Không thể hủy đề xuất.' : 'Failed to cancel request.'));
+      setActionError(
+        err?.response?.data?.message ||
+        err?.message ||
+        (lang === 'vi' ? 'Không thể hủy đề xuất kiểm định.' : 'Failed to cancel inspection proposal.')
+      );
     } finally {
       setActionLoading(false);
     }
@@ -1956,15 +1950,27 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               </p>
               <textarea
                 value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
+                onChange={(e) => {
+                  setCancelReason(e.target.value);
+                  if (actionError) setActionError(null);
+                }}
                 placeholder={lang === 'vi' ? 'Nhập lý do hủy (tùy chọn)...' : 'Enter cancellation reason (optional)...'}
                 rows={3}
                 className="w-full p-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 bg-slate-50"
               />
+              {actionError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-1.5">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{actionError}</span>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowCancelModal(false)}
+                  onClick={() => {
+                    setShowCancelModal(false);
+                    setActionError(null);
+                  }}
                   className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   {lang === 'vi' ? 'Giữ lại' : 'Keep'}

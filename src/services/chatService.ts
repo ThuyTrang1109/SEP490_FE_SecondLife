@@ -39,6 +39,7 @@ export interface SystemOfferPayload {
   price: number;
   negotiationId?: string;
   senderRole?: 'buyer' | 'seller';
+  expiredAt?: string;
 }
 
 export function parseSystemMessage(content: string): {

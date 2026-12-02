@@ -32,15 +32,15 @@ test('the paid at-home order shows the item and checkout delivery fee under its 
   const html = renderBreakdown(purchase);
   assert.match(html, /Tổng tiền:<\/span><span[^>]*>498\.900\s*₫/);
   assert.match(html, /Tiền hàng<\/dt><dd[^>]*>420\.000\s*₫/);
-  assert.match(html, /Cước giao hàng \(Người bán → Người mua\)<\/dt><dd[^>]*>78\.900\s*₫/);
+  assert.match(html, /Cước giao thẳng<\/dt><dd[^>]*>78\.900\s*₫/);
 });
 
 test('missing shipping data displays as unavailable while an explicit free delivery displays zero', () => {
   const missing = renderBreakdown({ ...purchase, shippingFee: undefined });
-  assert.match(missing, /Cước giao hàng \(Người bán → Người mua\)<\/dt><dd[^>]*>Chưa có chi tiết/);
+  assert.match(missing, /Cước giao thẳng<\/dt><dd[^>]*>Chưa có chi tiết/);
 
   const free = renderBreakdown({ ...purchase, totalPaid: 420_000 }, { ...inspection, finalShippingFee: 0 });
-  assert.match(free, /Cước giao hàng \(Người bán → Người mua\)<\/dt><dd[^>]*>0\s*₫/);
+  assert.match(free, /Cước giao thẳng<\/dt><dd[^>]*>0\s*₫/);
 });
 
 test('unpaid inspection breakdown hides the redundant Phase 2 unpaid product price row', () => {

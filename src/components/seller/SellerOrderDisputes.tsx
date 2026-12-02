@@ -37,6 +37,7 @@ import {
 } from '../../services/userReportService';
 import { SellerDisputeResponseModal } from './SellerDisputeResponseModal';
 import { notificationWsClient } from '../../services/notificationWsClient';
+import { observeResourceChanges } from '../../services/observeResourceChanges';
 import { getSellerDisputeResponseState, formatDisputeDateTime } from '../../utils/orders/orderDispute';
 import { DisputeEvidenceThumbnail } from '../common/DisputeEvidenceThumbnail';
 import { shippingService } from '../../services/shippingService';
@@ -48,6 +49,8 @@ interface Props {
   onOpenPost?: (postId: string) => void;
   getReasonLabel: (reason: ReportReasonCode | string) => string;
   lang?: Language;
+  initialReportId?: string;
+  onCloseInitialReport?: () => void;
 }
 
 const returnStatusLabels: Record<string, string> = {
@@ -73,7 +76,7 @@ function isOpenForResponses(report: SellerOrderDisputeDto) {
   return getSellerDisputeResponseState(report) === 'available';
 }
 
-export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, lang = 'vi' }: Props) {
+export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, lang = 'vi', initialReportId, onCloseInitialReport }: Props) {
   const [reports, setReports] = useState<SellerOrderDisputeDto[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -89,10 +92,25 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
 
   // Timeline modal
   const [timelineReport, setTimelineReport] = useState<UserReportResponseDto | null>(null);
-  const [timelineReportId, setTimelineReportId] = useState<string | null>(null);
+  const [timelineReportId, setTimelineReportId] = useState<string | null>(initialReportId ?? null);
+  const [timelineRefresh, setTimelineRefresh] = useState(0);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState<string | null>(null);
   const [returnShipment, setReturnShipment] = useState<ShipmentBackend | null>(null);
+
+  useEffect(() => {
+    if (initialReportId) {
+      setTimelineReportId(initialReportId);
+    }
+  }, [initialReportId]);
+
+  const closeTimelineModal = useCallback(() => {
+    const closingInitial = Boolean(initialReportId && timelineReportId === initialReportId);
+    setTimelineReportId(null);
+    if (closingInitial) {
+      onCloseInitialReport?.();
+    }
+  }, [initialReportId, timelineReportId, onCloseInitialReport]);
 
   // Media preview lightbox
   const [preview, setPreview] = useState<EvidenceView | null>(null);
@@ -161,12 +179,23 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
     };
   }, [page, refresh]);
 
-  // Subscribe to real-time notification
+  // Subscribe to real-time notification and resource changes
   useEffect(() => {
     return notificationWsClient.subscribeListener((notification) => {
-      if (notification.referenceType === 'REPORT') setRefresh((value) => value + 1);
+      if (notification.referenceType === 'REPORT') {
+        setRefresh((value) => value + 1);
+        setTimelineRefresh((value) => value + 1);
+      }
     });
   }, []);
+
+  useEffect(
+    () => observeResourceChanges(['REPORT', 'ORDER', 'SHIPMENT'], () => {
+      setRefresh((value) => value + 1);
+      setTimelineRefresh((value) => value + 1);
+    }),
+    [],
+  );
 
   // Handle timeline report modal loading
   useEffect(() => {
@@ -216,7 +245,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
     return () => {
       active = false;
     };
-  }, [timelineReportId]);
+  }, [timelineReportId, timelineRefresh]);
 
   // Esc key closes preview lightbox
   useEffect(() => {
@@ -385,7 +414,11 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
             return (
               <div
                 key={report.id}
-                className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-xs hover:shadow-md transition-all space-y-4"
+                className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs hover:shadow-md transition-all space-y-4 ${
+                  initialReportId && report.id === initialReportId
+                    ? 'border-[#c34c36] ring-2 ring-[#c34c36]/25'
+                    : 'border-gray-200'
+                }`}
               >
                 {/* Card Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-gray-100">
@@ -672,7 +705,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
       {typeof document !== 'undefined' && timelineReportId && createPortal(
         <div
           className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-hidden animate-fadeIn"
-          onClick={() => setTimelineReportId(null)}
+          onClick={closeTimelineModal}
         >
           <div
             className="relative bg-white rounded-2xl max-w-xl w-full h-[88vh] max-h-[88vh] shadow-2xl border border-gray-200 flex flex-col overflow-hidden text-[#24263e]"
@@ -688,7 +721,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
               </div>
               <button
                 type="button"
-                onClick={() => setTimelineReportId(null)}
+                onClick={closeTimelineModal}
                 className="w-8 h-8 rounded-full hover:bg-white/10 text-white/70 hover:text-white flex items-center justify-center font-bold transition cursor-pointer"
               >
                 <X className="w-4 h-4" />

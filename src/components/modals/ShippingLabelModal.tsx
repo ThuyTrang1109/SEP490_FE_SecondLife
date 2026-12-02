@@ -104,7 +104,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
         return 'Hoàn Trả: Người Mua ➔ kho người bán';
       case 'SELLER_TO_BUYER':
       default:
-        return 'Giao trực tiếp (Người Bán ➔ Người Mua)';
+        return 'Giao thẳng';
     }
   };
 

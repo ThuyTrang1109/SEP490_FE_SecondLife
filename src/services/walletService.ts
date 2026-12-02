@@ -567,6 +567,8 @@ export const walletService = {
       evidenceUrl?: string;
       evidenceUrls?: string[];
       targetStaffId?: string;
+      sourceAccountId?: string;
+      bankTransactionRef?: string;
     },
   ): Promise<WalletWithdrawalResponseDto> {
     const res = await request<WalletWithdrawalResponseDto>(
@@ -582,6 +584,8 @@ export const walletService = {
           ...(extra?.evidenceUrl ? { evidenceUrl: extra.evidenceUrl } : {}),
           ...(extra?.evidenceUrls ? { evidenceUrls: extra.evidenceUrls } : {}),
           ...(extra?.targetStaffId ? { targetStaffId: extra.targetStaffId } : {}),
+          ...(extra?.sourceAccountId ? { sourceAccountId: extra.sourceAccountId } : {}),
+          ...(extra?.bankTransactionRef ? { bankTransactionRef: extra.bankTransactionRef } : {}),
         }),
         requiresAuth: true,
       },
@@ -811,12 +815,21 @@ export interface WalletWithdrawalResponseDto {
   exceptionReason?: string | null;
   exceptionEvidenceUrls?: string[];
   walletStatus?: string | null;
+  sourceAccountId?: string | null;
+  sourceAccountCode?: string | null;
+  sourceBankName?: string | null;
+  sourceAccountNumberMasked?: string | null;
+  bankTransactionRef?: string | null;
+  fundTransactionId?: string | null;
+  reconciliationStatus?: string | null;
   reviewedBy?: string | null;
   reviewedAt?: string | null;
   adminNote?: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type WalletWithdrawalDto = WalletWithdrawalResponseDto;
 
 export interface WalletWithdrawalStatusHistoryItem {
   oldStatus?: string | null;
@@ -845,6 +858,8 @@ export interface WalletWithdrawalReviewRequestDto {
   evidenceUrl?: string;
   evidenceUrls?: string[];
   targetStaffId?: string;
+  sourceAccountId?: string;
+  bankTransactionRef?: string;
 }
 
 export interface SavedBankAccount {

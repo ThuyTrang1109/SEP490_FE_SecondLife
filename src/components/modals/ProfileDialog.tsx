@@ -226,7 +226,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
   const [gender, setGender] = useState<'male' | 'female' | 'other' | ''>(
     currentUser.gender ? (currentUser.gender.toLowerCase() as 'male' | 'female' | 'other') : ''
   );
-  const [birthday, setBirthday] = useState(currentUser.birthday || '');
   const [bankName, setBankName] = useState(currentUser.bankAccount?.bankName || '');
   const [isCustomBank, setIsCustomBank] = useState(false);
   const [accountNumber, setAccountNumber] = useState(
@@ -773,7 +772,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       } else {
         setGender('');
       }
-      if (currentUser.birthday) setBirthday(currentUser.birthday);
       if (currentUser.bankAccount) {
         if (currentUser.bankAccount.bankName) setBankName(currentUser.bankAccount.bankName);
         if (currentUser.bankAccount.accountNumber) {
@@ -1704,7 +1702,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       name.trim() !== (currentUser.name || '').trim() ||
       phone.trim() !== (currentUser.phone || '').trim() ||
       (gender || '') !== (currentUser.gender ? currentUser.gender.toLowerCase() : '') ||
-      (birthday || '') !== (currentUser.birthday || '') ||
       (Boolean(avatarUrl) && avatarUrl !== currentUser.avatar);
 
     if (isCurrentSeller && activeTab === 'info') {
@@ -1717,15 +1714,17 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
         return;
       }
     }
-    const bankError = validateBankAccountFields({
-      bankName,
-      accountNumber,
-      accountHolder,
-      lang,
-    });
-    if (bankError) {
-      setSaveError(bankError);
-      return;
+    if (activeTab !== 'info') {
+      const bankError = validateBankAccountFields({
+        bankName,
+        accountNumber,
+        accountHolder,
+        lang,
+      });
+      if (bankError) {
+        setSaveError(bankError);
+        return;
+      }
     }
     setIsSaving(true);
 
@@ -1769,7 +1768,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       }),
       avatar: avatarUrl || currentUser.avatar,
       gender: gender || undefined,
-      birthday,
       bankAccount: {
         bankName,
         accountNumber,
@@ -2289,41 +2287,23 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         )}
                       </div>
 
-                      {/* Phone & Birthday */}
+                      {/* Phone */}
                       {currentRole !== 'admin' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-xs font-bold text-slate-700 mb-1.5 block">
-                              {lang === 'vi' ? 'Số điện thoại' : 'Phone Number'}
-                            </label>
-                            <div className="relative">
-                              <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                              <input
-                                type="text"
-                                value={phone}
-                                disabled={!isEditing}
-                                onChange={(e) => setPhone(e.target.value)}
-                                required
-                                placeholder="0912 345 678"
-                                className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:border-[#c34c36] focus:ring-2 focus:ring-[#c34c36]/15 transition shadow-2xs disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-default"
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className="text-xs font-bold text-slate-700 mb-1.5 block">
-                              {lang === 'vi' ? 'Ngày sinh' : 'Date of Birth'}
-                            </label>
-                            <div className="relative">
-                              <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                              <input
-                                type="date"
-                                value={birthday}
-                                disabled={!isEditing}
-                                onChange={(e) => setBirthday(e.target.value)}
-                                className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:border-[#c34c36] focus:ring-2 focus:ring-[#c34c36]/15 transition shadow-2xs disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-default"
-                              />
-                            </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 mb-1.5 block">
+                            {lang === 'vi' ? 'Số điện thoại' : 'Phone Number'}
+                          </label>
+                          <div className="relative">
+                            <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={phone}
+                              disabled={!isEditing}
+                              onChange={(e) => setPhone(e.target.value)}
+                              required
+                              placeholder="0912 345 678"
+                              className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:border-[#c34c36] focus:ring-2 focus:ring-[#c34c36]/15 transition shadow-2xs disabled:bg-slate-50 disabled:text-slate-600 disabled:cursor-default"
+                            />
                           </div>
                         </div>
                       )}
@@ -3158,25 +3138,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                       )}
                     </div>
                   )}
-                </div>
-
-                <div className="p-3.5 rounded-xl border border-gray-200 bg-white flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-4 h-4 text-slate-500" />
-                    <div>
-                      <span className="text-xs font-bold text-slate-900 block">
-                        {lang === 'vi' ? 'Xác thực 2 bước (2FA qua SMS)' : 'Two-Factor Authentication (2FA SMS)'}
-                      </span>
-                      <span className="text-[11px] text-slate-500">
-                        {lang === 'vi'
-                          ? 'Gửi mã OTP xác nhận mỗi khi chuyển tiền Escrow'
-                          : 'Sends an OTP confirmation code whenever transferring Escrow funds'}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                    {lang === 'vi' ? 'Đang bật' : 'Enabled'}
-                  </span>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-gray-200 bg-white flex items-center justify-between">
@@ -4461,7 +4422,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                       setName(currentUser?.name || '');
                       setPhone(currentUser?.phone || '');
                       setAddress(currentUser?.address || '');
-                      setBirthday(currentUser?.birthday || '');
                       setGender(
                         currentUser?.gender ? (currentUser.gender.toLowerCase() as 'male' | 'female' | 'other') : ''
                       );

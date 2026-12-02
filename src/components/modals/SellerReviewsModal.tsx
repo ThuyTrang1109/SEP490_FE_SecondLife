@@ -18,12 +18,14 @@ import {
   orderService,
   getStoredUser,
   orderReviewService,
+  sellerService,
 } from '../../services';
 
 interface SellerReviewsModalProps {
   isOpen: boolean;
   sellerId: string;
   sellerName: string;
+  isVerified?: boolean;
   onClose: () => void;
   lang?: Language;
 }
@@ -32,6 +34,7 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
   isOpen,
   sellerId,
   sellerName,
+  isVerified,
   onClose,
   lang = 'vi'
 }) => {
@@ -43,6 +46,13 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
   const [realBackendReviews, setRealBackendReviews] = useState<ProductReview[]>([]);
   const [orderMap, setOrderMap] = useState<Record<string, any>>({});
   const [isLoadingRep, setIsLoadingRep] = useState(false);
+  const [resolvedEkycVerified, setResolvedEkycVerified] = useState<boolean>(Boolean(isVerified));
+
+  useEffect(() => {
+    if (typeof isVerified === 'boolean') {
+      setResolvedEkycVerified(isVerified);
+    }
+  }, [isVerified]);
 
   useEffect(() => {
     if (!isOpen || !sellerId) return;
@@ -61,11 +71,17 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
         ? orderService.getSellerOrders(0, 50).then((r) => r.content || []).catch(() => [] as any[])
         : orderService.getBuyerOrders(0, 50).then((r) => r.content || []).catch(() => [] as any[]),
       orderReviewService.getSellerReviews(sellerId, 0, 50).catch(() => ({ items: [] })),
+      isSelf && typeof isVerified !== 'boolean'
+        ? sellerService.getMyVerification().catch(() => null)
+        : Promise.resolve(null),
     ])
-      .then(([rep, historyRes, myOrders, backendReviewsRes]) => {
+      .then(([rep, historyRes, myOrders, backendReviewsRes, myVerification]) => {
         if (!isMounted) return;
         if (rep) setReputation(rep);
         setHistoryItems(historyRes?.items || []);
+        if (typeof isVerified !== 'boolean' && isSelf) {
+          setResolvedEkycVerified(myVerification?.status === 'APPROVED');
+        }
 
         const mapped: ProductReview[] = ((backendReviewsRes as any)?.items || []).map((r: any) => ({
           id: r.id,
@@ -104,7 +120,7 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, sellerId]);
+  }, [isOpen, sellerId, isVerified]);
 
   useEffect(() => {
     setReviewPage(1);
@@ -214,10 +230,12 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
                 <h3 className="font-extrabold text-base sm:text-lg text-white">
                   {sellerName}
                 </h3>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                  eKYC Verified
-                </span>
+                {resolvedEkycVerified && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <ShieldCheck className="w-3 h-3 text-emerald-300" />
+                    eKYC Verified
+                  </span>
+                )}
               </div>
               <p className="text-xs text-white/70 font-medium">
                 {lang === 'vi'

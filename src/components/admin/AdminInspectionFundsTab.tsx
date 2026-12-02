@@ -28,133 +28,55 @@ interface AdminInspectionFundsTabProps {
 
 function renderInspectionOrderStatus(status?: string | null) {
   const s = String(status || '').toUpperCase();
+  const base =
+    'inline-flex items-center justify-center w-[136px] h-6 px-2 rounded-full text-[10px] font-bold border whitespace-nowrap';
   switch (s) {
     case 'DISPATCHED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-          Đã điều phối
-        </span>
-      );
+      return <span className={`${base} bg-blue-100 text-blue-800 border-blue-200`}>Đã điều phối</span>;
     case 'CANCELLED':
     case 'CANCELED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
-          Đã hủy
-        </span>
-      );
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300`}>Đã hủy</span>;
     case 'COMPLETED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-          Đã hoàn tất
-        </span>
-      );
+      return <span className={`${base} bg-emerald-100 text-emerald-800 border-emerald-200`}>Đã hoàn tất</span>;
     case 'PASSED':
     case 'INSPECTION_PASSED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-          Đạt chuẩn
-        </span>
-      );
+      return <span className={`${base} bg-emerald-100 text-emerald-800 border-emerald-200`}>Đạt chuẩn</span>;
     case 'FAILED':
     case 'REJECTED':
     case 'INSPECTION_FAILED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-          Không đạt chuẩn
-        </span>
-      );
+      return <span className={`${base} bg-rose-100 text-rose-800 border-rose-200`}>Không đạt chuẩn</span>;
     case 'INSPECTING':
     case 'INSPECTION_IN_PROGRESS':
     case 'IN_PROGRESS':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-          Đang kiểm định
-        </span>
-      );
+      return <span className={`${base} bg-amber-100 text-amber-800 border-amber-200`}>Đang kiểm định</span>;
     case 'RECEIVED_AT_CENTER':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
-          Đã nhận tại Hub
-        </span>
-      );
+      return <span className={`${base} bg-cyan-100 text-cyan-800 border-cyan-200`}>Đã nhận tại Hub</span>;
     case 'SHIPPING_TO_CENTER':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
-          Đang giao đến Hub
-        </span>
-      );
+      return <span className={`${base} bg-cyan-100 text-cyan-800 border-cyan-200`}>Đang giao đến Hub</span>;
     case 'WAITING_SELLER_APPROVAL':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-          Chờ người bán duyệt
-        </span>
-      );
+      return <span className={`${base} bg-purple-100 text-purple-800 border-purple-200`}>Chờ người bán duyệt</span>;
     case 'WAITING_BUYER_APPROVAL':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
-          Chờ người mua duyệt
-        </span>
-      );
+      return <span className={`${base} bg-purple-100 text-purple-800 border-purple-200`}>Chờ người mua duyệt</span>;
     case 'WAITING_FEE_PAYMENT':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-          Chờ đóng phí
-        </span>
-      );
+      return <span className={`${base} bg-amber-100 text-amber-800 border-amber-200`}>Chờ đóng phí</span>;
     case 'PAYMENT_EXPIRED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
-          Hết hạn nộp phí
-        </span>
-      );
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-300`}>Hết hạn nộp phí</span>;
     case 'SCHEDULED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
-          Đã lên lịch hẹn
-        </span>
-      );
+      return <span className={`${base} bg-sky-100 text-sky-800 border-sky-200`}>Đã lên lịch hẹn</span>;
     case 'CONFIRMED_PENDING_DISPATCH':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-          Chờ điều phối
-        </span>
-      );
+      return <span className={`${base} bg-blue-100 text-blue-800 border-blue-200`}>Chờ điều phối</span>;
     case 'DELIVERING_TO_BUYER':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 border border-teal-200">
-          Đang giao người mua
-        </span>
-      );
+      return <span className={`${base} bg-teal-100 text-teal-800 border-teal-200`}>Đang giao người mua</span>;
     case 'RETURNING_TO_SELLER':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-200">
-          Đang hoàn trả
-        </span>
-      );
+      return <span className={`${base} bg-orange-100 text-orange-800 border-orange-200`}>Đang hoàn trả</span>;
     case 'RETURNED_TO_SELLER':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-          Đã hoàn trả
-        </span>
-      );
+      return <span className={`${base} bg-rose-100 text-rose-800 border-rose-200`}>Đã hoàn trả</span>;
     case 'DISPUTED':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-300">
-          Đang khiếu nại
-        </span>
-      );
+      return <span className={`${base} bg-yellow-100 text-yellow-800 border-yellow-300`}>Đang khiếu nại</span>;
     case 'PENDING':
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-          Chờ xử lý
-        </span>
-      );
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-200`}>Chờ xử lý</span>;
     default:
-      return (
-        <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-          {status || '—'}
-        </span>
-      );
+      return <span className={`${base} bg-slate-100 text-slate-700 border-slate-200 truncate`}>{status || '—'}</span>;
   }
 }
 

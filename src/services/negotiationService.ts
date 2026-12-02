@@ -28,6 +28,21 @@ export const negotiationService = {
   },
 
   /**
+   * Người bán gửi đề xuất giá ngược lại (counter-offer) cho Người mua
+   * POST /api/v1/negotiations/counter-offer
+   */
+  async createSellerCounterOffer(postId: string, buyerId: string, offeredPrice: number): Promise<Negotiation> {
+    const response = await request<Negotiation>('/v1/negotiations/counter-offer', {
+      method: 'POST',
+      body: JSON.stringify({ postId, buyerId, offeredPrice }),
+      requiresAuth: true,
+    });
+    return ((response as any)?.data !== undefined && (response as any)?.data !== null
+      ? (response as any).data
+      : response) as Negotiation;
+  },
+
+  /**
    * Lấy danh sách thương lượng của Người mua
    * GET /api/v1/negotiations/buyer?page=0&size=10
    */

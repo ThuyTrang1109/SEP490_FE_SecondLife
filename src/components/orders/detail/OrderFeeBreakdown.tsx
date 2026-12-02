@@ -141,7 +141,7 @@ export function OrderFeeBreakdown({
         const purchaseDeliveryFee = detailInspectionDto?.finalShippingFee ?? detailModalOrder.finalShippingFee;
         const purchaseTotalBeforeDeposit = purchaseDeliveryFee == null ? null : purchaseItemPrice + purchaseDeliveryFee;
         const purchaseDeliveryLabel = isAtHome
-          ? (lang === 'vi' ? 'Cước giao hàng (Người bán → Người mua)' : 'Delivery fee (Seller → Buyer)')
+          ? (lang === 'vi' ? 'Cước giao thẳng' : 'Direct delivery fee')
           : (lang === 'vi' ? 'Cước giao hàng (Hub → Người mua)' : 'Delivery fee (Hub → Buyer)');
 
         const totalInspectionCalculatedFee = isAtHome

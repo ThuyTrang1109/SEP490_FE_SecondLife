@@ -67,7 +67,7 @@ export interface OrderCardActionsProps {
 export function OrderCardActions({
   order: ord, orderIsSeller, lang, hasInspection, orderActionLoading, savedAppointment, inboundLabel, hasActiveShipment, hasInboundTracking, buyerInspectionStage, loadingBankPaymentId, confirmingReceiptIds, reviewedOrderIds,
   state: { isOrderReceiptConfirmed, isOrderCancelledOrRefunded, isOrderSellerConfirmed, isInspectorArrivedForOrder, isPartyInspectionFeePending, getPartyInspectionFee, isPartyInspectionFeePaid, isOrderPacked, isOrderUnpaid, getOrderAppointment },
-  actions: { setDetailModalOrder, onOpenChat, renderInspectionDecision, setTrackingOrder, setSchedulingOrder, setSchedulingReadOnly, handleSellerConfirmOrder, handlePromptRejectInspection, onCancelOrder, handlePromptCancelOrder, onRefreshOrders, handlePayInspectionFee, setCreateShipmentOrder, handlePromptCancelInspectionRequest, setCertificateModalOrder, handleSellerAcceptCounterAppointment, handleOpenBankPaymentModal, setConfirmDialog, setConfirmingReceiptIds, onConfirmReceipt, setReviewModalOrder }
+  actions: { setDetailModalOrder, onOpenChat, renderInspectionDecision, setTrackingOrder, setSchedulingOrder, setSchedulingReadOnly, handleSellerConfirmOrder, handlePromptRejectInspection, onCancelOrder, handlePromptCancelOrder, onRefreshOrders, handlePayInspectionFee, setCreateShipmentOrder, handlePromptCancelInspectionRequest, setCertificateModalOrder, handleOpenBankPaymentModal, setConfirmDialog, setConfirmingReceiptIds, onConfirmReceipt, setReviewModalOrder }
 }: OrderCardActionsProps) {
   const isPendingApprovalOrFeeInAction = Boolean(
     !isOrderSellerConfirmed(ord) ||
@@ -648,33 +648,6 @@ export function OrderCardActions({
                   <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
                   <span>{lang === 'vi' ? 'Vào chat xem đề xuất mới' : 'Review Proposal in Chat'}</span>
                 </button>
-              )}
-
-              {/* Inspection Appointment Action for Seller */}
-              {hasInspection && orderIsSeller && (ord.inspectionMethod === 'AT_HOME' || (ord as any).orderType === 'AT_HOME') && isCounteredAppointment && (
-                <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    onClick={() => handleSellerAcceptCounterAppointment(ord.id, savedAppointment)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
-                    title={lang === 'vi' ? 'Đồng ý với lịch hẹn đề xuất mới từ Trung tâm kiểm định' : 'Accept proposed appointment time'}
-                  >
-                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>{lang === 'vi' ? 'Đồng Ý Lịch Mới' : 'Accept New Time'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSchedulingOrder(ord);
-                      setSchedulingReadOnly(false);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap"
-                    title={lang === 'vi' ? 'Chọn lại khung giờ hoặc ngày khác gửi lại cho Hub' : 'Reschedule to another time'}
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{lang === 'vi' ? 'Hẹn lại lịch khác' : 'Reschedule'}</span>
-                  </button>
-                </div>
               )}
 
               {/* Buyer Bank Transfer Escrow Deposit (CHỈ HIỆN KHI ĐƠN HÀNG CHƯA THANH TOÁN TIỀN HÀNG ESCROW BAN ĐẦU) */}

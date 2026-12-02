@@ -36,7 +36,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onTabChange,
   activeOrdersCount,
-  unreadChatsCount = 1,
+  unreadChatsCount = 0,
   currentUser,
   onOpenAuth,
   onLogout,
@@ -319,7 +319,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <MessageSquare className="w-4 h-4" />
             {unreadChatsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#c34c36] rounded-full ring-2 ring-white"></span>
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#c34c36] text-white rounded-full text-[10px] font-black leading-none flex items-center justify-center ring-2 ring-[#24263e]">
+                {unreadChatsCount > 99 ? '99+' : unreadChatsCount}
+              </span>
             )}
           </button>
 
@@ -428,7 +430,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Nav Bar */}
-      <div className="md:hidden border-t border-[#24263e]/15 bg-[#c34c36]/95 px-3 py-1.5 flex items-center justify-around text-[11px] font-medium text-white">
+      <div className="md:hidden border-t border-[#24263e]/15 bg-[#c34c36]/95 px-2 py-1.5 flex items-center justify-around gap-1 overflow-x-auto scrollbar-none text-[11px] font-medium text-white">
         {currentUser && currentRole === 'admin' ? (
           <button
             onClick={() => onTabChange('admin-dashboard')}
@@ -465,8 +467,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
             {currentUser && (currentRole === 'seller' || currentRole === 'staff') && (
               <button
+                onClick={() => onTabChange('seller-dashboard')}
+                className={`flex items-center gap-1 py-1 px-2 rounded-md whitespace-nowrap shrink-0 ${activeTab === 'seller-dashboard' ? 'text-[#24263e] font-bold bg-white shadow-xs' : 'text-white/90'}`}
+              >
+                <Store className="w-3.5 h-3.5" />
+                <span>{lang === 'vi' ? 'Kênh người bán' : 'Seller Hub'}</span>
+              </button>
+            )}
+            {currentUser && (currentRole === 'seller' || currentRole === 'staff') && (
+              <button
                 onClick={() => onTabChange('create-listing')}
-                className={`flex items-center gap-1 py-1 px-2 rounded-md ${activeTab === 'create-listing' ? 'text-[#24263e] font-bold bg-white shadow-xs' : 'text-white/90'}`}
+                className={`flex items-center gap-1 py-1 px-2 rounded-md whitespace-nowrap shrink-0 ${activeTab === 'create-listing' ? 'text-[#24263e] font-bold bg-white shadow-xs' : 'text-white/90'}`}
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>{lang === 'vi' ? 'Đăng tin' : 'Post Listing'}</span>

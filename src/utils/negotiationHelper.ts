@@ -12,9 +12,10 @@ export function isSellerOfferId(id?: string | null): boolean {
   return id.startsWith('seller-offer-') || id.startsWith('seller-sug-');
 }
 
-export function isNegotiationExpired(n: { expiredAt?: string | null }): boolean {
-  if (!n.expiredAt) return false;
-  const exp = new Date(n.expiredAt).getTime();
+export function isNegotiationExpired(n: { expiredAt?: string | null; expiresAt?: string | null }): boolean {
+  const raw = n.expiredAt || (n as any).expiresAt;
+  if (!raw) return false;
+  const exp = new Date(raw).getTime();
   return !isNaN(exp) && exp <= Date.now();
 }
 

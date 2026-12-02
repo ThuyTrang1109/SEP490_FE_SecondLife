@@ -118,10 +118,10 @@ export const formatLalamoveVehicle = (serviceType?: string): { name: string; ico
  * Định dạng tên chặng vận chuyển sang tiếng Việt chuẩn
  */
 export const formatShippingLeg = (leg?: string | null): string => {
-  if (!leg) return 'Người bán → Người mua';
+  if (!leg) return 'Giao thẳng';
   switch (leg.trim().toUpperCase()) {
     case 'SELLER_TO_BUYER':
-      return 'Người bán → Người mua';
+      return 'Giao thẳng';
     case 'SELLER_TO_CENTER':
     case 'SELLER_TO_HUB':
       return 'Người bán → Trung tâm kiểm định';

@@ -4,6 +4,7 @@ import { paths, resolveAppRoute } from '../app/router/paths';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { EscrowOrder, InspectionChecklistItem, Language, UserProfile, InspectionCenter } from '../types';
 import { formatVND } from '../utils/translations';
+import { formatInspectionStatusLabel } from '../utils/enumLabels';
 import { isValidUUID } from '../utils/negotiationHelper';
 import { resolveInspectionCenter } from '../utils/orderUtils';
 import { getInspectionTaskResult, getInspectionTaskStage } from '../utils/inspectionTaskStatus';
@@ -902,7 +903,7 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                     <span className="font-bold text-sm">#{ord.id}</span> - <span>{ord.postTitle}</span>
                   </div>
                   <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-700">
-                    {ord.status}
+                    {formatInspectionStatusLabel(ord.status)}
                   </span>
                 </div>
               ))}
@@ -1647,8 +1648,8 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                                 </p>
                                 {((ord as any).sellerName || (ord as any).sellerPhone) && (
                                   <p className="text-[11px] text-slate-500 font-medium flex items-center gap-2 pl-4">
-                                    <span>👤 {(ord as any).sellerName || 'Người bán'}</span>
-                                    {(ord as any).sellerPhone && <span>📞 {(ord as any).sellerPhone}</span>}
+                                    <span>Người bán: {(ord as any).sellerName || 'Người bán'}</span>
+                                    {(ord as any).sellerPhone && <span>SĐT: {(ord as any).sellerPhone}</span>}
                                   </p>
                                 )}
                                 {ord.appointmentScheduledAt ? (

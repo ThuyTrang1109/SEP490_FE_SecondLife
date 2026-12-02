@@ -6,20 +6,14 @@ import { Listing, Language, UserRole, UserProfile, Negotiation, InspectionPropos
 import {
   MessageSquare,
   Clock,
-  ChevronRight,
   Loader2,
   Tag,
-  Check,
   X,
-  RefreshCw,
-  ShoppingBag,
-  ArrowUpRight,
-  ArrowDownLeft,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   Search,
-  SlidersHorizontal
+  ShieldCheck,
+  Package
 } from 'lucide-react';
 import {
   chatService,
@@ -216,13 +210,13 @@ export const InboxView: React.FC<InboxViewProps> = ({
       let roleLabel: string;
 
       if (isRoomSeller) {
-        roleLabel = lang === 'vi' ? 'Đối tác: Người mua' : 'Partner: Buyer';
+        roleLabel = lang === 'vi' ? 'Người mua' : 'Buyer';
         partnerName =
           (!isNameOfMe(room.buyerName) && room.buyerName) ||
           (lang === 'vi' ? 'Khách hàng' : 'Customer');
         partnerAvatar = room.buyerAvatar || '';
       } else {
-        roleLabel = lang === 'vi' ? 'Đối tác: Người bán' : 'Partner: Seller';
+        roleLabel = lang === 'vi' ? 'Người bán' : 'Seller';
         partnerName =
           (!isNameOfMe(room.sellerName) && room.sellerName) ||
           (lang === 'vi' ? 'Người bán' : 'Seller');
@@ -418,32 +412,130 @@ export const InboxView: React.FC<InboxViewProps> = ({
   }, [selectedRoom, listings, initialListing]);
 
   // Format preview message
-  const formatLastMessage = (rawText?: string) => {
-    if (!rawText) return lang === 'vi' ? 'Bắt đầu cuộc trò chuyện...' : 'Start conversation...';
+  // Structured last-message preview (zero emojis, clean icons + typography)
+  const getLastMessagePreview = (rawText?: string): {
+    text: string;
+    icon?: 'accepted' | 'rejected' | 'pending_offer' | 'expired' | 'cancelled' | 'inspection';
+    tone: 'default' | 'emerald' | 'rose' | 'amber' | 'blue' | 'muted';
+  } => {
+    if (!rawText || !rawText.trim()) {
+      return {
+        text: lang === 'vi' ? 'Bắt đầu cuộc trò chuyện...' : 'Start conversation...',
+        tone: 'muted',
+      };
+    }
+
     const parsed = parseSystemMessage(rawText);
     if (parsed.isSystem) {
       if (parsed.offer) {
         const off = parsed.offer;
+        const isSellerOffer =
+          off.senderRole === 'seller' ||
+          Boolean(off.negotiationId?.startsWith('seller-offer-') || off.negotiationId?.startsWith('seller-sug-'));
+
         if (off.status === 'COMPLETED') {
-          return `${lang === 'vi' ? 'Đã mua theo giá chốt' : 'Purchased at agreed price'} · ${formatVND(off.price)}`;
+          return {
+            text: `${lang === 'vi' ? 'Đã hoàn tất giá' : 'Completed at'} ${formatVND(off.price)}`,
+            icon: 'accepted',
+            tone: 'emerald',
+          };
         }
         if (off.status === 'EXPIRED') {
-          return lang === 'vi' ? 'Thỏa thuận đã hết hạn' : 'Offer expired';
+          return {
+            text: lang === 'vi' ? 'Đề xuất giá đã hết hạn' : 'Offer expired',
+            icon: 'expired',
+            tone: 'muted',
+          };
         }
         if (off.status === 'ACCEPTED') {
-          return `🎉 ${lang === 'vi' ? 'Đã chốt giá:' : 'Agreed price:'} ${formatVND(off.price)}`;
+          return {
+            text: `${lang === 'vi' ? 'Đã chốt giá' : 'Agreed price'}: ${formatVND(off.price)}`,
+            icon: 'accepted',
+            tone: 'emerald',
+          };
         }
         if (off.status === 'REJECTED') {
-          return `❌ ${lang === 'vi' ? 'Từ chối giá:' : 'Rejected:'} ${formatVND(off.price)}`;
+          return {
+            text: `${lang === 'vi' ? 'Từ chối giá' : 'Rejected'}: ${formatVND(off.price)}`,
+            icon: 'rejected',
+            tone: 'rose',
+          };
         }
         if (off.status === 'CANCELLED') {
-          return `[${lang === 'vi' ? 'Đã hủy trả giá' : 'Cancelled offer'}]`;
+          return {
+            text: lang === 'vi' ? 'Đề xuất giá đã bị hủy' : 'Offer cancelled',
+            icon: 'cancelled',
+            tone: 'muted',
+          };
         }
-        return `🤝 ${lang === 'vi' ? 'Đề xuất giá mới:' : 'New offer:'} ${formatVND(off.price)}`;
+        return {
+          text: `${isSellerOffer ? (lang === 'vi' ? 'Người bán đề xuất' : 'Seller offered') : (lang === 'vi' ? 'Đề xuất giá' : 'New offer')}: ${formatVND(off.price)}`,
+          icon: 'pending_offer',
+          tone: 'amber',
+        };
       }
-      return `[Hệ thống] ${parsed.cleanText}`;
+
+      if (parsed.inspectionProposal) {
+        const insp = parsed.inspectionProposal;
+        const st = String(insp.orderStatus || insp.status || 'PENDING').toUpperCase();
+        if (st === 'ACCEPTED') {
+          return { text: lang === 'vi' ? 'Đã chấp nhận đề xuất kiểm định' : 'Inspection proposal accepted', icon: 'inspection', tone: 'emerald' };
+        }
+        if (st === 'REJECTED') {
+          return { text: lang === 'vi' ? 'Đã từ chối đề xuất kiểm định' : 'Inspection proposal rejected', icon: 'rejected', tone: 'rose' };
+        }
+        if (st === 'CANCELLED') {
+          return { text: lang === 'vi' ? 'Đề xuất kiểm định đã bị hủy' : 'Inspection proposal cancelled', icon: 'cancelled', tone: 'muted' };
+        }
+        if (st === 'WAITING_FEE_PAYMENT') {
+          return { text: lang === 'vi' ? 'Đã thống nhất kiểm định · Chờ nộp phí' : 'Inspection agreed · Awaiting fee', icon: 'inspection', tone: 'blue' };
+        }
+        return { text: lang === 'vi' ? 'Đề xuất kiểm định sản phẩm' : 'Product inspection proposal', icon: 'inspection', tone: 'blue' };
+      }
+
+      return {
+        text: parsed.cleanText || (lang === 'vi' ? 'Thông báo hệ thống' : 'System notice'),
+        tone: 'muted',
+      };
     }
-    return rawText;
+
+    // Clean up legacy bracketed system text e.g. "[CHẤP NHẬN ĐỀ XUẤT]: ..."
+    const trimmed = rawText.trim();
+    const bracketMatch = trimmed.match(/^\[([A-ZÀ-Ỹ\s_]+)\]\s*:\s*(.+)$/i);
+    if (bracketMatch) {
+      const label = bracketMatch[1].trim().toUpperCase();
+      const body = bracketMatch[2].trim();
+      if (label.includes('CHẤP NHẬN')) {
+        return { text: body || 'Đã chấp nhận đề xuất kiểm định', icon: 'inspection', tone: 'emerald' };
+      }
+      if (label.includes('TỪ CHỐI')) {
+        return { text: body || 'Đã từ chối đề xuất kiểm định', icon: 'rejected', tone: 'rose' };
+      }
+      if (label.includes('ĐỀ XUẤT') || label.includes('KIỂM ĐỊNH')) {
+        return { text: body || 'Đề xuất kiểm định sản phẩm', icon: 'inspection', tone: 'blue' };
+      }
+      return { text: body, tone: 'default' };
+    }
+
+    return { text: trimmed, tone: 'default' };
+  };
+
+  const getNegotiationStatusBadge = (status: string) => {
+    const normalized = (status || '').toUpperCase();
+    switch (normalized) {
+      case 'ACCEPTED':
+        return { label: lang === 'vi' ? 'Đã chốt giá' : 'Accepted', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      case 'COMPLETED':
+        return { label: lang === 'vi' ? 'Đã hoàn tất' : 'Completed', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      case 'REJECTED':
+        return { label: lang === 'vi' ? 'Đã từ chối' : 'Rejected', className: 'bg-rose-50 text-rose-700 border-rose-200' };
+      case 'CANCELLED':
+        return { label: lang === 'vi' ? 'Đã hủy' : 'Cancelled', className: 'bg-slate-100 text-slate-600 border-slate-200' };
+      case 'EXPIRED':
+        return { label: lang === 'vi' ? 'Đã hết hạn' : 'Expired', className: 'bg-slate-100 text-slate-500 border-slate-200' };
+      default:
+        return { label: lang === 'vi' ? 'Chờ phản hồi' : 'Pending', className: 'bg-amber-50 text-amber-700 border-amber-200' };
+    }
   };
 
   // Filtered rooms
@@ -579,30 +671,38 @@ export const InboxView: React.FC<InboxViewProps> = ({
             }`}
         >
           {/* Header of Conversation List */}
-          <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white shrink-0">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base sm:text-lg font-extrabold text-[#24263e] flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-[#c34c36]" />
-                <span>{lang === 'vi' ? 'Đoạn chat & Đàm phán' : 'Chats & Negotiations'}</span>
+          <div className="px-4 pt-3.5 pb-3 border-b border-slate-200/80 bg-white shrink-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="text-[15px] font-bold text-[#24263e] flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-[#c34c36]/10 text-[#c34c36] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-4 h-4" />
+                </span>
+                <span className="truncate whitespace-nowrap">
+                  {lang === 'vi' ? 'Tin nhắn' : 'Messages'}
+                </span>
               </h2>
 
               {/* View Switcher: Chats vs Negotiations */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl text-xs font-bold">
+              <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('chats')}
-                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${activeTab === 'chats' ? 'bg-white text-[#24263e] shadow-2xs' : 'text-slate-500 hover:text-black'
+                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition cursor-pointer ${activeTab === 'chats'
+                    ? 'bg-white text-[#24263e] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
                     }`}
                 >
-                  {lang === 'vi' ? 'Chat' : 'Chats'}
+                  {lang === 'vi' ? 'Hội thoại' : 'Chats'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('negotiations')}
-                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${activeTab === 'negotiations' ? 'bg-white text-[#24263e] shadow-2xs' : 'text-slate-500 hover:text-black'
+                  className={`px-2.5 py-1 rounded-md whitespace-nowrap transition cursor-pointer ${activeTab === 'negotiations'
+                    ? 'bg-white text-[#24263e] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800'
                     }`}
                 >
-                  {lang === 'vi' ? 'Mặc cả' : 'Offers'}
+                  {lang === 'vi' ? 'Trả giá' : 'Offers'}
                 </button>
               </div>
             </div>
@@ -611,33 +711,33 @@ export const InboxView: React.FC<InboxViewProps> = ({
               <>
                 {/* Search Box */}
                 <div className="relative mb-2.5">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={lang === 'vi' ? 'Tìm kiếm cuộc trò chuyện...' : 'Search conversations...'}
-                    className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-[#24263e] focus:outline-none focus:border-[#c34c36] focus:bg-white transition"
+                    placeholder={lang === 'vi' ? 'Tìm theo tên, sản phẩm...' : 'Search conversations...'}
+                    className="w-full h-9 pl-8.5 pr-8 bg-slate-50 border border-slate-200/90 rounded-xl text-[12.5px] text-[#24263e] placeholder:text-slate-400 focus:outline-none focus:border-[#c34c36] focus:bg-white transition"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
-                {/* Filter Tabs: All vs Unread (Messenger Style) */}
+                {/* Filter Tabs: All vs Unread */}
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setFilterMode('all')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer ${filterMode === 'all'
-                      ? 'bg-[#24263e] text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition cursor-pointer ${filterMode === 'all'
+                      ? 'bg-[#24263e] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                       }`}
                   >
                     {lang === 'vi' ? 'Tất cả' : 'All'}
@@ -646,14 +746,16 @@ export const InboxView: React.FC<InboxViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setFilterMode('unread')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${filterMode === 'unread'
-                      ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition cursor-pointer flex items-center gap-1.5 ${filterMode === 'unread'
+                      ? 'bg-[#c34c36] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
                       }`}
                   >
                     <span>{lang === 'vi' ? 'Chưa đọc' : 'Unread'}</span>
                     {unreadCount > 0 && (
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${filterMode === 'unread' ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] leading-none font-bold ${filterMode === 'unread'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#c34c36]/15 text-[#c34c36]'
                         }`}>
                         {unreadCount}
                       </span>
@@ -666,18 +768,18 @@ export const InboxView: React.FC<InboxViewProps> = ({
 
           {/* ROOMS LIST */}
           {activeTab === 'chats' ? (
-            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100">
+            <div className="flex-1 min-h-0 overflow-y-auto bg-white divide-y divide-slate-100/90">
               {loading ? (
                 <div className="py-20 text-center flex flex-col items-center justify-center gap-2">
                   <Loader2 className="w-6 h-6 text-[#c34c36] animate-spin" />
-                  <p className="text-xs font-semibold text-slate-400">
+                  <p className="text-xs font-medium text-slate-400">
                     {lang === 'vi' ? 'Đang tải hộp thư...' : 'Loading chats...'}
                   </p>
                 </div>
               ) : filteredRooms.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 space-y-2">
                   <MessageSquare className="w-8 h-8 mx-auto text-slate-300" />
-                  <p className="text-xs font-bold text-slate-600">
+                  <p className="text-xs font-semibold text-slate-600">
                     {filterMode === 'unread'
                       ? (lang === 'vi' ? 'Không có tin nhắn chưa đọc nào' : 'No unread messages')
                       : (lang === 'vi' ? 'Không tìm thấy cuộc trò chuyện nào' : 'No conversations found')}
@@ -691,78 +793,107 @@ export const InboxView: React.FC<InboxViewProps> = ({
                   const timeStr = room.updatedAt
                     ? new Date(room.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
                     : '';
+                  const preview = getLastMessagePreview(room.lastMessage);
+                  const isReturning =
+                    isPostUnderInspectionOrReturning({ postId: room.postId, postTitle: room.postTitle }) ||
+                    isPostUnderInspectionOrReturning(room.postId);
+                  const statusBadge = isReturning
+                    ? { label: lang === 'vi' ? 'Đang hoàn hàng' : 'Returning', className: 'bg-amber-50 text-amber-700 border-amber-200/80' }
+                    : room.postStatus
+                      ? getChatPostStatusBadge(room.postStatus, lang)
+                      : null;
+
+                  const previewToneClass =
+                    preview.tone === 'emerald'
+                      ? 'text-emerald-700'
+                      : preview.tone === 'rose'
+                        ? 'text-rose-600'
+                        : preview.tone === 'amber'
+                          ? 'text-amber-700'
+                          : preview.tone === 'blue'
+                            ? 'text-blue-700'
+                            : unread
+                              ? 'text-slate-800'
+                              : 'text-slate-500';
 
                   return (
                     <div
                       key={room.id}
                       onClick={() => handleSelectRoom(room)}
-                      className={`p-3.5 transition cursor-pointer flex items-center gap-3 relative ${isSelected
-                        ? 'bg-white md:border-l-4 md:border-l-[#c34c36] shadow-2xs'
+                      className={`px-3.5 py-3 transition cursor-pointer flex items-center gap-3 relative ${isSelected
+                        ? 'bg-[#c34c36]/[0.05] md:border-l-[3px] md:border-l-[#c34c36]'
                         : unread
-                          ? 'bg-blue-50/40 hover:bg-blue-50/60'
-                          : 'hover:bg-slate-100/60'
+                          ? 'bg-slate-50/80 hover:bg-slate-100/70'
+                          : 'hover:bg-slate-50/90'
                         }`}
                     >
-                      {/* Partner avatar */}
-                      <UserAvatar
-                        src={partnerAvatar}
-                        name={partnerName}
-                        className="w-12 h-12 rounded-xl border border-slate-200"
-                        role={isRoomSeller ? 'buyer' : 'seller'}
-                      />
+                      {/* Clean Circular Partner Avatar with optional mini product thumb */}
+                      <div className="relative shrink-0">
+                        <UserAvatar
+                          src={partnerAvatar}
+                          name={partnerName}
+                          className="w-11 h-11 rounded-full border border-slate-200/80"
+                          role={isRoomSeller ? 'buyer' : 'seller'}
+                        />
+                        {room.postImageUrl && (
+                          <img
+                            src={room.postImageUrl}
+                            alt=""
+                            className="w-5 h-5 rounded-md object-cover border border-white shadow-xs absolute -right-0.5 -bottom-0.5 bg-slate-100"
+                          />
+                        )}
+                      </div>
 
-                      {/* Content info */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1 mb-0.5">
-                          <span className={`text-xs truncate ${unread ? 'font-black text-[#24263e]' : 'font-bold text-slate-800'}`}>
-                            {partnerName}
-                          </span>
+                      {/* Clean 3-Line Content Hierarchy */}
+                      <div className="flex-1 min-w-0 space-y-0.5">
+                        {/* Line 1: Partner Name + Subtle Role + Timestamp */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={`text-[13px] truncate ${unread ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>
+                              {partnerName}
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-400 shrink-0">
+                              · {roleLabel}
+                            </span>
+                          </div>
                           {timeStr && (
-                            <span className={`text-[10px] shrink-0 ${unread ? 'text-blue-600 font-bold' : 'text-slate-400 font-medium'}`}>
+                            <span className={`text-[11px] shrink-0 tabular-nums ${unread ? 'text-[#c34c36] font-semibold' : 'text-slate-400'}`}>
                               {timeStr}
                             </span>
                           )}
                         </div>
 
-                        {/* Partner role & listing title & status */}
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                          <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${isRoomSeller
-                            ? 'bg-blue-50 text-blue-800 border-blue-200'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                            }`}>
-                            {roleLabel}
+                        {/* Line 2: Product Title + Single Inline Status Pill */}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11.5px] text-slate-500 truncate flex items-center gap-1 min-w-0" title={room.postTitle || undefined}>
+                            <Package className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span className="truncate">{room.postTitle || (lang === 'vi' ? 'Sản phẩm' : 'Listing')}</span>
                           </span>
-                          {room.postStatus && (() => {
-                            const isReturning = isPostUnderInspectionOrReturning({ postId: room.postId, postTitle: room.postTitle }) || isPostUnderInspectionOrReturning(room.postId);
-                            if (isReturning) {
-                              return (
-                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded border bg-amber-50 text-amber-800 border-amber-300">
-                                  {lang === 'vi' ? 'Đang hoàn hàng' : 'Returning'}
-                                </span>
-                              );
-                            }
-                            const badge = getChatPostStatusBadge(room.postStatus, lang);
-                            return badge ? (
-                              <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${badge.className}`}>
-                                {badge.label}
-                              </span>
-                            ) : null;
-                          })()}
-                          <span className="text-[11px] text-slate-500 truncate" title={room.postTitle || undefined}>
-                            • {room.postTitle || 'Sản phẩm'}
-                          </span>
+                          {statusBadge && (
+                            <span className={`text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 whitespace-nowrap leading-none ${statusBadge.className}`}>
+                              {statusBadge.label}
+                            </span>
+                          )}
                         </div>
 
-                        {/* Last message preview */}
-                        <p className={`text-xs truncate ${unread ? 'font-bold text-slate-900' : 'text-slate-500 font-normal'}`}>
-                          {formatLastMessage(room.lastMessage)}
-                        </p>
+                        {/* Line 3: Clean Icon + Last Message Preview + Unread Dot */}
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <div className={`flex items-center gap-1.5 min-w-0 text-[12px] ${previewToneClass} ${unread ? 'font-semibold' : 'font-normal'}`}>
+                            {preview.icon === 'accepted' && <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />}
+                            {preview.icon === 'rejected' && <XCircle className="w-3.5 h-3.5 shrink-0 text-rose-500" />}
+                            {preview.icon === 'pending_offer' && <Tag className="w-3.5 h-3.5 shrink-0 text-amber-600" />}
+                            {preview.icon === 'expired' && <Clock className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                            {preview.icon === 'cancelled' && <XCircle className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                            {preview.icon === 'inspection' && (
+                              <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${preview.tone === 'emerald' ? 'text-emerald-600' : 'text-blue-600'}`} />
+                            )}
+                            <span className="truncate">{preview.text}</span>
+                          </div>
+                          {unread && (
+                            <span className="w-2 h-2 rounded-full bg-[#c34c36] shrink-0" title="Tin nhắn chưa đọc" />
+                          )}
+                        </div>
                       </div>
-
-                      {/* Messenger Unread Blue Dot Badge */}
-                      {unread && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0 shadow-xs" title="Tin nhắn chưa đọc" />
-                      )}
                     </div>
                   );
                 })
@@ -770,48 +901,51 @@ export const InboxView: React.FC<InboxViewProps> = ({
             </div>
           ) : (
             /* NEGOTIATIONS LIST SUB-VIEW */
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              <div className="flex items-center gap-2 mb-2">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/50">
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setNegotiationTab('seller')}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition ${negotiationTab === 'seller' ? 'bg-[#24263e] text-white shadow-xs' : 'bg-white border text-slate-600'
+                  className={`flex-1 py-1.5 text-[11.5px] font-semibold rounded-lg transition cursor-pointer whitespace-nowrap ${negotiationTab === 'seller' ? 'bg-white text-[#24263e] shadow-2xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                 >
-                  Khách mặc cả ({sellerNegotiations.length})
+                  Khách trả giá ({sellerNegotiations.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setNegotiationTab('buyer')}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-xl transition ${negotiationTab === 'buyer' ? 'bg-[#24263e] text-white shadow-xs' : 'bg-white border text-slate-600'
+                  className={`flex-1 py-1.5 text-[11.5px] font-semibold rounded-lg transition cursor-pointer whitespace-nowrap ${negotiationTab === 'buyer' ? 'bg-white text-[#24263e] shadow-2xs' : 'text-slate-500 hover:text-slate-800'
                     }`}
                 >
-                  Tôi mặc cả ({buyerNegotiations.length})
+                  Tôi trả giá ({buyerNegotiations.length})
                 </button>
               </div>
 
               {(negotiationTab === 'seller' ? sellerNegotiations : buyerNegotiations).map((neg) => {
                 const foundListing = listings?.find((l) => l.id === neg.postId);
                 const isActionLoading = actionInProgressId === neg.id;
+                const stBadge = getNegotiationStatusBadge(neg.status);
 
                 return (
-                  <div key={neg.id} className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#24263e] truncate max-w-[180px]">
+                  <div key={neg.id} className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12.5px] font-semibold text-[#24263e] truncate">
                         {foundListing?.title || neg.postTitle || 'Sản phẩm'}
                       </span>
-                      <span className="text-xs font-black text-[#c34c36]">
+                      <span className="text-[12.5px] font-bold text-[#c34c36] shrink-0">
                         {formatVND(neg.offeredPrice)}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span>Trạng thái: <strong>{neg.status}</strong></span>
+                      <span className={`px-2 py-0.5 rounded-md border text-[10.5px] font-semibold ${stBadge.className}`}>
+                        {stBadge.label}
+                      </span>
                       <button
                         type="button"
                         disabled={isActionLoading}
                         onClick={() => void handleOpenNegotiationChat(neg)}
-                        className="text-blue-600 font-bold hover:underline cursor-pointer disabled:opacity-50"
+                        className="text-[#c34c36] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                       >
                         {lang === 'vi' ? 'Vào chat' : 'Open chat'}
                       </button>

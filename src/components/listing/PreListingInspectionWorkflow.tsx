@@ -268,7 +268,7 @@ function InspectionOrderFeeDetails({
             {isAtCenter ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span>{vi ? '• Cước Lalamove chặng 1 (Kho người bán ➔ Trung tâm kiểm định):' : '• Leg 1 Lalamove courier (to Hub):'}</span>
+                  <span>{vi ? '• Cước Lalamove chặng 1 (Kho người bán → Trung tâm kiểm định):' : '• Leg 1 Lalamove courier (to Hub):'}</span>
                   <span className="font-bold text-slate-800">{formatVND(shippingFee)}</span>
                 </div>
                 <div className="flex items-center justify-between">

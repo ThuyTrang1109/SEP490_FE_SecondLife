@@ -95,13 +95,13 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
   const formatLegTitle = () => {
     switch (leg) {
       case 'SELLER_TO_CENTER':
-        return 'Chặng 1: Kho người bán ➔ trung tâm kiểm định';
+        return 'Chặng 1: Kho người bán → trung tâm kiểm định';
       case 'CENTER_TO_BUYER':
-        return 'Chặng 2: Trung tâm kiểm định ➔ Người Mua';
+        return 'Chặng 2: Trung tâm kiểm định → Người Mua';
       case 'CENTER_TO_SELLER':
-        return 'Hoàn Trả: Trung tâm kiểm định ➔ kho người bán';
+        return 'Hoàn Trả: Trung tâm kiểm định → kho người bán';
       case 'BUYER_TO_SELLER':
-        return 'Hoàn Trả: Người Mua ➔ kho người bán';
+        return 'Hoàn Trả: Người Mua → kho người bán';
       case 'SELLER_TO_BUYER':
       default:
         return 'Giao thẳng';
@@ -365,7 +365,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
         {reconcileNotice && (
           <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-2xl text-xs text-blue-900 font-semibold flex items-center justify-between">
             <span>{reconcileNotice}</span>
-            <button onClick={() => setReconcileNotice(null)} className="text-blue-500 hover:text-blue-700">✕</button>
+            <button onClick={() => setReconcileNotice(null)} className="text-blue-500 hover:text-blue-700">×</button>
           </div>
         )}
 

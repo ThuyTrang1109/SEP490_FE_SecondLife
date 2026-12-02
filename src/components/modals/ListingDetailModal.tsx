@@ -602,7 +602,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                         <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.2 flex-wrap">
                           <span className="flex items-center text-amber-500 font-bold">
                             <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400 mr-0.5" />
-                            {realSellerRating ? `${realSellerRating} ⭐` : (listing.sellerRating || (lang === 'vi' ? 'Người bán mới' : 'New'))}
+                            {realSellerRating ? `${realSellerRating} / 5` : (listing.sellerRating || (lang === 'vi' ? 'Người bán mới' : 'New'))}
                           </span>
                           <span>•</span>
                           <span>{totalSellerEvaluated} {lang === 'vi' ? 'đánh giá' : 'reviews'}</span>
@@ -883,7 +883,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               <div className="text-[11px] text-slate-600 bg-white p-2 rounded-lg border border-gray-200 flex items-center justify-between">
                 <span className="text-slate-500">{lang === 'vi' ? 'Khả năng tháo rời linh kiện:' : 'Disassembly capability:'}</span>
                 <span className={`font-bold px-2 py-0.5 rounded text-[10.5px] ${canDisassemble ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-700'}`}>
-                  {canDisassemble ? (lang === 'vi' ? '✓ Có thể tháo rời' : 'Disassemblable') : (lang === 'vi' ? 'Nguyên khối' : 'Non-disassemblable')}
+                  {canDisassemble ? (lang === 'vi' ? 'Có thể tháo rời' : 'Disassemblable') : (lang === 'vi' ? 'Nguyên khối' : 'Non-disassemblable')}
                 </span>
               </div>
             )}
@@ -1040,7 +1040,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                             key={tIdx}
                             className="px-1.5 py-0.2 rounded-md bg-white border border-gray-200 text-[9px] font-semibold text-slate-600"
                           >
-                            ✓ {tag}
+                            {tag}
                           </span>
                         ))}
                       </div>

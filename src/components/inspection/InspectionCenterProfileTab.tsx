@@ -672,7 +672,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
             onClick={() => setSaveSuccess(null)}
             className="text-emerald-700 hover:text-emerald-900 text-sm font-bold ml-2 cursor-pointer"
           >
-            ✕
+            ×
           </button>
         </div>
       )}
@@ -689,7 +689,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
             onClick={() => setSaveError(null)}
             className="text-rose-700 hover:text-rose-900 text-sm font-bold ml-2 cursor-pointer"
           >
-            ✕
+            ×
           </button>
         </div>
       )}

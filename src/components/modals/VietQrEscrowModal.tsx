@@ -226,7 +226,7 @@ export const VietQrEscrowModal: React.FC<VietQrEscrowModalProps> = ({
             <div className="p-3.5 bg-rose-50 border border-rose-300 rounded-2xl text-rose-900 font-semibold flex items-center gap-3">
               <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
               <div>
-                <h5 className="font-bold text-sm text-rose-800">⚠️ Mã ký quỹ đã quá hạn (15 Phút Backend)</h5>
+                <h5 className="font-bold text-sm text-rose-800">Mã ký quỹ đã quá hạn (15 phút)</h5>
                 <p className="text-[11px] text-rose-700">
                   Thời hạn ký quỹ theo dữ liệu Backend đã kết thúc. Vui lòng không chuyển khoản vào mã này nữa để tránh đơn bị tự động hủy.
                 </p>
@@ -304,7 +304,7 @@ export const VietQrEscrowModal: React.FC<VietQrEscrowModalProps> = ({
                     onClick={() => copyToClipboard(String(remainingToPay), 'amount')}
                     className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer disabled:opacity-40"
                   >
-                    {copiedField === 'amount' ? '✓ Đã chép' : 'Sao chép'}
+                    {copiedField === 'amount' ? 'Đã chép' : 'Sao chép'}
                   </button>
                 </div>
               </div>
@@ -319,7 +319,7 @@ export const VietQrEscrowModal: React.FC<VietQrEscrowModalProps> = ({
                     onClick={() => copyToClipboard(transferContent, 'content')}
                     className="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-[10px] transition cursor-pointer disabled:opacity-40"
                   >
-                    {copiedField === 'content' ? '✓ Đã chép' : 'Sao chép'}
+                    {copiedField === 'content' ? 'Đã chép' : 'Sao chép'}
                   </button>
                 </div>
               </div>
@@ -339,7 +339,7 @@ export const VietQrEscrowModal: React.FC<VietQrEscrowModalProps> = ({
                     onClick={() => copyToClipboard(bankAccountNumber, 'account')}
                     className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer disabled:opacity-40"
                   >
-                    {copiedField === 'account' ? '✓ Đã chép' : 'Sao chép'}
+                    {copiedField === 'account' ? 'Đã chép' : 'Sao chép'}
                   </button>
                 </div>
               </div>

@@ -1690,25 +1690,25 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                   <div className="p-3 bg-white rounded-xl border border-purple-200 shadow-2xs space-y-1">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Thời gian:</span>
                     <span className="font-black text-purple-950 text-sm">
-                      🕒  {activeOrder.appointmentScheduledAt ? new Date(activeOrder.appointmentScheduledAt).toLocaleString('vi-VN') : 'Chưa chốt giờ'}
+                      {activeOrder.appointmentScheduledAt ? new Date(activeOrder.appointmentScheduledAt).toLocaleString('vi-VN') : 'Chưa chốt giờ'}
                     </span>
                   </div>
 
                   <div className="p-3 bg-white rounded-xl border border-purple-200 shadow-2xs space-y-1">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Địa chỉ nhà người bán (Khảo sát tận nơi):</span>
                     <span className="font-extrabold text-slate-800 text-xs block leading-snug">
-                      📍 {resolvedSellerAddress}
+                      Địa chỉ: {resolvedSellerAddress}
                     </span>
                     <div className="text-[11px] text-slate-600 font-medium flex items-center gap-2 pt-0.5">
-                      <span>👤 {resolvedSellerName}</span>
-                      <span>📞 {resolvedSellerPhone}</span>
+                      <span>Người bán: {resolvedSellerName}</span>
+                      <span>SĐT: {resolvedSellerPhone}</span>
                     </div>
                   </div>
                 </div>
 
                 {(activeOrder.appointmentNote || (activeOrder as any).note) && (
                   <div className="text-[11px] text-purple-900 italic bg-white/90 p-2.5 rounded-lg border border-purple-200">
-                    💬 <strong>Ghi chú đón KTV từ người bán:</strong> {activeOrder.appointmentNote || (activeOrder as any).note}
+                    <strong>Ghi chú đón KTV từ người bán:</strong> {activeOrder.appointmentNote || (activeOrder as any).note}
                   </div>
                 )}
 
@@ -2063,7 +2063,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                             Khảo sát & đo kiểm tại nhà người bán
                           </div>
                           <div className="text-slate-800 font-bold leading-snug">
-                            📍 {resolvedSellerAddress}
+                            Địa chỉ: {resolvedSellerAddress}
                           </div>
                           <div className="text-slate-500 text-[11px]">
                             Người bán: {resolvedSellerName} • SĐT: {resolvedSellerPhone}
@@ -2558,7 +2558,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                           )}
 
                           <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/60 text-white">
-                            Ảnh #{idx + 1} {item.status === 'success' ? '✓' : ''}
+                            Ảnh #{idx + 1} {item.status === 'success' ? '(Đã tải)' : ''}
                           </span>
                         </div>
                       ))}

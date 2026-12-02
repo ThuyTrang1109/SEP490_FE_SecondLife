@@ -1220,7 +1220,7 @@ export const TermsOfServiceAdminTab: React.FC<TermsOfServiceAdminTabProps> = ({
             <div className="p-5 space-y-4 text-xs">
               <p className="text-slate-600 leading-relaxed">
                 Phiên bản <strong>v{scheduleTarget.version}</strong> ({getPolicyTypeLabel(scheduleTarget.policyType)}) sẽ chuyển sang trạng thái{' '}
-                <strong>SCHEDULED</strong> và được hệ thống tự động kích hoạt thành <strong>ACTIVE</strong> đúng thời điểm hiệu lực.
+                <strong>Đã lên lịch</strong> và được hệ thống tự động kích hoạt thành <strong>Đang áp dụng</strong> đúng thời điểm hiệu lực.
               </p>
 
               <div>
@@ -1295,7 +1295,7 @@ export const TermsOfServiceAdminTab: React.FC<TermsOfServiceAdminTabProps> = ({
             <div className="p-5 space-y-4 text-xs">
               <p className="text-slate-600">
                 Phiên bản <strong>v{cancelScheduleTarget.version}</strong> sẽ dừng lịch tự động công bố và quay về trạng thái{' '}
-                <strong>DRAFT</strong> để bạn có thể tiếp tục chỉnh sửa.
+                <strong>Bản nháp</strong> để bạn có thể tiếp tục chỉnh sửa.
               </p>
               <div>
                 <label className="block font-extrabold text-[#24263e] mb-1">Lý do hủy lịch (tùy chọn)</label>

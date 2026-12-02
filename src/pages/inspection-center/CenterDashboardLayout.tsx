@@ -423,7 +423,7 @@ export function CenterDashboardLayout({
                 onClick={() => setActionNotice(null)}
                 className="ml-auto text-emerald-600 hover:text-emerald-800 cursor-pointer p-1"
               >
-                ✕
+                ×
               </button>
             </div>
           )}

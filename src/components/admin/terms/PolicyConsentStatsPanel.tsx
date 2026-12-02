@@ -26,6 +26,7 @@ import {
   getPolicyStatusLabel,
   getPolicyTypeLabel,
 } from './policyAdminHelpers';
+import { formatRoleLabel } from '../../../utils/enumLabels';
 
 interface PolicyConsentStatsPanelProps {
   versions: PolicyVersionSummaryDto[];
@@ -285,7 +286,7 @@ export const PolicyConsentStatsPanel: React.FC<PolicyConsentStatsPanelProps> = (
                       return (
                         <div key={entry.role} className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-[#24263e]">{entry.role}</span>
+                            <span className="font-bold text-[#24263e]">{formatRoleLabel(entry.role)}</span>
                             <span className="text-slate-600 font-semibold">
                               {entry.accepted}/{entry.total} đã đồng ý ({pct}%)
                             </span>

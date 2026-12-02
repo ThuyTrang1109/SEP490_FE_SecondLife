@@ -641,8 +641,8 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
           </div>
           {/* <p className="text-[10px] text-orange-800/80 italic font-medium">
             {lang === 'vi'
-              ? '✓ Hà Nội & lân cận (Bắc Ninh, Hải Phòng, Hưng Yên, Ninh Bình) | ✓ TP. Hồ Chí Minh & lân cận (Đồng Nai, Bình Dương, Vũng Tàu)'
-              : '✓ Hanoi & nearby (Bac Ninh, Hai Phong, Hung Yen, Ninh Binh) | ✓ Ho Chi Minh City & nearby (Dong Nai, Binh Duong, Vung Tau)'}
+              ? 'Hà Nội & lân cận (Bắc Ninh, Hải Phòng, Hưng Yên, Ninh Bình) | TP. Hồ Chí Minh & lân cận (Đồng Nai, Bình Dương, Vũng Tàu)'
+              : 'Hanoi & nearby (Bac Ninh, Hai Phong, Hung Yen, Ninh Binh) | Ho Chi Minh City & nearby (Dong Nai, Binh Duong, Vung Tau)'}
           </p> */}
         </div>
       )}
@@ -747,7 +747,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
                     }}
                     className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs p-1 cursor-pointer"
                   >
-                    ✕
+                    ×
                   </button>
                 )}
               </div>
@@ -864,7 +864,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
       {!readOnly && (
         <div className="pt-1 flex items-center justify-between gap-3">
           <div className="text-[11px] text-slate-500 italic">
-            {isConfirmed && (lang === 'vi' ? '✓ Vị trí đã được ghi nhận vào đơn hàng' : '✓ Location verified')}
+            {isConfirmed && (lang === 'vi' ? 'Vị trí đã được ghi nhận vào đơn hàng' : 'Location verified')}
           </div>
           <button
             type="button"

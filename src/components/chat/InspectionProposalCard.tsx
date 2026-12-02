@@ -1037,7 +1037,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
 
           {/* Zin loss notice */}
           {order.buyerConsentZin === true && <div className="text-[10px] text-amber-800 bg-amber-50/70 p-2 rounded-lg border border-amber-200/60 leading-snug">
-            ✓ <strong>Quy trình tháo máy:</strong> Đã đồng ý mở máy kiểm tra chuyên sâu sẽ mất trạng thái tem zin của nhà sản xuất (Nếu có).
+            <strong>Quy trình tháo máy:</strong> Đã đồng ý mở máy kiểm tra chuyên sâu sẽ mất trạng thái tem zin của nhà sản xuất (Nếu có).
           </div>}
         </div>
 

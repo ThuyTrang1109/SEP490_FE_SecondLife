@@ -65,7 +65,7 @@ export function OrderActionDialog({ confirmDialog, orderActionLoading, onClose }
                 {reasonLength === 0
                   ? 'Bắt buộc trên 10 ký tự và dưới 100 ký tự'
                   : isReasonValid
-                    ? `✓ Hợp lệ (${reasonLength} ký tự)`
+                    ? `Hợp lệ (${reasonLength} ký tự)`
                     : reasonLength <= 10
                       ? `Cần trên 10 ký tự (hiện có ${reasonLength} ký tự)`
                       : `Cần dưới 100 ký tự (hiện có ${reasonLength} ký tự)`}
@@ -87,8 +87,8 @@ export function OrderActionDialog({ confirmDialog, orderActionLoading, onClose }
             {reasonLength > 0 && !isReasonValid && (
               <p className="text-[11px] text-rose-600 font-medium">
                 {reasonLength <= 10
-                  ? `⚠️ Lý do cần trên 10 ký tự (hiện có ${reasonLength} ký tự, cần thêm ít nhất ${11 - reasonLength} ký tự).`
-                  : `⚠️ Lý do đã vượt quá giới hạn (hiện có ${reasonLength} ký tự, tối đa dưới 100 ký tự).`}
+                  ? `Lý do cần trên 10 ký tự (hiện có ${reasonLength} ký tự, cần thêm ít nhất ${11 - reasonLength} ký tự).`
+                  : `Lý do đã vượt quá giới hạn (hiện có ${reasonLength} ký tự, tối đa dưới 100 ký tự).`}
               </p>
             )}
           </div>

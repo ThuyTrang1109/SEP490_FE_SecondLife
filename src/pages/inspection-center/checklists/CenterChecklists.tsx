@@ -169,7 +169,7 @@ export function CenterChecklists({ categories, checklist }: Props) {
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-amber-400" />
             <span className="text-xs font-black uppercase tracking-wider text-amber-300">
-              ⚡ thư viện mẫu tiêu chuẩn nhanh theo dòng sản phẩm gia dụng
+              Thư viện mẫu tiêu chuẩn nhanh theo dòng sản phẩm gia dụng
             </span>
           </div>
           <span className="text-[11px] text-slate-300">
@@ -185,7 +185,7 @@ export function CenterChecklists({ categories, checklist }: Props) {
               onClick={() => handleOpenCreateModal(preset.key)}
               className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer hover:scale-102 transform duration-150 active:scale-98"
             >
-              <span>{preset.icon}</span>
+              {preset.icon && <span>{preset.icon}</span>}
               <span>{preset.name}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 font-mono">
                 {preset.items.length} mục
@@ -213,7 +213,7 @@ export function CenterChecklists({ categories, checklist }: Props) {
                 onClick={() => setChecklistSearch('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer text-xs"
               >
-                ✕
+                ×
               </button>
             )}
           </div>

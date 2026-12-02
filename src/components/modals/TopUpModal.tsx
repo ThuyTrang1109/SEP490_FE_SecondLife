@@ -2005,7 +2005,7 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                                         : 'bg-slate-100 text-slate-700'
                                         }`}
                                     >
-                                      {isSelected ? '✓ Đang chọn' : 'Chọn gói'}
+                                      {isSelected ? 'Đang chọn' : 'Chọn gói'}
                                     </span>
                                   </div>
                                 </div>

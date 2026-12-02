@@ -100,7 +100,7 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
             }}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
-            ✕
+            ×
           </button>
         </div>
 
@@ -121,7 +121,7 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
                 onClick={() => handleApplyPreset(preset)}
                 className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-[#c34c36] hover:bg-rose-50/50 text-[11px] font-bold text-slate-700 transition cursor-pointer flex items-center gap-1"
               >
-                <span>{preset.icon}</span>
+                {preset.icon && <span>{preset.icon}</span>}
                 <span>{preset.name}</span>
               </button>
             ))}
@@ -232,7 +232,7 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
                       disabled={!approved}
                       className={!approved ? 'text-slate-400 bg-slate-100' : 'text-slate-900'}
                     >
-                      {opt.label} {approved ? '✓ (Đã duyệt)' : pending ? '⚠ (Chờ duyệt)' : '✕ (Chưa duyệt)'}
+                      {opt.label} {approved ? '(Đã duyệt)' : pending ? '(Chờ duyệt)' : '(Chưa duyệt)'}
                     </option>
                   );
                 })}
@@ -418,7 +418,7 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
                         className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer rounded"
                         title="Xóa tiêu chí này"
                       >
-                        ✕
+                        ×
                       </button>
                     )}
                   </div>

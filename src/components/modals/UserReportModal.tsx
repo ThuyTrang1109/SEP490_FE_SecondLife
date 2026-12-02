@@ -26,6 +26,7 @@ import { orderService } from '../../services/orderService';
 import { OrderBackend } from '../../types';
 import { videoService } from '../../services/videoService';
 import { canOpenOrderDispute } from '../../utils/orders/orderDispute';
+import { formatOrderStatusLabel } from '../../utils/enumLabels';
 import {
   REPORT_EVIDENCE_IMAGE_MAX_MB,
   REPORT_EVIDENCE_MAX_FILES,
@@ -472,7 +473,7 @@ export const UserReportModal: React.FC<UserReportModalProps> = ({
             onClick={onClose}
             className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer text-sm font-bold"
           >
-            ✕
+            ×
           </button>
         </div>
 
@@ -656,7 +657,7 @@ export const UserReportModal: React.FC<UserReportModalProps> = ({
                                     {Number(selectedOrderObj.totalPaid || selectedOrderObj.finalPrice || 0).toLocaleString('vi-VN')} đ
                                   </div>
                                   <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    {selectedOrderObj.status}
+                                    {formatOrderStatusLabel(selectedOrderObj.status)}
                                   </span>
                                 </div>
                               </div>
@@ -717,7 +718,7 @@ export const UserReportModal: React.FC<UserReportModalProps> = ({
                           ? '(Tối thiểu 10 ký tự)'
                           : description.trim().length < 10
                             ? `(Cần thêm ít nhất ${10 - description.trim().length} ký tự)`
-                            : '✓ Đủ điều kiện'
+                            : 'Đủ điều kiện'
                       }
                     </span>
                   </label>
@@ -781,7 +782,7 @@ export const UserReportModal: React.FC<UserReportModalProps> = ({
                           Bằng chứng đã tải ({evidenceUrls.length})
                         </span>
                         <span className="text-[10px] text-slate-400">
-                          Nhấn ✕ để gỡ tệp
+                          Nhấn × để gỡ tệp
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2.5 pt-0.5">

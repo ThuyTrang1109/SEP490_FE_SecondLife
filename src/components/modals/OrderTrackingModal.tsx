@@ -1180,15 +1180,15 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       <Truck className="w-3.5 h-3.5 text-orange-600" />
                       <span>
                         {activeShipment.leg === 'SELLER_TO_CENTER'
-                          ? 'Chặng 1: Người Bán ➔ Lab trung tâm kiểm định'
+                          ? 'Chặng 1: Người Bán → Lab trung tâm kiểm định'
                           : activeShipment.leg === 'CENTER_TO_BUYER'
-                            ? 'Chặng 2: Lab trung tâm kiểm định ➔ Người mua'
+                            ? 'Chặng 2: Lab trung tâm kiểm định → Người mua'
                             : activeShipment.leg === 'CENTER_TO_SELLER'
-                              ? 'Chặng 2: Hoàn trả ➔ Người bán'
+                              ? 'Chặng 2: Hoàn trả → Người bán'
                               : activeShipment.leg === 'SELLER_TO_BUYER'
                                 ? 'Giao thẳng'
                                 : activeShipment.leg === 'BUYER_TO_SELLER'
-                                  ? 'Hoàn hàng (Người Mua ➔ Người Bán)'
+                                  ? 'Hoàn hàng (Người Mua → Người Bán)'
                                   : activeShipment.leg}
                       </span>
                     </div>

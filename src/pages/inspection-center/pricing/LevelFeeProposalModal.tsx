@@ -54,7 +54,7 @@ export function LevelFeeProposalModal({ pricing }: Props) {
             onClick={() => setIsProposeLevelFeeModalOpen(false)}
             className="text-slate-400 hover:text-slate-600 cursor-pointer font-bold"
           >
-            ✕
+            ×
           </button>
         </div>
 

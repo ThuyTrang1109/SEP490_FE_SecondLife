@@ -239,7 +239,7 @@ export function OrderCardInspection({
                       <span>
                         {lang === 'vi' ? 'Kỹ thuật viên phụ trách:' : 'Assigned Technician:'}{' '}
                         <strong className="text-purple-950 font-black">KTV {assignedInspector.inspectorName}</strong>
-                        {assignedInspector.inspectorPhone ? ` • 📞 ${assignedInspector.inspectorPhone}` : ''}
+                        {assignedInspector.inspectorPhone ? ` • SĐT: ${assignedInspector.inspectorPhone}` : ''}
                       </span>
                     </div>
                   ) : savedAppointment?.scheduledAt && !isPendingApprovalOrFee && !isOrderCountered && !isRejected && !isInspPassed && !isInspFailed ? (

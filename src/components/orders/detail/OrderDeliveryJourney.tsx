@@ -227,7 +227,7 @@ export function OrderDeliveryJourney({
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <span className="text-[11px] font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 shadow-2xs">
                         <RotateCcw className="w-3.5 h-3.5 text-white" />
-                        Chặng hoàn trả (Người Mua ➔ Người Bán)
+                        Chặng hoàn trả (Người Mua → Người Bán)
                       </span>
                       <span className="text-xs font-mono font-bold text-indigo-950">
                         {directReturnShipment.orderCode ? (
@@ -438,11 +438,11 @@ export function OrderDeliveryJourney({
                           </span>
                         ) : isModalInspPassed ? (
                           <span className="text-emerald-700 font-bold bg-emerald-100/90 px-2 py-0.5 rounded border border-emerald-300">
-                            ✓ Đã đạt chuẩn
+                            Đã đạt chuẩn
                           </span>
                         ) : isModalInspFailed ? (
                           <span className="text-rose-700 font-bold bg-rose-100/90 px-2 py-0.5 rounded border border-rose-300">
-                            ✕ không đạt chuẩn
+                            Không đạt chuẩn
                           </span>
                         ) : missedAppointment ? (
                           <span className="text-rose-700 font-bold bg-rose-100/90 px-2 py-0.5 rounded border border-rose-300">
@@ -786,7 +786,7 @@ export function OrderDeliveryJourney({
                       <span className="text-xs font-mono font-bold text-[#24263e]">
                         {isModalCompletedOrReleased ? (
                           <span className="text-[11px] font-sans font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">
-                            ✓ Giao dịch hoàn tất
+                            Giao dịch hoàn tất
                           </span>
                         ) : atHomeDeliveryCompleted ? (
                           <span className="text-[11px] font-sans font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200">

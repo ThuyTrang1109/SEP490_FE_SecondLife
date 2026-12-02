@@ -48,6 +48,7 @@ import {
   UserCredit
 } from '../types';
 import { translations, formatVND, formatConditionGrade } from '../utils/translations';
+import { formatLalamoveVehicle } from '../utils/lalamoveVehicle';
 import { numberToVietnameseWords, formatVndInput, cleanVndInput, handleVndInputChange, handleVndInputKeyDown } from '../utils/numberToWords';
 import {
   mediaService,
@@ -1730,7 +1731,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       if (res && res.title) {
         setTitle(res.title);
         await loadCredits();
-        showToast(lang === 'vi' ? '✨ Đã tạo tiêu đề gợi ý từ AI (-1 credit)!' : '✨ Generated title suggestion with AI (-1 credit)!');
+        showToast(lang === 'vi' ? 'Đã tạo tiêu đề gợi ý từ AI (-1 credit)!' : 'Generated title suggestion with AI (-1 credit)!');
       } else {
         const smartTitle = buildSmartProductTitle();
         setTitle(smartTitle);
@@ -1824,7 +1825,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (fullSmartDesc) {
       setDescription(fullSmartDesc);
       setTitle(buildSmartProductTitle());
-      setApplySuccessNotice(lang === 'vi' ? '✨ Đã tổng hợp đầy đủ ngoại hình và hiện trạng vào ô Mô tả bên dưới!' : '✨ Updated complete visual and condition details into description below!');
+      setApplySuccessNotice(lang === 'vi' ? 'Đã tổng hợp đầy đủ ngoại hình và hiện trạng vào ô Mô tả bên dưới!' : 'Updated complete visual and condition details into description below!');
       setTimeout(() => setApplySuccessNotice(null), 4000);
     }
     setIsApplyingAnswers(false);
@@ -1952,7 +1953,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         setIsSessionCompleted(true);
         // Tải lại số dư credit ngay lập tức để cập nhật số lượt còn lại trên UI
         await loadCredits();
-        setApplySuccessNotice(lang === 'vi' ? '✨ Trợ lý AI đã tổng hợp xong tiêu đề & mô tả (-1 credit AI)!' : '✨ AI generated engaging title and sales description below!');
+        setApplySuccessNotice(lang === 'vi' ? 'Trợ lý AI đã tổng hợp xong tiêu đề & mô tả (-1 credit AI)!' : 'AI generated engaging title and sales description below!');
         setTimeout(() => setApplySuccessNotice(null), 5000);
       } else {
         handleApplyAnswersToDescription();
@@ -1996,7 +1997,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         setTitle(newTitle.trim());
       }
       await loadCredits();
-      setApplySuccessNotice(lang === 'vi' ? '✨ Đã viết lại bài mô tả & tiêu đề mới bằng AI (-1 credit)!' : '✨ AI regenerated new title and description!');
+      setApplySuccessNotice(lang === 'vi' ? 'Đã viết lại bài mô tả & tiêu đề mới bằng AI (-1 credit)!' : 'AI regenerated new title and description!');
       setTimeout(() => setApplySuccessNotice(null), 5000);
     } catch (err: any) {
       console.warn('Lỗi AI viết lại bản nháp:', err);
@@ -2140,8 +2141,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         if (isExplicit) {
           showToast(
             lang === 'vi'
-              ? `✅ Đã làm mới số dư Credit: ${res.postCredits ?? 0} Đăng bài · ${res.valuationCredits ?? 0} Định giá AI · ${res.chatCredits ?? 0} Chat AI`
-              : `✅ Credits refreshed: ${res.postCredits ?? 0} Listing · ${res.valuationCredits ?? 0} Valuation · ${res.chatCredits ?? 0} Chat`
+              ? `Đã làm mới số dư Credit: ${res.postCredits ?? 0} Đăng bài · ${res.valuationCredits ?? 0} Định giá AI · ${res.chatCredits ?? 0} Chat AI`
+              : `Credits refreshed: ${res.postCredits ?? 0} Listing · ${res.valuationCredits ?? 0} Valuation · ${res.chatCredits ?? 0} Chat`
           );
         }
       }
@@ -2328,7 +2329,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     });
 
     const catName = item.categoryName || backendCategories.find((c) => c.id === item.categoryId)?.name || '';
-    showToast(lang === 'vi' ? `✓ Đã tự động chọn: ${item.name} (${catName})` : `✓ Selected: ${item.name} (${catName})`);
+    showToast(lang === 'vi' ? `Đã tự động chọn: ${item.name} (${catName})` : `Selected: ${item.name} (${catName})`);
   };
 
   const handleClearProductSearch = () => {
@@ -2785,10 +2786,10 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       const errMsg = String(err?.message || '');
       let displayError = 'Lỗi phản hồi AI: ' + (errMsg || 'Vui lòng thử lại.');
       if (errMsg.includes('Chat limit exceeded') || errMsg.includes('credit')) {
-        displayError = '⚠️ Bạn đã sử dụng hết 5 tin nhắn miễn phí của bài đăng này. Vui lòng nạp thêm Chat Credit để tiếp tục hoặc bấm "Tiếp tục: Xác nhận mô tả" để tiến hành đăng bài.';
+        displayError = 'Bạn đã sử dụng hết 5 tin nhắn miễn phí của bài đăng này. Vui lòng nạp thêm Chat Credit để tiếp tục hoặc bấm "Tiếp tục: Xác nhận mô tả" để tiến hành đăng bài.';
       } else if (errMsg.includes('completed') || errMsg.includes('Conflict')) {
         setIsSessionCompleted(true);
-        displayError = 'ℹ️ Phiên hội thoại này đã được tổng hợp thành mô tả sản phẩm. Bạn có thể chỉnh sửa trực tiếp ở ô mô tả bên trên.';
+        displayError = 'Phiên hội thoại này đã được tổng hợp thành mô tả sản phẩm. Bạn có thể chỉnh sửa trực tiếp ở ô mô tả bên trên.';
       }
       setChatMessages((prev) => [
         ...prev,
@@ -3699,7 +3700,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     setIsProductSearchOpen(true);
                   }}
                   onFocus={() => setIsProductSearchOpen(true)}
-                  placeholder="🔍 Gõ tìm tên thiết bị (VD: Tủ lạnh, Quạt điện, Nồi chiên, Lò vi sóng, Máy lọc không khí...)"
+                  placeholder="Gõ tìm tên thiết bị (VD: Tủ lạnh, Quạt điện, Nồi chiên, Lò vi sóng, Máy lọc không khí...)"
                   className="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-[#24263e] focus:outline-none focus:border-[#c34c36] focus:ring-2 focus:ring-[#c34c36]/20 transition shadow-xs"
                 />
                 {productSearchQuery && (
@@ -3731,7 +3732,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       onClick={() => setIsProductSearchOpen(false)}
                       className="text-[10px] text-slate-400 hover:text-slate-600 cursor-pointer font-normal"
                     >
-                      Đóng ✕
+                      Đóng ×
                     </button>
                   </div>
 
@@ -3761,7 +3762,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
                           <div className="shrink-0 text-right">
                             <span className="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full border border-amber-200/70 inline-flex items-center gap-1">
-                              📁 {p.categoryName}
+                              {p.categoryName}
                             </span>
                           </div>
                         </div>
@@ -4086,7 +4087,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     ? (lang === 'vi' ? '· Chưa kiểm duyệt' : '· Review incomplete')
                     : photoUploadIssues.length > 0
                       ? (lang === 'vi' ? '· Cần sửa ảnh' : '· Needs attention')
-                      : photoPreviews.length < 3 ? `(Thiếu ${3 - photoPreviews.length} ảnh)` : '✓ Đủ điều kiện'}
+                      : photoPreviews.length < 3 ? `(Thiếu ${3 - photoPreviews.length} ảnh)` : 'Đủ điều kiện'}
                 </span>
               </label>
               <p className="text-[11px] text-slate-500 mt-0.5">
@@ -4327,7 +4328,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   Hình ảnh bạn cung cấp là <strong>ảnh quảng cáo kỹ thuật số (ảnh catalog)</strong>, không phải ảnh chụp thực tế. Hệ thống AI chưa có cơ sở đánh giá độ hao mòn và tình trạng thực tế của sản phẩm.
                 </p>
                 <p className="text-[11px] text-amber-800 font-medium">
-                  💡 <em>Khuyến nghị:</em> Hãy trả lời các câu hỏi bên dưới hoặc gửi ảnh thực tế qua chat để AI định giá chính xác và viết bài chuẩn nhất.
+                  <em>Khuyến nghị:</em> Hãy trả lời các câu hỏi bên dưới hoặc gửi ảnh thực tế qua chat để AI định giá chính xác và viết bài chuẩn nhất.
                 </p>
               </div>
             </div>
@@ -4527,7 +4528,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                               className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs cursor-pointer transition"
                               title="Xóa câu trả lời"
                             >
-                              ✕
+                              ×
                             </button>
                           )}
                         </div>
@@ -4731,7 +4732,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       <div className="h-5 flex items-center pl-1 text-[10px]">
                         {isInvalid ? (
                           <span className="font-bold text-rose-600 truncate">
-                            ⚠️ Cần nhập số hợp lệ (≥ 1 {weightUnit === 'kg' ? 'g: 0.001 kg' : 'g'})
+                            Cần nhập số hợp lệ (≥ 1 {weightUnit === 'kg' ? 'g: 0.001 kg' : 'g'})
                           </span>
                         ) : typeof shippingWeight === 'number' && shippingWeight >= 1 ? (
                           <span className="font-bold text-emerald-600 truncate">
@@ -4784,11 +4785,11 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       <div className="h-5 flex items-center pl-1 text-[10px]">
                         {isFormatInvalid ? (
                           <span className="font-bold text-rose-600 truncate">
-                            ⚠️ Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
                           </span>
                         ) : isLengthLessThanWidth ? (
                           <span className="font-bold text-rose-600 truncate" title="Chiều dài phải lớn hơn hoặc bằng chiều rộng">
-                            ⚠️ Dài phải ≥ rộng
+                            Dài phải ≥ rộng
                           </span>
                         ) : typeof shippingLength === 'number' && shippingLength >= 1 ? (
                           <span className="font-bold text-emerald-600 truncate">
@@ -4841,11 +4842,11 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       <div className="h-5 flex items-center pl-1 text-[10px]">
                         {isFormatInvalid ? (
                           <span className="font-bold text-rose-600 truncate">
-                            ⚠️ Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
                           </span>
                         ) : isLengthLessThanWidth ? (
                           <span className="font-bold text-rose-600 truncate" title="Chiều rộng phải nhỏ hơn hoặc bằng chiều dài">
-                            ⚠️ Rộng phải ≤ dài
+                            Rộng phải ≤ dài
                           </span>
                         ) : typeof shippingWidth === 'number' && shippingWidth >= 1 ? (
                           <span className="font-bold text-emerald-600 truncate">
@@ -4897,7 +4898,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       <div className="h-5 flex items-center pl-1 text-[10px]">
                         {isInvalid ? (
                           <span className="font-bold text-rose-600 truncate">
-                            ⚠️ Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
                           </span>
                         ) : typeof shippingHeight === 'number' && shippingHeight >= 1 ? (
                           <span className="font-bold text-emerald-600 truncate">
@@ -5058,7 +5059,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
                         Có <strong className="font-extrabold text-emerald-800">{fitting.length}</strong> loại xe phù hợp về tải trọng và kích thước.
-                        {suggested ? ` (Gợi ý: ${suggested.description || suggested.serviceType})` : ''}
+                        {suggested ? ` (Gợi ý: ${suggested.description || formatLalamoveVehicle(suggested.serviceType).name})` : ''}
                       </span>
                     </div>
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 self-start sm:self-auto">
@@ -5167,15 +5168,12 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                                 )}
 
                                 <span className="font-bold text-xs text-[#24263e]">
-                                  {v.description || v.serviceType}
-                                </span>
-                                <span className="text-[10px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                                  {v.serviceType}
+                                  {formatLalamoveVehicle(v.serviceType).name || v.description || v.serviceType}
                                 </span>
 
                                 {isSuggested && (
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                                    ★ Gợi ý xe nhỏ nhất đủ tải
+                                    Gợi ý xe nhỏ nhất đủ tải
                                   </span>
                                 )}
                               </div>
@@ -5264,7 +5262,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <span className="text-xs font-bold text-slate-500 uppercase">Nội dung sẽ được xác nhận:</span>
               <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${descriptionAccepted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                {descriptionAccepted ? '✓ Đã xác nhận trước đó' : 'Chờ xác nhận'}
+                {descriptionAccepted ? 'Đã xác nhận trước đó' : 'Chờ xác nhận'}
               </span>
             </div>
 
@@ -5541,7 +5539,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   <span>Áp dụng giá gợi ý</span>
                 </button>
                 <div className="flex items-start gap-2 bg-white/50 p-3 rounded-xl border border-emerald-100">
-                  <span className="text-lg leading-none mt-0.5">💡</span>
+                  <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-emerald-800 italic leading-relaxed">
                     <strong>Lưu ý:</strong> Mức giá trên được AI tính toán độc lập dựa trên tình trạng hao mòn, không phụ thuộc hoàn toàn vào giá mua gốc mà bạn đã nhập.
                   </p>
@@ -5559,7 +5557,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   onClick={() => setShowValuationHistory(false)}
                   className="text-xs text-slate-400 hover:text-slate-600"
                 >
-                  ✕ Đóng
+                  × Đóng
                 </button>
               </div>
               {valuationHistory.length > 0 ? (
@@ -5648,7 +5646,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                     1 credit đăng bài chỉ được trừ sau khi sản phẩm kiểm định đạt và bài qua duyệt cuối.
                   </span>
                   <p className="text-[11px] text-cyan-800 bg-white/70 p-2 rounded-lg border border-cyan-200/80 mt-1">
-                    💡 <strong>Về bước Chọn hình thức kiểm định.</strong> Màn hình chọn hình thức và nhận báo giá chi tiết sẽ <strong>tự động mở ra ngay sau khi bạn hoàn tất Bước 5 và bấm nút &quot;Gửi bài đăng&quot;</strong>.
+                    <strong>Về bước Chọn hình thức kiểm định.</strong> Màn hình chọn hình thức và nhận báo giá chi tiết sẽ <strong>tự động mở ra ngay sau khi bạn hoàn tất Bước 5 và bấm nút &quot;Gửi bài đăng&quot;</strong>.
                   </p>
                 </div>
               </div>
@@ -5710,7 +5708,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-slate-600">Bộ ảnh sản phẩm đã tải:</span>
                 <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${photoPreviews.length >= 3 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}`}>
-                  {photoPreviews.length}/6 ảnh {photoPreviews.length < 3 ? '(Chưa đủ 3 ảnh tối thiểu)' : '✓ Đạt chuẩn'}
+                  {photoPreviews.length}/6 ảnh {photoPreviews.length < 3 ? '(Chưa đủ 3 ảnh tối thiểu)' : 'Đạt chuẩn'}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -5819,7 +5817,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   ? 'bg-blue-100 text-blue-800 border border-blue-200'
                   : 'bg-slate-200 text-slate-700'
                   }`}>
-                  {canDisassemble ? '✓ Có (Tháo rời được)' : 'Không (Nguyên khối)'}
+                  {canDisassemble ? 'Có (Tháo rời được)' : 'Không (Nguyên khối)'}
                 </span>
               </div>
 
@@ -5886,7 +5884,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 </div>
               </div>
               <div className="p-2.5 bg-cyan-100/70 rounded-xl text-[11px] text-cyan-950 font-medium flex items-center gap-2">
-                <span className="text-sm">👉</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 <span>Bấm <strong>&quot;Gửi bài đăng&quot;</strong> bên dưới để hệ thống khởi tạo đơn kiểm định và mở màn hình chọn hình thức & nhận báo giá chi tiết.</span>
               </div>
             </div>
@@ -6211,7 +6209,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             className="w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center text-xs transition cursor-pointer ml-1"
             title="Đóng"
           >
-            ✕
+            ×
           </button>
         </div>
       )}
@@ -6258,7 +6256,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-150 text-[11px] text-slate-600 space-y-1">
-                <span className="font-bold text-slate-800 block">💡 Mẹo tìm lại bản nháp:</span>
+                <span className="font-bold text-slate-800 block">Mẹo tìm lại bản nháp:</span>
                 <p>Bạn có thể xem lại mã bài đăng nháp trong mục <strong>Kênh người bán &gt; tin đăng của tôi &gt; Bản Nháp</strong> hoặc trong URL làm việc trước đó.</p>
               </div>
             </div>

@@ -11,7 +11,8 @@ import {
   TopupPackage,
   InspectionCenter
 } from '../types';
-import { translations, formatVND } from '../utils/translations';
+import { translations, formatVND, formatConditionGrade } from '../utils/translations';
+import { formatRoleLabel, formatRolesLabel, formatUserStatusLabel } from '../utils/enumLabels';
 import { dialogService } from '../utils/dialogService';
 import { resolveCategoryAndItem } from '../utils/catalogCache';
 import { isPostRequiringInspection } from '../utils/listingInspection';
@@ -603,7 +604,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         .catch(() => { });
     } catch (err: any) {
       if (err?.message?.includes('409') || err?.status === 409) {
-        triggerNotice('⚠️ Xung đột dữ liệu (HTTP 409): Vai trò của người dùng đã thay đổi trước đó. Đang tải lại...');
+        triggerNotice('Xung đột dữ liệu (HTTP 409): Vai trò của người dùng đã thay đổi trước đó. Đang tải lại...');
         handleOpenUserRolesModal(userRoleModalUserId, userRoleModalUserName);
       } else {
         triggerNotice(err?.message || 'Cập nhật vai trò thất bại');
@@ -1575,7 +1576,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setActionNotice(null)}
                 className="ml-auto text-emerald-600 hover:text-emerald-800 text-xs cursor-pointer p-1"
               >
-                ✕
+                ×
               </button>
             </div>
           )}
@@ -1735,7 +1736,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           <td className="py-3">
                             <div className="font-medium text-slate-800">{item.category}</div>
                             <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
-                              Grade {item.conditionGrade || 'A'}
+                              {formatConditionGrade(item.conditionGrade || 'A', 'vi')}
                             </span>
                           </td>
                           <td className="py-3 font-medium text-slate-800">{item.sellerName}</td>
@@ -1938,7 +1939,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       {providerErrorCount}
                     </div>
                     <span className={`text-[10px] font-medium block mt-0.5 ${verificationFilterTab === 'PROVIDER_ERROR' ? 'text-white/90' : 'text-rose-700'}`}>
-                      {providerErrorCount > 0 ? '⚠️ Cần bấm thử lại' : 'Kết nối ổn định'}
+                      {providerErrorCount > 0 ? 'Cần bấm thử lại' : 'Kết nối ổn định'}
                     </span>
                   </button>
 
@@ -2221,7 +2222,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
                                   {v.ekycStatus === 'PROVIDER_ERROR' && (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                      ⚠️ Lỗi cổng VNPT
+                                      Lỗi cổng VNPT
                                     </span>
                                   )}
 
@@ -2375,7 +2376,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             </td>
                             <td className="py-3 px-2.5 whitespace-nowrap">
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">
-                                {user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'BUYER'}
+                                {formatRolesLabel(user.roles)}
                               </span>
                             </td>
                             <td className="py-3 px-2.5 whitespace-nowrap">
@@ -2385,7 +2386,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                   : 'bg-rose-50 text-rose-700 border border-rose-200'
                                   }`}
                               >
-                                {user.accountStatus}
+                                {formatUserStatusLabel(user.accountStatus)}
                               </span>
                             </td>
                             <td className="py-3 px-2.5 whitespace-nowrap">
@@ -2468,7 +2469,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           </td>
                           <td className="py-3 px-2.5 whitespace-nowrap">
                             <span className="inline-flex items-center justify-center min-w-[64px] h-6 px-2 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                              {user.status}
+                              {formatUserStatusLabel(user.status)}
                             </span>
                           </td>
                           <td className="py-3 px-2.5 whitespace-nowrap">
@@ -2621,7 +2622,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <div className="p-2 rounded bg-slate-50">
                           <span className="text-[10px] text-slate-400 block">Hotline liên hệ</span>
                           <span className="font-bold text-slate-900 truncate block">
-                            {hub.phone ? `📞 ${hub.phone}` : 'Chưa có SĐT'}
+                            {hub.phone || 'Chưa có SĐT'}
                           </span>
                         </div>
                         <div className="p-2 rounded bg-slate-50">
@@ -2633,7 +2634,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         <div className="p-2 rounded bg-slate-50 col-span-2">
                           <span className="text-[10px] text-slate-400 block">Vận chuyển Lalamove</span>
                           <span className={`text-[11px] block font-bold ${hub.shippingAddressConfigured !== false ? 'text-blue-700' : 'text-amber-700'}`}>
-                            {hub.shippingAddressConfigured !== false ? '✅ Sẵn sàng kết nối' : '⚠️ Cần cập nhật kho'}
+                            {hub.shippingAddressConfigured !== false ? 'Sẵn sàng kết nối' : 'Cần cập nhật kho'}
                           </span>
                         </div>
                       </div>
@@ -3025,7 +3026,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                           ? 'bg-purple-100 text-purple-800'
                                           : 'bg-emerald-100 text-emerald-800'
                                         }`}>
-                                        {!isActive ? '⏸️' : isCombo ? '🎁' : '⚡'}
+                                        {!isActive ? <Ban className="w-4 h-4" /> : isCombo ? <Package className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                                       </div>
                                       <div>
                                         <div className="font-bold text-slate-900 flex items-center gap-1.5">
@@ -3326,7 +3327,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </span>
                       {selectedVerificationDetail.ekycStatus === 'PROVIDER_ERROR' && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
-                          ⚠️ Lỗi cổng VNPT
+                          Lỗi cổng VNPT
                         </span>
                       )}
                     </div>
@@ -3515,7 +3516,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                       <span className="text-[10px] text-indigo-600 font-medium mt-1">
                         {selectedVerificationDetail.faceMatchScore !== undefined && selectedVerificationDetail.faceMatchScore !== null
-                          ? (Number(selectedVerificationDetail.faceMatchScore) >= 0.8 || Number(selectedVerificationDetail.faceMatchScore) >= 80 ? '✓ Đạt chuẩn đối soát' : '⚠️ Độ khớp thấp')
+                          ? (Number(selectedVerificationDetail.faceMatchScore) >= 0.8 || Number(selectedVerificationDetail.faceMatchScore) >= 80 ? 'Đạt chuẩn đối soát' : 'Độ khớp thấp')
                           : 'Chờ đối soát ảnh'}
                       </span>
                     </div>
@@ -3531,7 +3532,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                       <span className="text-[10px] text-emerald-600 font-medium mt-1">
                         {selectedVerificationDetail.livenessScore !== undefined && selectedVerificationDetail.livenessScore !== null
-                          ? '✓ Người thật hợp lệ'
+                          ? 'Người thật hợp lệ'
                           : 'Chưa kiểm tra'}
                       </span>
                     </div>
@@ -3547,7 +3548,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                       <span className="text-[10px] text-amber-600 font-medium mt-1">
                         {selectedVerificationDetail.documentScore !== undefined && selectedVerificationDetail.documentScore !== null
-                          ? '✓ CCCD đạt chuẩn OCR'
+                          ? 'CCCD đạt chuẩn OCR'
                           : 'Chưa đánh giá'}
                       </span>
                     </div>
@@ -3919,7 +3920,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setRejectModalVerificationId(null)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -3987,7 +3988,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setShowAddHubModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer p-1"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -4145,7 +4146,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}>
-                        {userDetailModalData.accountStatus}
+                        {formatUserStatusLabel(userDetailModalData.accountStatus)}
                       </span>
                       {userDetailModalData.emailVerified ? (
                         <span className="flex items-center gap-1 w-fit px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold whitespace-nowrap shadow-sm">
@@ -4175,11 +4176,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       {userDetailModalData.roles && userDetailModalData.roles.length > 0 ? (
                         userDetailModalData.roles.map((r, idx) => (
                           <span key={idx} className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">
-                            {r}
+                            {formatRoleLabel(r)}
                           </span>
                         ))
                       ) : (
-                        <span className="font-mono text-slate-500">BUYER</span>
+                        <span className="text-slate-600 font-bold">Người mua</span>
                       )}
                     </div>
                   </div>
@@ -4246,7 +4247,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setUserRoleModalUserId(null)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -4378,7 +4379,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setUserRoleAuditTrail(null)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -4446,7 +4447,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={() => setLiftRestrictionModal((prev) => ({ ...prev, isOpen: false }))}
                 className="text-slate-400 hover:text-slate-700 font-bold"
               >
-                ✕
+                ×
               </button>
             </div>
 

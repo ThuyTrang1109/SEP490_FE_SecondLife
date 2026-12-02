@@ -17,7 +17,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'refrigerator',
     name: 'Tủ Lạnh / Tủ Đông',
     categoryKeyword: 'Bếp & Phòng ăn',
-    icon: '🧊',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Tủ Lạnh & Thiết Bị Làm Lạnh Inverter',
     description: 'Quy chuẩn kiểm tra Block máy nén, môi chất lạnh R600a/R134a, độ kín gioăng cửa, bo mạch điều khiển biến tần và xả đá tự động theo tiêu chuẩn Trung tâm kiểm định SecondLife.',
     items: [
@@ -52,7 +52,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'washing_machine',
     name: 'Máy Giặt / Máy Sấy',
     categoryKeyword: 'Ban công & Giặt giũ',
-    icon: '🌀',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Máy Giặt & Máy Sấy Đa Năng',
     description: 'Quy chuẩn kiểm tra độ rung lồng giặt ở tốc độ vắt 1400rpm, phao áp lực nước, bơm xả thải, khóa an toàn điện tử và thanh đốt nhiệt.',
     items: [
@@ -87,7 +87,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'air_conditioner',
     name: 'Điều Hòa / Máy Lạnh',
     categoryKeyword: 'Phòng ngủ',
-    icon: '❄️',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Điều Hòa Không Khí Inverter',
     description: 'Đo áp suất gas R32/R410A, dòng làm việc toàn tải, điện trở cách điện Megohmmeter > 2MΩ, quạt lồng sóc và lá tản nhiệt ngoài trời.',
     items: [
@@ -122,7 +122,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'induction_cooker',
     name: 'Bếp Từ / Bếp Hồng Ngoại',
     categoryKeyword: 'Bếp & Phòng ăn',
-    icon: '🍳',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Bếp Từ & Bếp Hồng Ngoại Cảm Ứng',
     description: 'Kiểm tra mâm từ đồng, khối công suất IGBT, quạt tản nhiệt đáy bếp, ngắt bảo vệ quá nhiệt NTC, mặt kính Ceramic chịu nhiệt.',
     items: [
@@ -157,7 +157,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'microwave_oven',
     name: 'Lò Vi Sóng / Lò Nướng',
     categoryKeyword: 'Bếp & Phòng ăn',
-    icon: '📡',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Lò Vi Sóng & Lò Nướng Đối Lưu',
     description: 'Đo rò rỉ bức xạ sóng vi ba Magnetron (< 5mW/cm2), biến áp cao tần, công tắc vi động an toàn cánh cửa, đĩa xoay và thanh nhiệt nướng.',
     items: [
@@ -192,7 +192,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'rice_cooker',
     name: 'Nồi Cơm Điện / Nồi Áp Suất',
     categoryKeyword: 'Bếp & Phòng ăn',
-    icon: '🍚',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Nồi Cơm Điện Cao Tần & Nồi Áp Suất',
     description: 'Kiểm tra mâm từ IH / rơ-le nhiệt, lớp chống dính lòng nồi, van xả áp suất an toàn, gioăng cao su nắp và bo mạch vi xử lý.',
     items: [
@@ -227,7 +227,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'water_heater',
     name: 'Bình Nước Nóng / Gia Dụng Tắm',
     categoryKeyword: 'Phòng tắm & Vệ sinh',
-    icon: '🚿',
+    icon: '',
     title: 'Tiêu Chuẩn Kiểm Định Bình Nóng Lạnh & Thiết Bị Gia Dụng Phòng Tắm',
     description: 'Kiểm tra bộ chống giật ELCB, rơ-le nhiệt kép chống đun khô, thanh anode magie chống bám cặn, áp lực bình chứa và tiếp địa.',
     items: [
@@ -262,7 +262,7 @@ export const APPLIANCE_PRESETS: AppliancePreset[] = [
     key: 'general',
     name: 'Gia Dụng Tiêu Chuẩn Chung',
     categoryKeyword: 'Tất cả danh mục',
-    icon: '⚡',
+    icon: '',
     title: 'Bộ Tiêu Chuẩn An Toàn & Vận Hành Gia Dụng Tổng Quát (ISO/TCVN)',
     description: 'Tiêu chuẩn đo kiểm cách điện vỏ máy Megohm, an toàn tiếp địa, kiểm tra ngoại quan ốc vít cơ khí và thử tải vận hành 30 phút.',
     items: [

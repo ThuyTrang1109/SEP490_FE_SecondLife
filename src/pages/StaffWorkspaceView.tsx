@@ -1,6 +1,7 @@
 import { usePanelTab, useBrowserLocation, navigatePath } from '../app/router/browser';
 import { resolveAppRoute, panelPaths } from '../app/router/paths';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { formatOrderStatusLabel, formatReportStatusLabel, formatUserStatusLabel } from '../utils/enumLabels';
 import { ResizableSidebarControls } from '../components/common/ResizableSidebarControls';
 import {
   LayoutDashboard,
@@ -949,7 +950,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                 onClick={() => setActionNotice(null)}
                 className="ml-auto text-emerald-600 hover:text-emerald-800 text-xs cursor-pointer p-1"
               >
-                ✕
+                ×
               </button>
             </div>
           )}
@@ -1081,9 +1082,9 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                               <span className="font-bold">{item.sellerName}</span>
                               <span className="text-[10px] text-amber-600 font-bold block">
                                 {item.sellerEvaluatedOrders > 0
-                                  ? `★ ${item.sellerRating.toFixed(1)} / 5.0 (${item.sellerEvaluatedOrders} đơn)`
+                                  ? `${item.sellerRating.toFixed(1)} / 5.0 (${item.sellerEvaluatedOrders} đơn)`
                                   : item.sellerRating > 0
-                                  ? `★ ${item.sellerRating.toFixed(1)} / 5.0`
+                                  ? `${item.sellerRating.toFixed(1)} / 5.0`
                                   : 'Chưa có đánh giá'}
                               </span>
                             </td>
@@ -1240,7 +1241,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                                 ? 'bg-slate-200 text-slate-700'
                                 : 'bg-amber-100 text-amber-800'
                               }`}>
-                              Trạng thái: {rep.status}
+                              Trạng thái: {formatReportStatusLabel(rep.status)}
                             </span>
                             {rep.status !== 'CONFIRMED' && rep.status !== 'DISMISSED' && (
                               <div className="flex gap-2">
@@ -1517,7 +1518,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                             </td>
                             <td className="py-3 px-3">
                               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800">
-                                {ord.status}
+                                {formatOrderStatusLabel(ord.status)}
                               </span>
                             </td>
                             <td className="py-3 px-3">
@@ -1534,7 +1535,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                                 {ord.confirmationStatus === 'CONFIRMED'
                                   ? 'Đã xác nhận'
                                   : ord.confirmationStatus === 'PENDING'
-                                    ? 'Đang chờ Seller'
+                                    ? 'Đang chờ người bán'
                                     : ord.confirmationStatus === 'CANCELLED'
                                       ? 'Đã hủy đơn'
                                       : 'Không yêu cầu'}
@@ -1602,7 +1603,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                           <td className="py-3 px-3 text-center font-bold text-rose-700">{u.violationCount}</td>
                           <td className="py-3 px-3">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-900 border border-rose-200">
-                              {u.status}
+                              {formatUserStatusLabel(u.status)}
                             </span>
                           </td>
                           <td className="py-3 px-3 text-slate-700 max-w-xs">{u.reason}</td>
@@ -1701,9 +1702,9 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                   <span className="font-bold text-slate-900 text-xs">
                     {selectedListingModal.sellerName}{' '}
                     {selectedListingModal.sellerEvaluatedOrders > 0
-                      ? `(Đánh giá: ★ ${selectedListingModal.sellerRating.toFixed(1)} / 5.0 • ${selectedListingModal.sellerEvaluatedOrders} đơn)`
+                      ? `(Đánh giá: ${selectedListingModal.sellerRating.toFixed(1)} / 5.0 • ${selectedListingModal.sellerEvaluatedOrders} đơn)`
                       : selectedListingModal.sellerRating > 0
-                      ? `(Đánh giá: ★ ${selectedListingModal.sellerRating.toFixed(1)})`
+                      ? `(Đánh giá: ${selectedListingModal.sellerRating.toFixed(1)})`
                       : '(Chưa có đánh giá)'}
                   </span>
                 </div>
@@ -1819,7 +1820,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                   className="w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition flex items-center justify-center cursor-pointer font-bold text-sm"
                   title="Đóng (ESC)"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
             </div>

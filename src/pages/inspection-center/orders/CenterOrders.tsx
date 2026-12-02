@@ -277,7 +277,7 @@ export function CenterOrders({
                           </div>
                         )}
 
-                        {/* 3. CHẶNG HOÀN TRẢ: HUB ➔ NGƯỜI BÁN (KHI ĐƠN KHÔNG ĐẠT / TỪ CHỐI / QUÁ HẠN 6H) */}
+                        {/* 3. CHẶNG HOÀN TRẢ: HUB → NGƯỜI BÁN (KHI ĐƠN KHÔNG ĐẠT / TỪ CHỐI / QUÁ HẠN 6H) */}
                         {shouldShowReturnSection && (
                           <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-2.5 text-[11px] shadow-2xs">
                             <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold text-amber-950">
@@ -333,7 +333,7 @@ export function CenterOrders({
                           </div>
                         )}
 
-                        {/* 4. CHẶNG GIAO HÀNG: HUB ➔ NGƯỜI MUA (KHI ĐƠN ĐẠT CHUẨN) */}
+                        {/* 4. CHẶNG GIAO HÀNG: HUB → NGƯỜI MUA (KHI ĐƠN ĐẠT CHUẨN) */}
                         {(paidHubDelivery || buyerShipment) && (
                           <div className="rounded-xl border border-teal-300 bg-teal-50/70 p-2.5 text-[11px] shadow-2xs">
                             <div className="flex flex-wrap items-center justify-between gap-1.5 font-bold text-teal-950">
@@ -414,7 +414,7 @@ export function CenterOrders({
                                 onClick={() => setExpandedFeeOrderId(null)}
                                 className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
                               >
-                                ✕ Đóng chi tiết
+                                × Đóng chi tiết
                               </button>
                             </div>
                             <CenterInspectionFees

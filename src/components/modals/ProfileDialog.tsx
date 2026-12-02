@@ -1610,7 +1610,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
         setSellerFormSuccess(
           lang === 'vi'
             ? status === 'NEEDS_REVIEW'
-              ? '📋 Hồ sơ đã được tiếp nhận. Đang chờ Quản trị viên duyệt thủ công trong vòng 24h.'
+              ? 'Hồ sơ đã được tiếp nhận. Đang chờ Quản trị viên duyệt thủ công trong vòng 24h.'
               : 'Hồ sơ định danh eKYC đã được gửi thành công! Hồ sơ đang ở trạng thái Chờ duyệt bởi Quản trị viên.'
             : 'eKYC verification submitted successfully! It is pending review.'
         );
@@ -2482,15 +2482,15 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         </div>
                         <ul className="text-[11px] text-slate-600 space-y-2 pl-1">
                           <li className="flex items-start gap-1.5">
-                            <span className="text-emerald-500 font-bold">✓</span>
+                            <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                             <span>{lang === 'vi' ? '100% thanh toán được bảo lưu an toàn trong ví Escrow đến khi bạn xác nhận hài lòng.' : '100% payments held safely in Escrow until approved.'}</span>
                           </li>
                           <li className="flex items-start gap-1.5">
-                            <span className="text-blue-500 font-bold">✓</span>
+                            <Check className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
                             <span>{lang === 'vi' ? 'Địa chỉ nhận hàng được cấu hình linh hoạt từng đơn khi đặt mua sản phẩm.' : 'Delivery address configured per order at checkout.'}</span>
                           </li>
                           <li className="flex items-start gap-1.5">
-                            <span className="text-purple-500 font-bold">✓</span>
+                            <Check className="w-3.5 h-3.5 text-purple-500 shrink-0 mt-0.5" />
                             <span>{lang === 'vi' ? 'Hỗ trợ kiểm định 48 bước & chính sách bảo vệ hoàn tiền khi có khiếu nại.' : '48-step inspection & transparent refund policies.'}</span>
                           </li>
                         </ul>
@@ -2520,8 +2520,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                 <div className="absolute -right-8 -bottom-8 w-44 h-44 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30 shrink-0">
-                      ⭐
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-500/30 shrink-0">
+                      <Star className="w-8 h-8 fill-white text-white" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2.5">
@@ -4002,7 +4002,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                   {Boolean(sellerBankName && !POPULAR_VIETNAM_BANKS.some((b) => b.name.toLowerCase() === sellerBankName.trim().toLowerCase())) && (
                                     <option value={sellerBankName}>{sellerBankName}</option>
                                   )}
-                                  <option value="__OTHER__">{lang === 'vi' ? '➕ Ngân hàng khác...' : '➕ Other bank...'}</option>
+                                  <option value="__OTHER__">{lang === 'vi' ? '+ Ngân hàng khác...' : '+ Other bank...'}</option>
                                 </select>
                                 <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               </div>
@@ -4230,9 +4230,9 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                               }`}
                           >
                             {rep.status === 'OPEN' && (lang === 'vi' ? '● Chờ tiếp nhận' : '● Open')}
-                            {rep.status === 'IN_REVIEW' && (lang === 'vi' ? '⚡ Đang thẩm định' : '⚡ In Review')}
-                            {rep.status === 'CONFIRMED' && (lang === 'vi' ? '✓ Đã xác nhận' : '✓ Confirmed')}
-                            {rep.status === 'DISMISSED' && (lang === 'vi' ? '✕ Đã bác bỏ' : '✕ Dismissed')}
+                            {rep.status === 'IN_REVIEW' && (lang === 'vi' ? 'Đang thẩm định' : 'In Review')}
+                            {rep.status === 'CONFIRMED' && (lang === 'vi' ? 'Đã xác nhận' : 'Confirmed')}
+                            {rep.status === 'DISMISSED' && (lang === 'vi' ? 'Đã bác bỏ' : 'Dismissed')}
                           </span>
                         </div>
 

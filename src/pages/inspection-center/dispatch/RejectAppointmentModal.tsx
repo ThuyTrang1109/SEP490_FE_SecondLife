@@ -58,10 +58,10 @@ export function RejectAppointmentModal({ rejectApptModalOrder, appointments }: P
             <span>Thời gian người bán yêu cầu đón KTV:</span>
           </div>
           <p className="font-extrabold text-slate-800">
-            🕒 {rejectApptModalOrder.appointmentScheduledAt ? new Date(rejectApptModalOrder.appointmentScheduledAt).toLocaleString('vi-VN') : 'Chưa rõ'}
+            {rejectApptModalOrder.appointmentScheduledAt ? new Date(rejectApptModalOrder.appointmentScheduledAt).toLocaleString('vi-VN') : 'Chưa rõ'}
           </p>
           <p className="text-[11px] text-slate-600">
-            📍 Địa chỉ: {getOrderSellerAddress(rejectApptModalOrder)}
+            Địa chỉ: {getOrderSellerAddress(rejectApptModalOrder)}
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export function RejectAppointmentModal({ rejectApptModalOrder, appointments }: P
                         : 'bg-gray-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 border-gray-200'
                     }`}
                   >
-                    {isSelected ? '✓ ' : ''}{quickReason}
+                    {quickReason}
                   </button>
                 );
               })}

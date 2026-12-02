@@ -230,10 +230,10 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
 
           <div className="pt-2 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-700">
             <div className="min-w-0 break-words">
-              👤 <strong>Người bán:</strong> {getOrderSellerName(reviewApptOrder)} ({getOrderSellerPhone(reviewApptOrder)})
+              <strong>Người bán:</strong> {getOrderSellerName(reviewApptOrder)} ({getOrderSellerPhone(reviewApptOrder)})
             </div>
             <div className="min-w-0 break-words">
-              📍 <strong>Địa chỉ đến:</strong> {getOrderSellerAddress(reviewApptOrder)}
+              <strong>Địa chỉ đến:</strong> {getOrderSellerAddress(reviewApptOrder)}
             </div>
           </div>
         </div>
@@ -257,7 +257,7 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
 
                 {apptNote && (
                   <div className="text-[11px] text-amber-900 bg-white/70 p-2 rounded-lg border border-amber-200/80 italic">
-                    💬 <strong>Ghi chú đón KTV:</strong> "{apptNote}"
+                    <strong>Ghi chú đón KTV:</strong> "{apptNote}"
                   </div>
                 )}
 
@@ -275,7 +275,7 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
                       <span>Yêu cầu lịch hẹn cũ này sẽ tự động bị từ chối khi gửi đề xuất mới:</span>
                     </div>
                     <div className="text-rose-700 bg-white/90 p-2 rounded-lg border border-rose-200/80 leading-relaxed italic">
-                      💬 <strong>Lý do từ chối gửi cho Người bán:</strong> {counterNote.trim() ? `"${counterNote.trim()}"` : <span className="text-rose-400 not-italic">(Chưa có lý do - vui lòng nhập tại ô "4. Lý do đề xuất lại cho Người bán: *" bên dưới)</span>}
+                      <strong>Lý do từ chối gửi cho Người bán:</strong> {counterNote.trim() ? `"${counterNote.trim()}"` : <span className="text-rose-400 not-italic">(Chưa có lý do - vui lòng nhập tại ô "4. Lý do đề xuất lại cho Người bán: *" bên dưới)</span>}
                     </div>
                   </div>
                 )}
@@ -287,10 +287,10 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
                       <span>Trung tâm đã gửi đề xuất mới trước đó:</span>
                     </div>
                     <div className="bg-white/80 p-2 rounded-lg border border-sky-200">
-                      <div>📅 <strong>Giờ đề xuất:</strong> {new Date(existingCounterTime).toLocaleString('vi-VN')}</div>
+                      <div><strong>Giờ đề xuất:</strong> {new Date(existingCounterTime).toLocaleString('vi-VN')}</div>
                       {counterReason && (
                         <div className="italic text-sky-800 mt-0.5">
-                          💬 <strong>Lý do:</strong> "{counterReason}"
+                          <strong>Lý do:</strong> "{counterReason}"
                         </div>
                       )}
                     </div>
@@ -391,11 +391,11 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
                       </p>
                       {counterReason && (
                         <div className="p-2.5 bg-white/90 rounded-xl border border-amber-200 text-[11px] text-amber-900 italic">
-                          💬 <strong>Lý do đã gửi cho Người bán:</strong> "{counterReason}"
+                          <strong>Lý do đã gửi cho Người bán:</strong> "{counterReason}"
                         </div>
                       )}
                       <div className="p-2.5 bg-white/70 rounded-xl border border-amber-200/80 text-[11px] text-slate-700 flex items-center justify-between flex-wrap gap-2">
-                        <span>📞 Cần thay đổi gấp? Liên hệ người bán:</span>
+                        <span>Cần thay đổi gấp? Liên hệ người bán:</span>
                         <strong className="text-slate-900 font-bold">{getOrderSellerPhone(reviewApptOrder)}</strong>
                       </div>
                     </div>
@@ -426,7 +426,7 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
                               })()}
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-medium pointer-events-none">Bấm để đổi ngày 📅</span>
+                          <span className="text-[10px] text-slate-400 font-medium pointer-events-none">Bấm để đổi ngày</span>
                           <input
                             id="reviewCounterDateInput"
                             type="date"

@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { staffListingService } from '../../services/staffListingService';
 import { StaffListingItemDTO } from '../../types';
-import { formatVND } from '../../utils/translations';
+import { formatVND, formatConditionGrade } from '../../utils/translations';
+import { formatListingStatusLabel } from '../../utils/enumLabels';
 import { dialogService } from '../../utils/dialogService';
 import { MarkdownContent } from '../common/MarkdownDescription';
 
@@ -253,7 +254,7 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
                       </span>
                     </div>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">
-                      {currentPost.status}
+                      {formatListingStatusLabel(currentPost.status)}
                     </span>
                   </div>
 
@@ -303,7 +304,7 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
                       </div>
                       <div>
                         <span className="text-slate-400 block">Tình trạng máy:</span>
-                        <span className="font-bold text-slate-700">{currentPost.itemCondition || 'USED'}</span>
+                        <span className="font-bold text-slate-700">{formatConditionGrade(currentPost.itemCondition || 'USED', 'vi')}</span>
                       </div>
                     </div>
 
@@ -417,7 +418,7 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
                             <h4 className="font-black text-slate-900 text-sm">{activeMatchedPost.data.title}</h4>
                           </div>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {activeMatchedPost.data.status}
+                            {formatListingStatusLabel(activeMatchedPost.data.status)}
                           </span>
                         </div>
 
@@ -428,7 +429,7 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
                           </div>
                           <div>
                             <span className="text-slate-400 block">Tình trạng:</span>
-                            <span className="font-bold text-slate-700">{activeMatchedPost.data.itemCondition || 'USED'}</span>
+                            <span className="font-bold text-slate-700">{formatConditionGrade(activeMatchedPost.data.itemCondition || 'USED', 'vi')}</span>
                           </div>
                         </div>
 
@@ -499,7 +500,7 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
           <div className="text-[11px] text-slate-500">
             {currentPost && (
               <span>
-                Trạng thái hiện tại: <strong className="text-slate-800">{currentPost.status}</strong>
+                Trạng thái hiện tại: <strong className="text-slate-800">{formatListingStatusLabel(currentPost.status)}</strong>
               </span>
             )}
           </div>

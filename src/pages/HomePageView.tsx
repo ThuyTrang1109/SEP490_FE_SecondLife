@@ -212,7 +212,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                   <Cpu className="w-3.5 h-3.5 text-[#c34c36]" />
                   <span>SecondLife Hub</span>
                 </span>
-                <span className="text-[10px] bg-[#c34c36] text-white px-2 py-0.5 rounded-full font-black tracking-wider shadow-xs">VERIFIED</span>
+                <span className="text-[10px] bg-[#c34c36] text-white px-2 py-0.5 rounded-full font-black tracking-wider shadow-xs">{lang === 'vi' ? 'ĐÃ XÁC THỰC' : 'VERIFIED'}</span>
               </div>
               <div className="space-y-1.5 text-[11px]">
                 <div className="flex justify-between">
@@ -415,7 +415,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                   {lang === 'vi' ? 'Tiêu chí so sánh' : 'Comparison Criteria'}
                 </th>
                 <th className="p-4 sm:p-5 font-black text-[#24263e] text-xs sm:text-sm bg-[#fce5da] border-r border-[#24263e]/15 text-center w-1/4">
-                  ✨ SecondLife Verified
+                  {lang === 'vi' ? 'SecondLife Đã xác thực' : 'SecondLife Verified'}
                 </th>
                 <th className="p-4 sm:p-5 font-extrabold text-[#24263e]/90 text-xs sm:text-sm bg-[#fce5da] border-r border-[#24263e]/15 text-center w-1/4">
                   {lang === 'vi' ? 'Hội nhóm Facebook / Diễn đàn' : 'Facebook Groups / Forums'}
@@ -438,12 +438,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
-                    <span>✕</span> {lang === 'vi' ? 'Không có (Chuyển khoản trực tiếp)' : 'None (Direct bank transfer)'}
+                    <span>×</span> {lang === 'vi' ? 'Không có (Chuyển khoản trực tiếp)' : 'None (Direct bank transfer)'}
                   </span>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-200">
-                    <span>⚠</span> {lang === 'vi' ? 'Ship COD (Rủi ro tráo hàng)' : 'COD (High swapping risk)'}
+                    <span>!</span> {lang === 'vi' ? 'Ship COD (Rủi ro tráo hàng)' : 'COD (High swapping risk)'}
                   </span>
                 </td>
               </tr>
@@ -459,12 +459,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
-                    <span>✕</span> {lang === 'vi' ? 'Tự giao dịch ngoài quán cafe' : 'Manual meetup at cafe'}
+                    <span>×</span> {lang === 'vi' ? 'Tự giao dịch ngoài quán cafe' : 'Manual meetup at cafe'}
                   </span>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
-                    <span>✕</span> {lang === 'vi' ? 'Không kiểm định phần cứng' : 'No hardware inspection'}
+                    <span>×</span> {lang === 'vi' ? 'Không kiểm định phần cứng' : 'No hardware inspection'}
                   </span>
                 </td>
               </tr>
@@ -480,12 +480,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
-                    <span>✕</span> {lang === 'vi' ? 'Hét giá tự do, ép giá tiêu cực' : 'Arbitrary pricing & lowballing'}
+                    <span>×</span> {lang === 'vi' ? 'Hét giá tự do, ép giá tiêu cực' : 'Arbitrary pricing & lowballing'}
                   </span>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-200">
-                    <span>⚠</span> {lang === 'vi' ? 'Tự định giá theo cảm tính' : 'Subjective estimations'}
+                    <span>!</span> {lang === 'vi' ? 'Tự định giá theo cảm tính' : 'Subjective estimations'}
                   </span>
                 </td>
               </tr>
@@ -501,12 +501,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
-                    <span>✕</span> {lang === 'vi' ? 'Ảnh chụp mờ giấu lỗi' : 'Blurry photos hiding defects'}
+                    <span>×</span> {lang === 'vi' ? 'Ảnh chụp mờ giấu lỗi' : 'Blurry photos hiding defects'}
                   </span>
                 </td>
                 <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
                   <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-200">
-                    <span>⚠</span> {lang === 'vi' ? 'Ảnh tĩnh 2D cơ bản' : 'Basic static 2D photos'}
+                    <span>!</span> {lang === 'vi' ? 'Ảnh tĩnh 2D cơ bản' : 'Basic static 2D photos'}
                   </span>
                 </td>
               </tr>

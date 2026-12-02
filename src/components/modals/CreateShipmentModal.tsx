@@ -656,9 +656,9 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
               <span className="font-extrabold uppercase text-[10px] sm:text-[11px] text-slate-500 tracking-wider flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-blue-600" />
                 {isHubInspection
-                  ? 'Lộ trình Chặng 1: Kho người bán ➔ trạm kiểm định Trung tâm kiểm định SecondLife'
+                  ? 'Lộ trình Chặng 1: Kho người bán → trạm kiểm định Trung tâm kiểm định SecondLife'
                   : isAtHome
-                    ? 'Lộ trình giao hàng trực tiếp: Kho người bán ➔ Khách mua hàng'
+                    ? 'Lộ trình giao hàng trực tiếp: Kho người bán → Khách mua hàng'
                     : 'Lộ trình nhận & giao hàng Lalamove'}
               </span>
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
@@ -781,13 +781,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 <div className="space-y-1 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-blue-100 shadow-2xs text-[11px]">
                   <div className="font-bold text-slate-900 text-[11px]">Chặng 2 (Kích hoạt sau khi có kết quả kiểm định):</div>
                   <div className="flex items-start gap-1.5 text-emerald-800 leading-snug">
-                    <span className="font-bold shrink-0">✅ Nếu ĐẠT:</span>
+                    <span className="font-bold shrink-0">Nếu ĐẠT:</span>
                     <span>
                       Trung tâm kiểm định kích hoạt Chặng 2 giao tận tay khách mua: <strong>{buyerContactName}</strong> ({buyerContactPhone || 'Đã xác minh'}).
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5 text-rose-800 leading-snug pt-1 border-t border-slate-100">
-                    <span className="font-bold shrink-0">❌ Nếu KHÔNG ĐẠT:</span>
+                    <span className="font-bold shrink-0">Nếu KHÔNG ĐẠT:</span>
                     <span>
                       Trung tâm kiểm định hoàn trả hàng về kho <strong>Người bán</strong>. Phần dư dự phòng cước trả hàng được hoàn cho hai bên theo tỷ lệ đã thống nhất sau khi trừ cước thực tế.
                     </span>
@@ -809,13 +809,13 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
 
               <div className="space-y-1.5 text-xs text-slate-700">
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-emerald-100 shadow-2xs text-[11px]">
-                  <span className="font-bold text-emerald-700 shrink-0">✅ Kỹ thuật viên:</span>
+                  <span className="font-bold text-emerald-700 shrink-0">Kỹ thuật viên:</span>
                   <span className="leading-snug">
                     Đã hoàn tất đo kiểm 5 bước tại nhà người bán và dán tem niêm phong đạt chuẩn SecondLife.
                   </span>
                 </div>
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-emerald-100 shadow-2xs text-[11px]">
-                  <span className="font-bold text-blue-700 shrink-0">✅ Khách mua ({buyerContactName}):</span>
+                  <span className="font-bold text-blue-700 shrink-0">Khách mua ({buyerContactName}):</span>
                   <span className="leading-snug">
                     Đã xem biên bản kiểm định, đồng ý nhận máy và thanh toán tiền bảo đảm Escrow.
                   </span>

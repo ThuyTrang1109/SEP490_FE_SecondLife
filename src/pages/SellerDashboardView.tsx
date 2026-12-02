@@ -1332,7 +1332,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       {resubmitMsg && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between">
           <span>{resubmitMsg}</span>
-          <button onClick={() => setResubmitMsg(null)} className="text-emerald-600 hover:text-emerald-800">✕</button>
+          <button onClick={() => setResubmitMsg(null)} className="text-emerald-600 hover:text-emerald-800">×</button>
         </div>
       )}
 
@@ -1542,7 +1542,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 className="text-rose-500 hover:text-rose-800 p-1 text-xs"
                 title="Đóng thông báo"
               >
-                ✕
+                ×
               </button>
             </div>
           </div>
@@ -1573,7 +1573,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                     className="opacity-70 hover:opacity-100 p-1 text-xs"
                     title="Đóng thông báo"
                   >
-                    ✕
+                    ×
                   </button>
                 </div>
               </div>
@@ -1891,7 +1891,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                           </span>
                           <span className="text-slate-300">•</span>
                           <span className="font-medium truncate max-w-[200px]" title={item.sellerAddress || item.location}>
-                            📍 {item.location || item.sellerAddress || 'Chưa cập nhật'}
+                            {item.location || item.sellerAddress || 'Chưa cập nhật'}
                           </span>
                           <span className="text-slate-300">•</span>
                           <span className="flex items-center gap-1 text-[11px] text-slate-400">
@@ -2268,7 +2268,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                         </span>
                         <span className="text-slate-300">•</span>
                         <span className="font-medium truncate max-w-[200px]" title={item.sellerAddress || item.location}>
-                          📍 {item.location || item.sellerAddress || 'Chưa cập nhật'}
+                          {item.location || item.sellerAddress || 'Chưa cập nhật'}
                         </span>
                         <span className="text-slate-300">•</span>
                         <span className="flex items-center gap-1 text-[11px] text-slate-400">
@@ -2519,7 +2519,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 onClick={() => setIsResubmitModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer p-1"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -2784,7 +2784,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                     className="text-rose-500 hover:text-rose-800 p-1 text-xs cursor-pointer"
                     title="Đóng thông báo"
                   >
-                    ✕
+                    ×
                   </button>
                 </div>
               ) : myReputation?.warningCode ? (
@@ -2806,7 +2806,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                         className="hover:opacity-80 p-1 text-xs cursor-pointer"
                         title="Đóng thông báo"
                       >
-                        ✕
+                        ×
                       </button>
                     </div>
                   );

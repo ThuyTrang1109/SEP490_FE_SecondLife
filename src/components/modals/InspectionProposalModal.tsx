@@ -550,7 +550,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                   )}
                   {Boolean((selectedCenter as any).passRatePercentage) && (
                     <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded font-bold">
-                      ✅ Tỷ lệ thẩm định đạt: {(selectedCenter as any).passRatePercentage}%
+                      Tỷ lệ thẩm định đạt: {(selectedCenter as any).passRatePercentage}%
                     </span>
                   )}
                 </div>
@@ -575,7 +575,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                   }`}
               >
                 <div className="font-extrabold text-xs text-slate-800 flex items-center justify-between">
-                  <span>🏢 {lang === 'vi' ? 'Đưa đến trung tâm' : 'At Center'}</span>
+                  <span>{lang === 'vi' ? 'Đưa đến trung tâm' : 'At Center'}</span>
                   {inspectionMethod === 'AT_CENTER' && <Check className="w-3.5 h-3.5 text-blue-600" />}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
@@ -594,7 +594,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                   }`}
               >
                 <div className="font-extrabold text-xs text-slate-800 flex items-center justify-between">
-                  <span>🏠 {lang === 'vi' ? 'Cử người đến nhà' : 'On-site'}</span>
+                  <span>{lang === 'vi' ? 'Cử người đến nhà' : 'On-site'}</span>
                   {inspectionMethod === 'AT_HOME' && <Check className="w-3.5 h-3.5 text-purple-600" />}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
@@ -731,7 +731,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
 
                 {isQuoteExpired && (
                   <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-[11px] flex items-center justify-between">
-                    <span>⏰ {lang === 'vi' ? 'Báo giá đã hết hạn' : 'Quote expired'}</span>
+                    <span>{lang === 'vi' ? 'Báo giá đã hết hạn' : 'Quote expired'}</span>
                     <button
                       type="button"
                       onClick={() => fetchQuote(selectedCenterId, inspectionMethod)}

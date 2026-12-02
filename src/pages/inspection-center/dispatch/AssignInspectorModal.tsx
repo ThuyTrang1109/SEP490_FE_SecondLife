@@ -224,23 +224,23 @@ export function AssignInspectorModal({
                   <div className="p-3 bg-white rounded-xl border border-amber-200 shadow-2xs space-y-1">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Thời gian đã chọn:</span>
                     <span className="font-black text-amber-900 text-sm">
-                      🕒 {d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                      {d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}
                     </span>
                   </div>
                   <div className="p-3 bg-white rounded-xl border border-amber-200 shadow-2xs space-y-1">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Địa chỉ khảo sát thực tế (Nhà người bán):</span>
                     <span className="font-extrabold text-slate-800 text-xs block leading-snug">
-                      📍 {getOrderSellerAddress(assignModalOrder)}
+                      Địa chỉ: {getOrderSellerAddress(assignModalOrder)}
                     </span>
                     <div className="text-[11px] text-slate-600 font-medium flex items-center gap-2 pt-0.5">
-                      <span>👤 {getOrderSellerName(assignModalOrder)}</span>
-                      <span>📞 {getOrderSellerPhone(assignModalOrder)}</span>
+                      <span>Người bán: {getOrderSellerName(assignModalOrder)}</span>
+                      <span>SĐT: {getOrderSellerPhone(assignModalOrder)}</span>
                     </div>
                   </div>
                 </div>
                 {apptNote && (
                   <div className="text-[11px] text-amber-900 italic bg-white/80 p-2.5 rounded-lg border border-amber-200">
-                    💬 <strong>Ghi chú từ người bán:</strong> {apptNote}
+                    <strong>Ghi chú từ người bán:</strong> {apptNote}
                   </div>
                 )}
               </div>

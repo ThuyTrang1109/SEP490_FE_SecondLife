@@ -571,7 +571,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                       <span className="text-[11px] font-bold text-slate-700">
                         Đã chọn {evidenceUrls.length} tệp bằng chứng:
                       </span>
-                      <span className="text-[10px] text-slate-400">Bấm để phóng to, bấm ✕ để gỡ tệp</span>
+                      <span className="text-[10px] text-slate-400">Bấm để phóng to, bấm × để gỡ tệp</span>
                     </div>
                     <div className="flex flex-wrap gap-2.5 pt-0.5">
                       {evidenceUrls.map((url, idx) => (

@@ -24,7 +24,7 @@ export function translateSystemNotification(rawMsg: string | null | undefined): 
   if (lower.includes('please enter draft id')) return 'Vui lòng nhập mã bài đăng nháp!';
   if (lower.includes('draft loaded successfully')) return 'Đã tải lại bản nháp thành công!';
   if (lower.includes('draft not found')) return 'Không tìm thấy bản nháp với mã này.';
-  if (lower.includes('generated title suggestion with ai')) return '✨ Đã tạo tiêu đề gợi ý từ AI (-1 credit)!';
+  if (lower.includes('generated title suggestion with ai')) return 'Đã tạo tiêu đề gợi ý từ AI (-1 credit)!';
   if (lower.includes('insufficient ai chat credits') || lower.includes('out of ai chat credits') || lower.includes('out of ai credits')) {
     return 'Bạn đã hết lượt dùng AI chat. Vui lòng nạp thêm credit để sử dụng tính năng này.';
   }
@@ -79,10 +79,10 @@ export function translateSystemNotification(rawMsg: string | null | undefined): 
     return 'Chưa thể xuất bản bài đăng do tài khoản không đủ credit.';
   }
   if (lower.includes('listing is pending inspection hub review')) {
-    return 'Bài đăng đang chờ Kỹ thuật viên kiểm định chất lượng (PENDING_INSPECTION).';
+    return 'Bài đăng đang chờ Kỹ thuật viên kiểm định chất lượng.';
   }
   if (lower.includes('listing is pending review')) {
-    return 'Bài đăng đã được gửi và đang chờ nhân viên kiểm duyệt (PENDING).';
+    return 'Bài đăng đã được gửi và đang chờ nhân viên kiểm duyệt.';
   }
   if (lower.includes('listing was rejected by ai moderation')) {
     return 'Bài đăng đã bị AI từ chối kiểm duyệt. Vui lòng chỉnh sửa lại.';

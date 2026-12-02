@@ -22,6 +22,7 @@ import {
 } from '../../services/inspectorService';
 import { ScannableQRCode } from '../common/ScannableQRCode';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
+import { formatConditionGrade } from '../../utils/translations';
 
 interface InspectionSealVerificationModalProps {
   isOpen: boolean;
@@ -246,7 +247,7 @@ export const InspectionSealVerificationModal: React.FC<InspectionSealVerificatio
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">Đánh giá chất lượng</span>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="px-2.5 py-0.5 bg-blue-100 text-blue-800 rounded font-black text-xs">
-                    GRADE {verificationData.conditionGrade || 'A'}
+                    {formatConditionGrade(verificationData.conditionGrade || 'A', 'vi')}
                   </span>
                   <span className="font-black font-mono text-sm text-slate-900">
                     {verificationData.conditionScore || 95} / 100 điểm

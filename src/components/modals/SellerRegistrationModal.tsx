@@ -1483,8 +1483,8 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
         setShowApprovalCelebration(true);
         setSuccessMsg(
           lang === 'vi'
-            ? '🎉 Chúc mừng bạn đã đăng ký người bán thành công! Bạn đã chính thức trở thành người bán trên SecondLife.'
-            : '🎉 Congratulations! You have successfully registered as a Seller on SecondLife.'
+            ? 'Chúc mừng bạn đã đăng ký người bán thành công! Bạn đã chính thức trở thành người bán trên SecondLife.'
+            : 'Congratulations! You have successfully registered as a Seller on SecondLife.'
         );
         try {
           localStorage.removeItem(DRAFT_KEY);

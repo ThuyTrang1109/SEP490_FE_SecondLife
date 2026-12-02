@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatOrderStatusLabel, formatEscrowStatusLabel } from '../../utils/enumLabels';
 import {
   Wallet,
   TrendingUp,
@@ -1009,7 +1010,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               </div>
               <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
                 <span>Tổng dòng tiền đang lưu ký &amp; vận hành</span>
-                <span className="text-indigo-700 font-bold">{activeFilter === 'ALL' ? '✓ Đang xem' : 'Xem ví tổng →'}</span>
+                <span className="text-indigo-700 font-bold">{activeFilter === 'ALL' ? 'Đang xem' : 'Xem ví tổng →'}</span>
               </div>
             </div>
 
@@ -1064,7 +1065,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               </div>
               <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
                 <span>Phí kiểm định đang giữ bảo chứng cho Hub</span>
-                <span className="text-cyan-700 font-bold">{activeFilter === 'INSPECTION_HOLD' ? '✓ Đang lọc' : 'Lọc phí KĐ →'}</span>
+                <span className="text-cyan-700 font-bold">{activeFilter === 'INSPECTION_HOLD' ? 'Đang lọc' : 'Lọc phí KĐ →'}</span>
               </div>
             </div>
 
@@ -1119,7 +1120,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               </div>
               <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
                 <span>Tiền công kiểm định đã chi trả vào ví các trung tâm kiểm định</span>
-                <span className="text-purple-700 font-bold">{activeFilter === 'HUB_PAYOUT' ? '✓ Đang xem' : 'Lọc trả TTKĐ →'}</span>
+                <span className="text-purple-700 font-bold">{activeFilter === 'HUB_PAYOUT' ? 'Đang xem' : 'Lọc trả TTKĐ →'}</span>
               </div>
             </div>
 
@@ -1683,7 +1684,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                         onClick={() => setInspectionSearchQuery('')}
                         className="absolute right-1.5 top-1.5 text-slate-400 hover:text-slate-600 text-xs"
                       >
-                        ✕
+                        ×
                       </button>
                     )}
                   </div>
@@ -1970,10 +1971,10 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           </span>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                              Đơn: {orderDetailData.status}
+                              Đơn: {formatOrderStatusLabel(orderDetailData.status)}
                             </span>
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              Ký quỹ: {orderDetailData.escrowStatus}
+                              Ký quỹ: {formatEscrowStatusLabel(orderDetailData.escrowStatus)}
                             </span>
                           </div>
                         </div>

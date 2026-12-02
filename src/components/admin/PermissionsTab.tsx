@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatRoleLabel } from '../../utils/enumLabels';
 import {
   Shield,
   ShieldCheck,
@@ -609,7 +610,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
       }
     } catch (err: any) {
       if (err?.message?.includes('409') || err?.status === 409) {
-        triggerNotice('⚠️ Xung đột dữ liệu (HTTP 409): Ma trận quyền vừa bị thay đổi bởi quản trị viên khác. Hệ thống đang tải lại...');
+        triggerNotice('Xung đột dữ liệu (HTTP 409): Ma trận quyền vừa bị thay đổi bởi quản trị viên khác. Hệ thống đang tải lại...');
         await loadData(true);
       } else {
         triggerNotice(err?.message || 'Lưu ma trận quyền thất bại.');
@@ -1023,8 +1024,8 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 <span>Quy tắc an toàn phân quyền (RBAC)</span>
               </div>
               <p className="text-amber-800/90 leading-relaxed">
-                • Vai trò <strong>ADMIN</strong> luôn có 100% quyền hệ thống và được khóa bảo vệ.<br />
-                • Các vai trò nghiệp vụ (<strong>STAFF, INSPECTOR...</strong>) chỉ được cấp các quyền thuộc chính sách cho phép của vai trò đó.
+                • Vai trò <strong>Quản trị viên</strong> luôn có 100% quyền hệ thống và được khóa bảo vệ.<br />
+                • Các vai trò nghiệp vụ (<strong>Nhân viên, Kỹ thuật viên...</strong>) chỉ được cấp các quyền thuộc chính sách cho phép của vai trò đó.
               </p>
             </div>
           </div>
@@ -1144,7 +1145,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                       onClick={() => setSearchTerm('')}
                       className="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
                     >
-                      ✕
+                      ×
                     </button>
                   )}
                 </div>
@@ -1551,7 +1552,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 </div>
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">
-                    Nhật ký thay đổi quyền: {auditModal.roleCode}
+                    Nhật ký thay đổi quyền: {formatRoleLabel(auditModal.roleCode)}
                   </h4>
                   <span className="text-[11px] text-slate-400">
                     Lịch sử phân bổ và thu hồi quyền hạn qua API RBAC
@@ -1563,7 +1564,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 onClick={() => setAuditModal(null)}
                 className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -1645,7 +1646,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 onClick={() => setIsEditModalOpen(false)}
                 className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -1721,7 +1722,7 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 onClick={() => setIsCreateModalOpen(false)}
                 className="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 

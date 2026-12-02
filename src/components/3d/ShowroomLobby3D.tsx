@@ -138,7 +138,7 @@ export const ShowroomLobby3D: React.FC<ShowroomLobby3DProps> = ({
                 <Cpu className="w-3.5 h-3.5 text-[#2b1d16]" />
                 <span>SecondLife Hub</span>
               </span>
-              <span className="text-[10px] bg-[#2b1d16] text-white px-1.5 py-0.5 rounded font-black tracking-wider">VERIFIED</span>
+              <span className="text-[10px] bg-[#2b1d16] text-white px-1.5 py-0.5 rounded font-black tracking-wider">ĐÃ XÁC THỰC</span>
             </div>
             <div className="space-y-1.5 text-[11px]">
               <div className="flex justify-between">

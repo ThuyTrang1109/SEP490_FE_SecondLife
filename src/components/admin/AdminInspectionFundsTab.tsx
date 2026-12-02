@@ -360,7 +360,7 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
             {formatVND(metrics.totalHeldReserves)}
           </div>
           <p className="text-[11px] text-slate-500">
-            Dự phòng trả cước trung tâm kiểm định ➔ Seller nếu trả hàng
+            Dự phòng trả cước trung tâm kiểm định → Người bán nếu trả hàng
           </p>
         </div>
 

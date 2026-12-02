@@ -41,7 +41,7 @@ export function ChecklistDetailsModal({ viewingChecklist, checklist }: Props) {
             onClick={() => setViewingChecklist(null)}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
-            ✕
+            ×
           </button>
         </div>
 

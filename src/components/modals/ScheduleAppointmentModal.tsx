@@ -708,7 +708,7 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                   </div>
                   <div className="text-[11px] text-purple-700 font-medium flex items-center gap-2 mt-0.5">
                     {assignedInspector.inspectorPhone && <span>{assignedInspector.inspectorPhone}</span>}
-                    {assignedInspector.inspectorEmail && <span>✉️ {assignedInspector.inspectorEmail}</span>}
+                    {assignedInspector.inspectorEmail && <span>Email: {assignedInspector.inspectorEmail}</span>}
                   </div>
                 </div>
               </div>

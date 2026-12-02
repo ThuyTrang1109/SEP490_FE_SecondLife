@@ -3711,7 +3711,7 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
               <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-500">Quyền yêu cầu:</span>
-                  <span className="font-mono font-bold text-slate-800">ADMIN</span>
+                  <span className="font-bold text-slate-800">Quản trị viên</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-500">Đối tượng chịu phí:</span>
@@ -4068,7 +4068,7 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                 onClick={() => setViewingChecklistProposal(null)}
                 className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -4317,7 +4317,7 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                 onClick={() => setIsReviewChecklistModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 

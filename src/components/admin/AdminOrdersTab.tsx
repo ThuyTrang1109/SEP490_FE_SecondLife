@@ -28,6 +28,7 @@ import {
 import { adminCommissionService } from '../../services/adminCommissionService';
 import { adminOrderService, AdminOrderResponse, AdminOrderStatsResponse } from '../../services/adminOrderService';
 import { formatVND } from '../../utils/translations';
+import { formatPaymentMethodLabel } from '../../utils/enumLabels';
 import { Language, UserProfile } from '../../types';
 
 interface AdminOrdersTabProps {
@@ -861,7 +862,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   {/* Step 1: Placed */}
                   <div className="flex flex-col items-center">
                     <span className="w-7 h-7 rounded-full flex items-center justify-center bg-emerald-500 text-white font-bold text-xs mb-1">
-                      ✓
+                      <Check className="w-3.5 h-3.5" />
                     </span>
                     <span className="font-bold text-slate-800">Đặt hàng</span>
                     <span className="text-[10px] text-slate-400 font-mono">
@@ -877,7 +878,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                           : 'bg-slate-200 text-slate-600'
                         }`}
                     >
-                      {selectedOrder.paidAt ? '✓' : '2'}
+                      {selectedOrder.paidAt ? <Check className="w-3.5 h-3.5" /> : '2'}
                     </span>
                     <span className="font-bold text-slate-800">Ký quỹ Escrow</span>
                     <span className="text-[10px] text-slate-400 font-mono">
@@ -897,7 +898,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                             : 'bg-slate-200 text-slate-600'
                         }`}
                     >
-                      {selectedOrder.sellerConfirmedAt || selectedOrder.status === 'CONFIRMED' ? '✓' : '3'}
+                      {selectedOrder.sellerConfirmedAt || selectedOrder.status === 'CONFIRMED' ? <Check className="w-3.5 h-3.5" /> : '3'}
                     </span>
                     <span className="font-bold text-slate-800">Người bán duyệt</span>
                     <span className="text-[10px] text-slate-400 font-mono">
@@ -915,7 +916,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                           : 'bg-slate-200 text-slate-600'
                         }`}
                     >
-                      {selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED' ? '✓' : '4'}
+                      {selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED' ? <Check className="w-3.5 h-3.5" /> : '4'}
                     </span>
                     <span className="font-bold text-slate-800">Giao hàng</span>
                     <span className="text-[10px] text-slate-400">
@@ -933,7 +934,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                             : 'bg-slate-200 text-slate-600'
                         }`}
                     >
-                      {selectedOrder.status === 'COMPLETED' ? '✓' : selectedOrder.status === 'CANCELLED' ? '✕' : '5'}
+                      {selectedOrder.status === 'COMPLETED' ? <Check className="w-3.5 h-3.5" /> : selectedOrder.status === 'CANCELLED' ? <X className="w-3.5 h-3.5" /> : '5'}
                     </span>
                     <span className="font-bold text-slate-800">
                       {selectedOrder.status === 'CANCELLED' ? 'Đã hủy đơn' : 'Giải ngân'}
@@ -1030,7 +1031,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     </div>
                     <div className="pt-1">
                       <span className="text-slate-400">Phương thức thanh toán:</span>{' '}
-                      <span className="font-bold text-slate-800">{selectedOrder.paymentMethod}</span>
+                      <span className="font-bold text-slate-800">{formatPaymentMethodLabel(selectedOrder.paymentMethod)}</span>
                     </div>
                   </div>
                 </div>

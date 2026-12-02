@@ -154,7 +154,7 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
 
       const scoreTransition =
         item.scoreBefore !== undefined && item.scoreBefore !== null && item.scoreAfter !== undefined && item.scoreAfter !== null
-          ? ` (Điểm uy tín: ${item.scoreBefore} ➔ ${item.scoreAfter}/100)`
+          ? ` (Điểm uy tín: ${item.scoreBefore} → ${item.scoreAfter}/100)`
           : item.scoreAfter !== undefined && item.scoreAfter !== null
           ? ` (Điểm uy tín: ${item.scoreAfter}/100)`
           : '';
@@ -455,7 +455,7 @@ export const SellerReviewsModal: React.FC<SellerReviewsModalProps> = ({
                           key={tIdx}
                           className="px-2 py-0.5 rounded-md bg-white border border-gray-200 text-[10px] font-semibold text-slate-600 shadow-2xs"
                         >
-                          ✓ {tag}
+                          {tag}
                         </span>
                       ))}
                     </div>

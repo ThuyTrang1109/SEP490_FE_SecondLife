@@ -23,6 +23,7 @@ import { canManageInspectionFee } from '../../../services';
 import { Language, UserProfile, InspectionComplexityLevel } from '../../../types';
 import { dialogService } from '../../../utils/dialogService';
 import { formatVND } from '../../../utils/translations';
+import { formatTierStatusLabel } from '../../../utils/enumLabels';
 import type { useCenterCatalog } from '../checklists/useCenterCatalog';
 import type { useCenterChecklists } from '../checklists/useCenterChecklists';
 import type { useCenterPricing } from './useCenterPricing';
@@ -580,7 +581,7 @@ export function CenterPricing({ currentUser, isLoadingCategories, lang, checklis
                     <td className="py-3 px-4 text-center">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <CheckCircle2 className="w-3 h-3" />
-                        <span>{tier.status || 'Đang áp dụng'}</span>
+                        <span>{formatTierStatusLabel(tier.status)}</span>
                       </span>
                     </td>
                   </tr>

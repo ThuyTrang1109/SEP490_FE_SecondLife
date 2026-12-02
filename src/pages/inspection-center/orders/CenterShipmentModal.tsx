@@ -12,6 +12,7 @@ import {
 } from '../../../utils/inspectionCenterData';
 import { resolveInspectionCenter } from '../../../utils/orderUtils';
 import { formatVND } from '../../../utils/translations';
+import { formatShippingLeg } from '../../../utils/lalamoveVehicle';
 import type { useCenterProfile } from '../useCenterProfile';
 import type { useCenterShipments } from './useCenterShipments';
 
@@ -106,7 +107,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
             onClick={closeShipmentModal}
             className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
-            ✕
+            ×
           </button>
         </div>
 
@@ -114,13 +115,13 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
         {shipmentError && (
           <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium shrink-0 flex items-center justify-between">
             <span>{shipmentError}</span>
-            <button type="button" onClick={() => setShipmentError(null)} className="text-rose-500 hover:text-rose-700 font-bold ml-2">✕</button>
+            <button type="button" onClick={() => setShipmentError(null)} className="text-rose-500 hover:text-rose-700 font-bold ml-2">×</button>
           </div>
         )}
         {shipmentSuccess && (
           <div role="status" className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl font-medium shrink-0 flex items-center justify-between">
             <span>{shipmentSuccess}</span>
-            <button type="button" onClick={() => setShipmentSuccess(null)} className="text-emerald-500 hover:text-emerald-700 font-bold ml-2">✕</button>
+            <button type="button" onClick={() => setShipmentSuccess(null)} className="text-emerald-500 hover:text-emerald-700 font-bold ml-2">×</button>
           </div>
         )}
 
@@ -186,12 +187,12 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                     : 'bg-slate-100 text-slate-700 border-slate-200';
 
                 const legBadgeTitle = isSellerToCenter
-                  ? 'Chặng 1: Người Bán ➔ Lab trung tâm kiểm định'
+                  ? 'Chặng 1: Người Bán → Lab trung tâm kiểm định'
                   : isCenterToBuyer
-                    ? 'Chặng 2: Lab trung tâm kiểm định ➔ Người Mua (Đạt chuẩn)'
+                    ? 'Chặng 2: Lab trung tâm kiểm định → Người Mua (Đạt chuẩn)'
                     : isCenterToSeller
-                      ? 'Chặng 2: Lab trung tâm kiểm định ➔ hoàn trả người bán'
-                      : `Chặng: ${s.leg || 'Điều phối Lab trung tâm kiểm định'}`;
+                      ? 'Chặng 2: Lab trung tâm kiểm định → hoàn trả người bán'
+                      : `Chặng: ${s.leg ? formatShippingLeg(s.leg) : 'Điều phối Lab trung tâm kiểm định'}`;
 
                 const legColorClass = isSellerToCenter
                   ? 'bg-blue-50 text-blue-800 border-blue-200'
@@ -222,7 +223,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         {!isInterrupted && (
                           <LalamoveProgress
                             title="Tiến trình vận chuyển Lalamove (Người bán → Trung tâm kiểm định)"
-                            routeBadge="Chặng 1: Seller ➔ Trung tâm kiểm định"
+                            routeBadge="Chặng 1: Người bán → Trung tâm kiểm định"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />
@@ -241,7 +242,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         {!isInterrupted && (
                           <LalamoveProgress
                             title="Tiến trình giao hàng Lalamove (Trung tâm kiểm định → Người mua)"
-                            routeBadge="Chặng 2: Trung tâm kiểm định ➔ Buyer"
+                            routeBadge="Chặng 2: Trung tâm kiểm định → Người mua"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />
@@ -276,7 +277,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         {!isInterrupted && (
                           <LalamoveProgress
                             title="Tiến trình hoàn trả Lalamove (Trung tâm kiểm định → Người bán)"
-                            routeBadge="Chặng hoàn trả: Trung tâm kiểm định ➔ Seller"
+                            routeBadge="Chặng hoàn trả: Trung tâm kiểm định → Người bán"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
                           />

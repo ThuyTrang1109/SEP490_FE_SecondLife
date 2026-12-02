@@ -1646,7 +1646,7 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                             <span>
                               Admin chưa cấu hình tài khoản nguồn chi trả đang hoạt động. Giao dịch xác nhận sẽ được ghi nhận ở trạng thái{' '}
-                              <strong className="font-mono">NOT_RECORDED</strong> để Admin đối soát bổ sung.
+                              <strong>Chưa ghi nhận</strong> để Quản trị viên đối soát bổ sung.
                             </span>
                           </div>
                         )}

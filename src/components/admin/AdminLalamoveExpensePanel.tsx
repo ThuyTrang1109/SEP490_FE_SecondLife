@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { formatShippingLeg } from '../../utils/lalamoveVehicle';
+import { formatShipmentStatusLabel } from '../../utils/enumLabels';
 import {
   Truck,
   CreditCard,
@@ -968,9 +970,9 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                           )}
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
-                          <div className="font-semibold text-slate-800">{s.leg || '—'}</div>
-                          <div className="text-[10px] font-mono text-slate-500">
-                            {s.status || s.providerStatus || '—'}
+                          <div className="font-semibold text-slate-800">{s.leg ? formatShippingLeg(s.leg) : '—'}</div>
+                          <div className="text-[10px] text-slate-500">
+                            {formatShipmentStatusLabel(s.status || s.providerStatus)}
                           </div>
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono">

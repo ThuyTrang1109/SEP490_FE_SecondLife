@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Clock,
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   XCircle,
   FileText,
@@ -310,7 +311,7 @@ export const CommissionRulesTab: React.FC = () => {
             <span>{errorMessage}</span>
           </div>
           <button onClick={() => setErrorMessage(null)} className="text-rose-400 hover:text-rose-600 cursor-pointer">
-            ✕
+            ×
           </button>
         </div>
       )}
@@ -322,7 +323,7 @@ export const CommissionRulesTab: React.FC = () => {
             <span>{successMessage}</span>
           </div>
           <button onClick={() => setSuccessMessage(null)} className="text-emerald-400 hover:text-emerald-600 cursor-pointer">
-            ✕
+            ×
           </button>
         </div>
       )}
@@ -590,7 +591,7 @@ export const CommissionRulesTab: React.FC = () => {
                 onClick={() => setIsFormModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -772,7 +773,7 @@ export const CommissionRulesTab: React.FC = () => {
               />
               {deactivateError && (
                 <p className="text-[11px] text-rose-600 mt-1 font-semibold flex items-center gap-1">
-                  <span>⚠</span>
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>{deactivateError}</span>
                 </p>
               )}
@@ -824,7 +825,7 @@ export const CommissionRulesTab: React.FC = () => {
                 onClick={() => setDetailRule(null)}
                 className="text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 
@@ -946,7 +947,7 @@ export const CommissionRulesTab: React.FC = () => {
                 }}
                 className="p-1 rounded-full text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                ✕
+                ×
               </button>
             </div>
 

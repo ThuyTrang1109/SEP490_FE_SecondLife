@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { formatWalletTxTypeLabel } from '../../utils/enumLabels';
 import {
   Wallet,
   TrendingUp,
@@ -1177,9 +1178,9 @@ export function CenterWalletTab({ lang: _lang = 'vi', onNavigateToOrder }: Cente
 
               {/* Loại giao dịch */}
               <div className="flex items-start justify-between gap-4 pt-2">
-                <span className="text-slate-500 font-medium">Loại giao dịch (Type):</span>
-                <span className="font-mono font-bold text-slate-800">
-                  {detailModalTx.type}
+                <span className="text-slate-500 font-medium">Loại giao dịch:</span>
+                <span className="font-bold text-slate-800">
+                  {formatWalletTxTypeLabel(detailModalTx.type)}
                 </span>
               </div>
 

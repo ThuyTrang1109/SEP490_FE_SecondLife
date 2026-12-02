@@ -13,6 +13,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
+import { formatConditionGrade } from '../../utils/translations';
 
 interface CenterReviewAppealModalProps {
   order: InspectionOrderDto;
@@ -130,7 +131,7 @@ export const CenterReviewAppealModal: React.FC<CenterReviewAppealModalProps> = (
                 <div className="flex items-center justify-between">
                   <span className="text-gray-500 dark:text-gray-400">Điểm đánh giá:</span>
                   <span className="font-bold text-red-600 dark:text-red-400">
-                    {order.conditionScore ?? 'Chưa chấm'}/100 ({order.conditionGrade || 'POOR'})
+                    {order.conditionScore ?? 'Chưa chấm'}/100 ({formatConditionGrade(order.conditionGrade || 'POOR', 'vi')})
                   </span>
                 </div>
                 {order.videoProofUrl && (

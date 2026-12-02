@@ -1423,11 +1423,11 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                             {isAccepted
                               ? 'Thỏa thuận chốt giá thành công'
                               : isRejected
-                                ? '❌ đề xuất giá đã bị từ chối'
+                                ? 'đề xuất giá đã bị từ chối'
                                 : isCancelled
                                   ? 'Đề xuất giá đã được hủy'
                                   : isExpired
-                                    ? '⏳ phiên thương lượng đã hết hạn'
+                                    ? 'phiên thương lượng đã hết hạn'
                                     : isSellerOffer
                                       ? 'Người bán đề xuất giá mới'
                                       : 'Đề xuất thương lượng giá mới'}
@@ -1806,8 +1806,8 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                                       <span>
                                         {isMe
-                                          ? (lang === 'vi' ? '✓ Bạn đã chấp thuận mức giá này!' : '✓ You accepted this offer!')
-                                          : (lang === 'vi' ? (isBuyer ? '✓ Người bán đã chấp thuận mức giá này!' : '✓ Người mua đã chấp thuận!') : '✓ Accepted!')}
+                                          ? (lang === 'vi' ? 'Bạn đã chấp thuận mức giá này!' : 'You accepted this offer!')
+                                          : (lang === 'vi' ? (isBuyer ? 'Người bán đã chấp thuận mức giá này!' : 'Người mua đã chấp thuận!') : 'Accepted!')}
                                       </span>
                                     </div>
 
@@ -1829,7 +1829,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                                 ) : (
                                   <div className="text-xs font-bold text-rose-400 flex items-center gap-1">
                                     <X className="w-4 h-4" />
-                                    <span>{lang === 'vi' ? '✕ Đã từ chối mức giá này' : '✕ Offer declined'}</span>
+                                    <span>{lang === 'vi' ? 'Đã từ chối mức giá này' : 'Offer declined'}</span>
                                   </div>
                                 )}
                               </div>
@@ -1997,7 +1997,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                     onClick={() => setShowInspectionForm(false)}
                     className="text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    ✕
+                    ×
                   </button>
                 </div>
 

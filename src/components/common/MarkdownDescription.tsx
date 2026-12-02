@@ -181,7 +181,7 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
       continue;
     }
 
-    // Dòng tiêu đề mục in đậm nguyên dòng (VD: **🌟 Tình trạng sản phẩm:**)
+    // Dòng tiêu đề mục in đậm nguyên dòng (VD: **Tình trạng sản phẩm:**)
     const standaloneBoldMatch = trimmed.match(/^\*\*([^*\n]+)\*\*:?\s*$/);
     if (standaloneBoldMatch) {
       const sectionLabel = trimmed.replace(/\*\*/g, '').trim();

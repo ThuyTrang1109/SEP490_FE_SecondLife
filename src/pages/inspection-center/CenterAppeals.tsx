@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, Search, ShieldAlert, XCircle } from 'lucide-react';
 import React, { type Dispatch, type SetStateAction } from 'react';
 import { InspectionOrderDto } from '../../services';
+import { formatConditionGrade } from '../../utils/translations';
 import type { useCenterDispatchQueue } from './dispatch/useCenterDispatchQueue';
 import type { useCenterOrders } from './orders/useCenterOrders';
 
@@ -150,7 +151,7 @@ export function CenterAppeals({
                       <td className="py-3 px-4">
                         <div className="text-slate-800">{ord.inspectorName || 'KTV trạm'}</div>
                         <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">
-                          Score: {ord.conditionScore ?? 0}/100 ({ord.conditionGrade || 'POOR'})
+                          Điểm: {ord.conditionScore ?? 0}/100 ({formatConditionGrade(ord.conditionGrade || 'POOR', 'vi')})
                         </span>
                       </td>
                       <td className="py-3 px-4 max-w-xs">

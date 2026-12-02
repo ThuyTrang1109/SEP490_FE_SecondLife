@@ -218,7 +218,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
                   {vi ? 'Tạo vận đơn hoàn hàng • Lalamove' : 'Create Return Shipment • Lalamove'}
                 </h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                  {vi ? 'Người mua ➔ Người bán' : 'Buyer ➔ Seller'}
+                  {vi ? 'Người mua → Người bán' : 'Buyer → Seller'}
                 </span>
               </div>
               <p className="text-[11px] text-white/70 mt-0.5">
@@ -293,7 +293,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
                 {vi ? 'Lộ trình vận chuyển hoàn hàng Lalamove' : 'Lalamove Return Logistics Route'}
               </span>
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                {vi ? 'Giao Thẳng (Người mua ➔ Người bán)' : 'Direct Return'}
+                {vi ? 'Giao Thẳng (Người mua → Người bán)' : 'Direct Return'}
               </span>
             </div>
 

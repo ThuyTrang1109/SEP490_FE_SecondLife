@@ -26,6 +26,7 @@ import {
   OtherRevenueItemResponse,
 } from '../../services/adminFinanceAnalyticsService';
 import { formatVND } from '../../utils/translations';
+import { formatOrderStatusLabel } from '../../utils/enumLabels';
 
 export interface AdminRevenueCommissionPanelProps {
   onNotice?: (msg: string) => void;
@@ -751,7 +752,7 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
                           <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
-                            {item.status || 'COMPLETED'}
+                            {formatOrderStatusLabel(item.status || 'COMPLETED')}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono font-black text-emerald-700">

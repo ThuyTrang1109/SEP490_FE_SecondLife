@@ -5,6 +5,7 @@ import { chatService } from '../services/chatService';
 import React, { useState, useEffect, useMemo } from 'react';
 import { EscrowOrder, Language, UserProfile } from '../types';
 import { formatConditionGrade, formatVND } from '../utils/translations';
+import { formatChecklistStatusLabel } from '../utils/enumLabels';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -2468,29 +2469,29 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                     }`}
                 >
                   {isBuyerPurchaseRejected
-                    ? (isUserSeller ? '❌ người mua từ chối mua' : '❌ bạn đã từ chối mua')
+                    ? (isUserSeller ? 'Người mua từ chối mua' : 'Bạn đã từ chối mua')
                     : isCancelled
-                      ? '🚫 đã hủy / từ chối'
+                      ? 'Đã hủy / từ chối'
                       : isWaitingSellerApproval
-                        ? '⏳ chờ người bán duyệt'
+                        ? 'Chờ người bán duyệt'
                         : isWaitingBuyerApproval
-                          ? '⏳ chờ người mua duyệt lại'
+                          ? 'Chờ người mua duyệt lại'
                           : isWaitingFeePayment
-                            ? '💳 chờ nạp phí kiểm định'
+                            ? 'Chờ nạp phí kiểm định'
                             : isPassed
-                              ? '✅ đã đạt chuẩn'
+                              ? 'Đã đạt chuẩn'
                               : isFailed
-                                ? '❌ không đạt'
+                                ? 'Không đạt'
                                 : isInspecting
-                                  ? '🔬 đang kiểm định'
+                                  ? 'Đang kiểm định'
                                   : isInboundDelivered
-                                    ? '🏢 đã đến trung tâm kiểm định kiểm định'
+                                    ? 'Đã đến trung tâm kiểm định'
                                     : isInboundCancelled
-                                      ? '❌ vận đơn đến trung tâm kiểm định đã hủy'
+                                      ? 'Vận đơn đến trung tâm kiểm định đã hủy'
                                       : isInboundFailed
-                                        ? '⚠️ Vận đơn đến trung tâm kiểm định thất bại'
+                                        ? 'Vận đơn đến trung tâm kiểm định thất bại'
                                         : isShippingToCenter
-                                          ? '🚚 đang giao đến trung tâm kiểm định'
+                                          ? 'Đang giao đến trung tâm kiểm định'
                                           : feePaymentLabel}
                 </span>
               </div>
@@ -2565,7 +2566,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
 
                 {/* Reserve refund notice */}
                 {returnReserveFee !== null && returnReserveFee > 0 && <p className="text-[10px] text-slate-500 italic leading-snug">
-                  ℹ️ Khoản dự phòng cước trả về sẽ được hoàn lại nếu Buyer mua tiếp hoặc hoàn phần dư sau khi đối soát cước trả hàng.
+                  Khoản dự phòng cước trả về sẽ được hoàn lại nếu Người mua mua tiếp hoặc hoàn phần dư sau khi đối soát cước trả hàng.
                 </p>}
               </div>
             </div>
@@ -2634,7 +2635,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                         <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase shrink-0 ${chk.status === 'PASSED' ? 'bg-emerald-100 text-emerald-800' :
                           chk.status === 'FAILED' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'
                           }`}>
-                          {chk.status}
+                          {formatChecklistStatusLabel(chk.status)}
                         </span>
                       </div>
                     ))
@@ -3897,7 +3898,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                         {rejectWordCount === 0
                           ? 'Yêu cầu trên 10 chữ và dưới 50 chữ'
                           : isRejectNoteValid
-                            ? `✓ Hợp lệ (${rejectWordCount} từ)`
+                            ? `Hợp lệ (${rejectWordCount} từ)`
                             : rejectWordCount <= 10
                               ? `Cần trên 10 chữ (hiện có ${rejectWordCount} từ)`
                               : `Cần dưới 50 chữ (hiện có ${rejectWordCount} từ)`}
@@ -3918,8 +3919,8 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                     {rejectWordCount > 0 && !isRejectNoteValid && (
                       <p className="text-[11px] text-rose-600 font-medium">
                         {rejectWordCount <= 10
-                          ? `⚠️ Bạn cần nhập trên 10 chữ (hiện tại có ${rejectWordCount} từ, còn thiếu ít nhất ${11 - rejectWordCount} từ).`
-                          : `⚠️ Bạn đã nhập ${rejectWordCount} từ, vượt quá giới hạn tối đa dưới 50 từ.`}
+                          ? `Bạn cần nhập trên 10 chữ (hiện tại có ${rejectWordCount} từ, còn thiếu ít nhất ${11 - rejectWordCount} từ).`
+                          : `Bạn đã nhập ${rejectWordCount} từ, vượt quá giới hạn tối đa dưới 50 từ.`}
                       </p>
                     )}
                   </div>

@@ -5,7 +5,10 @@ import { formatVND } from '../../utils/translations';
 import { soundFx } from '../../utils/soundEffects';
 import { extractWardAndCity } from '../../utils/addressUtils';
 import { extractSellerOriginalPrice } from '../../utils/catalogCache';
-import { isListingInspectionPassed, getListingInspectionBadgeText } from '../../utils/listingInspection';
+import {
+  getListingInspectionBadgeText,
+  getListingInspectionRecency,
+} from '../../utils/listingInspection';
 import {
   orderReviewService,
   reputationService,
@@ -39,9 +42,10 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
     return extractSellerOriginalPrice(item) || (item.originalPriceVnd && item.originalPriceVnd > 0 ? item.originalPriceVnd : null);
   }, [item]);
 
-  const isInspected = React.useMemo(() => {
-    return isListingInspectionPassed(item);
-  }, [item]);
+  const inspectionRecency = React.useMemo(() => {
+    return getListingInspectionRecency(item, lang);
+  }, [item, lang]);
+  const isInspected = inspectionRecency.isInspected;
 
   const displayLocation =
     extractWardAndCity(sellerAddress) ||
@@ -185,9 +189,27 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
 
           {/* Inspected Status Flag */}
           {isInspected && (
-            <div className="flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/80 w-fit mt-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>{getListingInspectionBadgeText(item.inspectionMethod, lang)}</span>
+            <div
+              title={
+                inspectionRecency.summaryText
+                  ? `${getListingInspectionBadgeText(item.inspectionMethod, lang)} ${inspectionRecency.summaryText}`
+                  : getListingInspectionBadgeText(item.inspectionMethod, lang)
+              }
+              className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border w-fit mt-1 max-w-full ${
+                inspectionRecency.isWithinCooldown
+                  ? 'text-emerald-900 bg-emerald-100 border-emerald-400/90'
+                  : 'text-emerald-700 bg-emerald-50/55 border-emerald-200/70'
+              }`}
+            >
+              <CheckCircle2
+                className={`w-3 h-3 shrink-0 ${
+                  inspectionRecency.isWithinCooldown ? 'text-emerald-700' : 'text-emerald-500'
+                }`}
+              />
+              <span className="truncate">
+                {getListingInspectionBadgeText(item.inspectionMethod, lang)}
+                {inspectionRecency.compactSummaryText ? ` • ${inspectionRecency.compactSummaryText}` : ''}
+              </span>
             </div>
           )}
         </div>

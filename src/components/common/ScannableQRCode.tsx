@@ -29,7 +29,7 @@ export const ScannableQRCode: React.FC<ScannableQRCodeProps> = ({
     let isSubscribed = true;
     QRCode.toDataURL(value, {
       width: size * 2, // Hi-DPI scale for sharp printing
-      margin: 1,
+      margin: 2,
       color: {
         dark: '#0f172a', // Deep slate for high contrast
         light: '#ffffff'

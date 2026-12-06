@@ -8,7 +8,7 @@ import { getOrderAppointmentRejection } from '../../../utils/orders/orderAppoint
 import { isMissedHomeInspectionAppointment } from '../../../utils/inspectionAppointmentTime';
 import type { OrderAppointment } from '../../../utils/orders/orderAppointments';
 import type { OrderCheck } from '../../../types/orders/orderTypes';
-import { getBuyerDeliveryProgress, getHubReturnProgress, getInboundShipmentProgress, getLatestReturnShipment, getLatestBuyerDeliveryShipment } from '../../../utils/inspectionCenterData';
+import { getBuyerDeliveryProgress, getInboundShipmentProgress, getLatestReturnShipment, getLatestBuyerDeliveryShipment } from '../../../utils/inspectionCenterData';
 import { getInspectionPurchaseDecision } from '../../../utils/inspectionPurchase';
 import { getOrderAllShipments } from '../../../utils/orders/shipmentCache';
 import { getDirectShipmentInterruptionLabel, getLatestDirectShipment } from '../../../utils/lalamoveTracking';
@@ -918,7 +918,7 @@ export function OrderDeliveryJourney({
                               : isModalWaitingFeePayment
                                 ? (lang === 'vi' ? 'Chờ hoàn tất nộp phí kiểm định' : 'Awaiting inspection fee')
                                 : isModalWaitingSellerApproval || isModalWaitingBuyerApproval
-                                  ? (lang === 'vi' ? 'Chờ xác nhận yêu cầu' : 'Pending approval')
+                                  ? (lang === 'vi' ? '' : 'Pending approval')
                                   : isOrderSellerConfirmed(detailModalOrder)
                                     ? (lang === 'vi' ? 'Đang chuẩn bị điều phối vận chuyển' : 'Preparing dispatch')
                                     : (lang === 'vi' ? 'Chưa tạo vận đơn Lalamove' : 'Pending courier')
@@ -1019,6 +1019,7 @@ export function OrderDeliveryJourney({
                                     : t.leg2}
                       </span>
                     </span>
+                    {(modalLeg2Shipment?.orderCode || (!isModalPendingDecision && !isModalRejected)) && (
                     <span className="text-xs font-mono font-bold text-[#24263e]">
                       {modalLeg2Shipment?.orderCode ? (
                         <span className={isModalInspFailed || isModalRejected ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold'}>
@@ -1027,30 +1028,25 @@ export function OrderDeliveryJourney({
                       ) : (
                         <span className={`text-[11px] font-sans font-medium px-2 py-0.5 rounded border ${isModalInspFailed || isModalRejected || (isModalCancelled && !isModalInspPassed)
                           ? 'text-rose-700 bg-rose-100 border-rose-200'
-                          : isModalPendingDecision
-                            ? 'text-amber-800 bg-amber-100 border-amber-300 font-bold'
-                            : isModalAccepted
-                              ? 'text-emerald-700 bg-emerald-100 border-emerald-300 font-bold'
-                              : isModalInspPassed
-                                ? 'text-emerald-700 bg-emerald-100 border-emerald-200'
-                                : 'text-slate-500 bg-slate-100 border-slate-200'
+                          : isModalAccepted
+                            ? 'text-emerald-700 bg-emerald-100 border-emerald-300 font-bold'
+                            : isModalInspPassed
+                              ? 'text-emerald-700 bg-emerald-100 border-emerald-200'
+                              : 'text-slate-500 bg-slate-100 border-slate-200'
                           }`}>
                           {isModalInspFailed
                             ? 'Đơn kiểm định không đạt'
-                            : isModalRejected
-                              ? ''
-                              : (isModalCancelled && !isModalInspPassed)
-                                ? 'Đã hủy đơn • Không giao hàng'
-                                : isModalPendingDecision
-                                  ? ''
-                                  : isModalAccepted
-                                    ? 'Đã duyệt mua • Đang chuẩn bị giao'
-                                    : isModalInspPassed
-                                      ? 'Đang điều phối giao'
-                                      : 'Chờ hoàn tất chặng 1 & kiểm định'}
+                            : (isModalCancelled && !isModalInspPassed)
+                              ? 'Đã hủy đơn • Không giao hàng'
+                              : isModalAccepted
+                                ? 'Đã duyệt mua • Đang chuẩn bị giao'
+                                : isModalInspPassed
+                                  ? 'Đang điều phối giao'
+                                  : 'Chờ hoàn tất chặng 1 & kiểm định'}
                         </span>
                       )}
                     </span>
+                    )}
                   </div>
 
                   <div className="text-xs text-slate-600 space-y-1.5 pt-1">
@@ -1074,20 +1070,7 @@ export function OrderDeliveryJourney({
                   {modalLeg2Shipment && (
                     <div className={`pt-2 border-t space-y-2 ${isModalInspFailed || isModalRejected ? 'border-rose-200' : 'border-emerald-200'}`}>
                       <InspectionCashShipmentStatus shipment={modalLeg2Shipment} />
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        {(() => {
-                          const prog = (isModalInspFailed || isModalRejected)
-                            ? getHubReturnProgress(modalLeg2Shipment, lang)
-                            : getBuyerDeliveryProgress(modalLeg2Shipment, lang);
-                          return (
-                            <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${isModalInspFailed || isModalRejected
-                              ? 'bg-rose-100 text-rose-800 border-rose-200'
-                              : 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                              }`}>
-                              {prog.label}
-                            </span>
-                          );
-                        })()}
+                      <div className="flex items-center justify-end gap-2 flex-wrap">
                         <div className="flex items-center gap-2 flex-wrap">
                           <button
                             type="button"

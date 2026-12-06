@@ -11,9 +11,10 @@ interface Props {
   fund: SystemWalletBalanceFund;
   onClose: () => void;
   onViewHistory: (orderId?: string) => void;
+  onOpenLalamoveSettle?: () => void;
 }
 
-export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory }: Props) {
+export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory, onOpenLalamoveSettle }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(0);
   const [details, setDetails] = useState<SystemWalletBalanceDetails | null>(null);
@@ -154,9 +155,23 @@ export function SystemWalletBalanceDialog({ fund, onClose, onViewHistory }: Prop
                 <button type="button" disabled={details.entries.isLast} onClick={() => setPage(page + 1)} className={controlStyle}>Trang sau</button>
               </div>
             )}
-              <button type="button" onClick={() => onViewHistory()} className="font-semibold text-blue-700 hover:underline">
-                Mở lịch sử giao dịch
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {isShipping && onOpenLalamoveSettle && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenLalamoveSettle();
+                    }}
+                    className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white hover:bg-amber-700 cursor-pointer"
+                  >
+                    Quyết toán cước Lalamove
+                  </button>
+                )}
+                <button type="button" onClick={() => onViewHistory()} className="font-semibold text-blue-700 hover:underline">
+                  Mở lịch sử giao dịch
+                </button>
+              </div>
             </div>
             </div>
           )}

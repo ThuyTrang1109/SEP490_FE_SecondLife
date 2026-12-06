@@ -47,12 +47,25 @@
     <section class="preview" aria-labelledby="preview-heading">
       <div class="preview-bar">
         <div class="preview-heading"><h2 id="preview-heading">Sơ đồ</h2><span id="summary"></span></div>
-        <div class="zoom-controls" aria-label="Thu phóng sơ đồ">
+        <div class="zoom-controls" aria-label="Điều khiển sơ đồ">
+          <button id="edit-connections" type="button" aria-pressed="false" aria-controls="connection-editor" disabled>Chỉnh dây nối</button>
           <button id="zoom-out" type="button" aria-label="Thu nhỏ">−</button>
           <output id="zoom-level" aria-label="Mức thu phóng">100%</output>
           <button id="zoom-in" type="button" aria-label="Phóng to">+</button>
           <button id="zoom-fit" type="button">Vừa khung</button>
         </div>
+      </div>
+      <div id="connection-editor" class="connection-editor" hidden>
+        <label for="connection-choice">Dây nối</label>
+        <select id="connection-choice" aria-describedby="connection-help"></select>
+        <div class="connection-actions">
+          <button id="focus-connection" type="button">Xem dây</button>
+          <button id="add-connection-bend" type="button">Thêm đoạn gấp</button>
+          <button id="flip-source" type="button">Đổi cạnh đầu FK</button>
+          <button id="flip-target" type="button">Đổi cạnh đầu tham chiếu</button>
+          <button id="reset-connection" class="plain" type="button">Đặt lại dây</button>
+        </div>
+        <p id="connection-help">Chọn một dây. Kéo chấm xanh dọc cạnh bảng để dời đầu nối, hoặc kéo chấm cam để nắn đường dây.</p>
       </div>
       <div id="viewport" class="viewport" aria-label="Sơ đồ bảng và quan hệ">
         <svg id="diagram" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ quan hệ cơ sở dữ liệu"></svg>

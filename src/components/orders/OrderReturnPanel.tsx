@@ -68,7 +68,11 @@ export function OrderReturnPanel({ orderReturn, lang, orderIsSeller, booking, bo
             }}
             className="rounded-lg bg-indigo-700 px-3.5 py-1.5 font-bold text-white hover:bg-indigo-800 disabled:opacity-50 transition shadow-2xs cursor-pointer"
           >
-            {booking ? (vi ? 'Đang tạo vận đơn…' : 'Booking return…') : (vi ? 'Tạo vận đơn hoàn' : 'Book return shipment')}
+            {booking
+              ? (vi ? 'Đang tạo vận đơn…' : 'Booking return…')
+              : orderReturn.shipmentId
+                ? (vi ? 'Tạo lại vận đơn hoàn' : 'Rebook return shipment')
+                : (vi ? 'Tạo vận đơn hoàn' : 'Book return shipment')}
           </button>
         )}
       </div>

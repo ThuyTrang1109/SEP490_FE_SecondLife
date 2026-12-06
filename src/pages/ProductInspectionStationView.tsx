@@ -50,7 +50,8 @@ import {
   ArrowRight,
   PackageCheck,
   Package,
-  Lock
+  Lock,
+  ClipboardCheck
 } from 'lucide-react';
 import { inspectorService, InspectionOrderDto, InspectionChecklistResponse, SubmitInspectionReportRequest, mediaService } from '../services';
 import { BarcodeScannerModal, playScanBeep } from '../components/modals/BarcodeScannerModal';
@@ -367,6 +368,36 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
   const [overallVerdict, setOverallVerdict] = useState<'PASS' | 'FAIL'>('PASS');
   const [conditionScore, setConditionScore] = useState<number>(0);
   const [inspectorNotes, setInspectorNotes] = useState('');
+
+  // Tính % điểm tự động từ các tiêu chí đã đánh giá ở Bước 3 (không cho sửa tay)
+  const checklistScoreSummary = useMemo(() => {
+    const total = checklist.length;
+    const passed = checklist.filter((item) => item.status === 'pass').length;
+    const failed = checklist.filter((item) => item.status === 'fail').length;
+    const pending = Math.max(0, total - passed - failed);
+    const evaluated = passed + failed;
+    const hasFailedMandatory = checklist.some((item) => item.mandatory && item.status === 'fail');
+    const rawPercent = evaluated > 0 ? Math.round((passed / evaluated) * 100) : 0;
+    const suggestedScore = evaluated === 0
+      ? 0
+      : hasFailedMandatory
+        ? Math.min(rawPercent, 75)
+        : rawPercent;
+    const suggestedVerdict: 'PASS' | 'FAIL' = hasFailedMandatory || suggestedScore <= 75 ? 'FAIL' : 'PASS';
+    return { total, passed, failed, pending, evaluated, hasFailedMandatory, rawPercent, suggestedScore, suggestedVerdict };
+  }, [checklist]);
+
+  useEffect(() => {
+    if (isCompletedOrder || !isChecklistLoaded || checklist.length === 0) return;
+    setConditionScore(checklistScoreSummary.suggestedScore);
+    setOverallVerdict(checklistScoreSummary.suggestedVerdict);
+  }, [
+    isCompletedOrder,
+    isChecklistLoaded,
+    checklist.length,
+    checklistScoreSummary.suggestedScore,
+    checklistScoreSummary.suggestedVerdict,
+  ]);
 
   const dispatchNote = useMemo(() => {
     if (!activeOrder?.id) return '';
@@ -1273,16 +1304,16 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
   };
 
   const stepsList: { key: InspectionStep; title: string; desc: string; icon: any }[] = [
-    { key: 'intake', title: '1. tiếp nhận', desc: 'Đối chiếu hồ sơ máy', icon: QrCode },
-    { key: 'exterior', title: '2. ngoại quan', desc: 'Phân hạng ngoại quan vỏ máy', icon: Layers },
-    { key: 'technical', title: '3. kỹ thuật', desc: 'Đo đạc & Test chức năng', icon: Wrench },
+    { key: 'intake', title: '1. Tiếp nhận', desc: 'Đối chiếu hồ sơ máy', icon: QrCode },
+    { key: 'exterior', title: '2. Ngoại quan', desc: 'Phân hạng ngoại quan vỏ máy', icon: Layers },
+    { key: 'technical', title: '3. Kỹ thuật', desc: 'Đo đạc & Test chức năng', icon: Wrench },
     {
       key: 'proofs',
       title: '4. Ảnh bằng chứng',
       desc: isAtCenterOrder ? 'Ảnh chụp hiện trạng máy' : 'Ảnh hiện trạng & vi mạch',
       icon: Camera,
     },
-    { key: 'verdict', title: '5. kết luận', desc: 'Ký số & Xuất chứng thư', icon: ShieldCheck },
+    { key: 'verdict', title: '5. Rà soát & Kết luận', desc: 'Tổng quan đánh giá & Ký số', icon: ShieldCheck },
   ];
 
   // Thứ tự bắt buộc tuần tự 5 bước
@@ -1445,7 +1476,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
 
       {/* Intake scanner above the full-width inspection workstation */}
       <div className="flex flex-col gap-6">
-        <div className="w-full max-w-2xl">
+        <div className="w-full">
           {/* Quick Scan Box */}
           <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2608,7 +2639,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                       onClick={() => handleNextStep('verdict')}
                       className="px-6 py-2.5 bg-[#24263e] hover:bg-black text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                      <span>Chuyển sang Bước 5: Kết Luận</span>
+                      <span>Chuyển sang Bước 5: Rà soát & Kết luận</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -2616,14 +2647,14 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
               )}
 
               {/* =================================================================== */}
-              {/* STEP 5: FINAL VERDICT & DIGITAL SIGNATURE                           */}
+              {/* STEP 5: REVIEW SUMMARY, FINAL VERDICT & DIGITAL SIGNATURE           */}
               {/* =================================================================== */}
               {currentStep === 'verdict' && (
                 <div className="space-y-5 animate-fadeIn">
                   <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 flex items-start gap-3 text-xs text-blue-900">
                     <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong>Bước 5 - kết luận, ký số & phát hành chứng thư:</strong> Hoàn tất thẩm định, chọn kết luận Đạt hoặc Từ chối và ký số điện tử để cấp Chứng thư giám định cho đơn hàng.
+                      <strong>Bước 5 - Rà soát tổng quan & Kết luận:</strong> Kiểm tra lại toàn bộ thông tin đã đánh giá từ Bước 1 đến Bước 4 trước khi ký số điện tử để cấp Chứng thư giám định cho đơn hàng.
                     </div>
                   </div>
 
@@ -2643,6 +2674,199 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                     </div>
                   )}
 
+                  {/* Tổng quan rà soát 4 bước trước đó */}
+                  <div className="p-4 rounded-2xl bg-[#faf8f5] border border-gray-200 space-y-4 text-xs">
+                    <div className="flex items-center justify-between border-b border-gray-200 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <ClipboardCheck className="w-4 h-4 text-[#c34c36]" />
+                        <span className="font-black text-gray-800 uppercase tracking-wider">
+                          Rà soát tổng quan kết quả 4 bước trước
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-gray-500 font-medium">Chỉ đọc • Bấm sửa bước nếu cần điều chỉnh</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* Bước 1 */}
+                      <div className="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-gray-800">1. Tiếp nhận & Đóng gói</span>
+                          {!isCompletedOrder && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectStep('intake')}
+                              className="text-[11px] font-bold text-[#c34c36] hover:underline cursor-pointer"
+                            >
+                              Chỉnh sửa
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1 text-[11px] text-gray-600">
+                          <div>
+                            <span className="text-gray-400">Hình thức: </span>
+                            <span className="font-semibold text-gray-800">
+                              {isAtCenterOrder ? 'Tại phòng Lab Hub' : 'Kiểm định tận nơi tại nhà'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Tình trạng bao bì: </span>
+                            <span className="font-semibold text-gray-800">
+                              {packagingStatus === 'INTACT'
+                                ? 'Nguyên vẹn - Đóng gói chuẩn'
+                                : packagingStatus === 'SLIGHT_DAMAGE'
+                                  ? 'Hộp hơi trầy xước, máy an toàn'
+                                  : 'Bao bì rách nặng / móp méo'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Phụ kiện & ghi chú: </span>
+                            <span className="font-medium text-gray-800">
+                              {accessoriesNote.trim() || 'Không có ghi chú thêm'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Bước 2 */}
+                      <div className="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-gray-800">2. Ngoại quan & Phân hạng</span>
+                          {!isCompletedOrder && (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectStep('exterior')}
+                              className="text-[11px] font-bold text-[#c34c36] hover:underline cursor-pointer"
+                            >
+                              Chỉnh sửa
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1 text-[11px] text-gray-600">
+                          <div>
+                            <span className="text-gray-400">Phân hạng đã chọn: </span>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">
+                              {selectedGrade === 'Like New'
+                                ? 'Hạng S / A+ (Như mới)'
+                                : selectedGrade === 'Good'
+                                  ? 'Hạng A / B (Rất đẹp)'
+                                  : 'Hạng C (Cấn móp / Trầy xước)'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-400">Mô tả ngoại quan: </span>
+                            <span className="font-medium text-gray-800">
+                              {exteriorNotes.trim() || 'Không có mô tả thêm'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bước 3 */}
+                    <div className="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-gray-800">3. Tiêu chí kỹ thuật</span>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px]">
+                            {checklistScoreSummary.passed} Đạt
+                          </span>
+                          {checklistScoreSummary.failed > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]">
+                              {checklistScoreSummary.failed} Không đạt
+                            </span>
+                          )}
+                          {checklistScoreSummary.pending > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-bold text-[10px]">
+                              {checklistScoreSummary.pending} Chưa đánh giá
+                            </span>
+                          )}
+                        </div>
+                        {!isCompletedOrder && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectStep('technical')}
+                            className="text-[11px] font-bold text-[#c34c36] hover:underline cursor-pointer"
+                          >
+                            Sửa đánh giá ở Bước 3
+                          </button>
+                        )}
+                      </div>
+
+                      {checklist.length > 0 ? (
+                        <div className="max-h-60 overflow-y-auto subtle-scrollbar divide-y divide-gray-100 border border-gray-100 rounded-xl">
+                          {checklist.map((item, idx) => (
+                            <div key={item.id} className="px-3 py-2 flex items-start justify-between gap-3 text-[11px]">
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="font-semibold text-gray-800">
+                                  <span className="text-gray-400 mr-1">{idx + 1}.</span>
+                                  <span>{item.title}</span>
+                                  {item.mandatory && (
+                                    <span className="ml-1.5 text-[10px] font-bold text-rose-600">*Bắt buộc</span>
+                                  )}
+                                </div>
+                                {item.notes && item.notes.trim() && (
+                                  <div className="text-gray-500 italic">Ghi chú: {item.notes}</div>
+                                )}
+                              </div>
+                              <span
+                                className={`shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] border ${
+                                  item.status === 'pass'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : item.status === 'fail'
+                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                                }`}
+                              >
+                                {item.status === 'pass' ? 'ĐẠT' : item.status === 'fail' ? 'LỖI' : 'Chưa đánh giá'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-gray-500 italic">Chưa có dữ liệu tiêu chí kỹ thuật.</div>
+                      )}
+                    </div>
+
+                    {/* Bước 4 */}
+                    <div className="p-3.5 rounded-xl bg-white border border-gray-200 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-gray-800">4. Ảnh bằng chứng</span>
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                            {proofPhotos.length} ảnh
+                          </span>
+                        </div>
+                        {!isCompletedOrder && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectStep('proofs')}
+                            className="text-[11px] font-bold text-[#c34c36] hover:underline cursor-pointer"
+                          >
+                            Chỉnh sửa
+                          </button>
+                        )}
+                      </div>
+                      {proofPhotos.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {proofPhotos.map((url, idx) => (
+                            <a
+                              key={`${url}-${idx}`}
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={`Ảnh bằng chứng #${idx + 1}`}
+                              className="block w-14 h-14 rounded-lg overflow-hidden border border-gray-200 hover:border-[#c34c36] transition"
+                            >
+                              <img src={url} alt={`Bằng chứng ${idx + 1}`} className="w-full h-full object-cover" />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-gray-500 italic">Chưa có ảnh bằng chứng.</div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Verdict buttons */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -2659,134 +2883,100 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                     <div className="grid grid-cols-2 gap-4">
                       <button
                         type="button"
-                        disabled={isCompletedOrder}
+                        disabled={isCompletedOrder || conditionScore <= 75 || checklistScoreSummary.hasFailedMandatory}
                         onClick={() => setOverallVerdict('PASS')}
-                        className={`py-3.5 px-4 rounded-2xl border text-sm font-black transition flex items-center justify-center gap-2 ${isCompletedOrder ? 'cursor-not-allowed opacity-60 pointer-events-none' : 'cursor-pointer'
+                        className={`py-3.5 px-4 rounded-2xl border text-sm font-black transition flex items-center justify-center gap-2 ${isCompletedOrder || conditionScore <= 75 || checklistScoreSummary.hasFailedMandatory ? 'cursor-not-allowed opacity-60 pointer-events-none' : 'cursor-pointer'
                           } ${overallVerdict === 'PASS'
                             ? 'bg-emerald-600 text-white border-emerald-600 shadow-md ring-2 ring-emerald-300'
                             : 'bg-[#faf8f5] text-gray-700 border-gray-200 hover:bg-emerald-50'
                           }`}
                       >
                         <CheckCircle2 className="w-5 h-5" />
-                        <span>ĐẠT CHUẨN (PASS)</span>
+                        <span>ĐẠT CHUẨN</span>
                       </button>
 
                       <button
                         type="button"
-                        disabled={isCompletedOrder}
+                        disabled={isCompletedOrder || (conditionScore > 75 && !checklistScoreSummary.hasFailedMandatory)}
                         onClick={() => setOverallVerdict('FAIL')}
-                        className={`py-3.5 px-4 rounded-2xl border text-sm font-black transition flex items-center justify-center gap-2 ${isCompletedOrder ? 'cursor-not-allowed opacity-60 pointer-events-none' : 'cursor-pointer'
+                        className={`py-3.5 px-4 rounded-2xl border text-sm font-black transition flex items-center justify-center gap-2 ${isCompletedOrder || (conditionScore > 75 && !checklistScoreSummary.hasFailedMandatory) ? 'cursor-not-allowed opacity-60 pointer-events-none' : 'cursor-pointer'
                           } ${overallVerdict === 'FAIL'
                             ? 'bg-red-600 text-white border-red-600 shadow-md ring-2 ring-red-300'
                             : 'bg-[#faf8f5] text-gray-700 border-gray-200 hover:bg-red-50'
                           }`}
                       >
                         <XCircle className="w-5 h-5" />
-                        <span>TỪ CHỐI (REJECTED)</span>
+                        <span>TỪ CHỐI</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Quality score slider */}
+                  {/* Quality score (auto-calculated, read-only) */}
                   <div className={`p-4 rounded-2xl border space-y-3 text-xs transition ${(overallVerdict === 'PASS' && conditionScore <= 75) || (overallVerdict === 'FAIL' && conditionScore > 75)
                     ? 'bg-rose-50/40 border-rose-300 ring-1 ring-rose-200'
                     : 'bg-[#faf8f5] border-gray-200'
                     }`}>
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-wrap justify-between items-center gap-3">
                       <div>
-                        <span className="font-bold text-gray-700">Điểm đánh giá chất lượng tổng thể:</span>
-                        <span className="block text-[11px] font-normal">
-                          {overallVerdict === 'PASS' ? (
-                            <span className="text-amber-700 font-semibold">Yêu cầu khi Đạt Chuẩn: Điểm số phải lớn hơn 75 (&gt; 75)</span>
-                          ) : (
-                            <span className="text-rose-700 font-semibold">Yêu cầu khi Từ Chối: Điểm số phải nhỏ hơn hoặc bằng 75 (≤ 75)</span>
-                          )}
+                        <span className="font-bold text-gray-700 flex items-center gap-1.5">
+                          <Lock className="w-3.5 h-3.5 text-gray-500" />
+                          <span>Điểm đánh giá chất lượng tổng thể (Tự động từ tiêu chí kỹ thuật):</span>
+                        </span>
+                        <span className="block text-[11px] font-normal text-gray-500 mt-0.5">
+                          Điểm được tính tự động từ các tiêu chí đã đánh giá ở Bước 3 và khóa chỉnh sửa tay.
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          disabled={isCompletedOrder}
-                          value={conditionScore}
-                          onChange={(e) => {
-                            const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
-                            setConditionScore(val);
-                          }}
-                          className={`w-20 px-2 py-1 text-center font-mono font-black text-xl rounded-lg border outline-none transition [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${(overallVerdict === 'PASS' && conditionScore <= 75) || (overallVerdict === 'FAIL' && conditionScore > 75)
-                            ? 'border-rose-400 text-rose-600 bg-white ring-1 ring-rose-300'
-                            : 'border-gray-300 text-[#c34c36] bg-white focus:border-[#c34c36]'
-                            } ${isCompletedOrder ? 'cursor-not-allowed opacity-60' : ''}`}
-                        />
-                        <span className="font-mono font-bold text-gray-500 text-sm">/ 100</span>
+                      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-200 shadow-2xs">
+                        <span className={`font-mono font-black text-xl ${conditionScore > 75 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {conditionScore}
+                        </span>
+                        <span className="font-mono font-bold text-gray-400 text-sm">/ 100</span>
                       </div>
                     </div>
 
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      disabled={isCompletedOrder}
-                      value={conditionScore}
-                      onChange={(e) => setConditionScore(Number(e.target.value))}
-                      className={`w-full ${overallVerdict === 'FAIL' ? 'accent-red-600' : 'accent-[#c34c36]'} ${isCompletedOrder ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                    />
-
-                    <div className="flex justify-between text-[11px] text-gray-400 font-mono">
-                      <span>0 (kém / hỏng)</span>
-                      <span className="text-amber-600 font-bold">Ngưỡng đạt: &gt; 75</span>
-                      <span>100 (Xuất sắc)</span>
+                    <div className="w-full h-2.5 rounded-full bg-gray-200 overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${conditionScore > 75 ? 'bg-emerald-600' : 'bg-rose-600'}`}
+                        style={{ width: `${Math.min(100, Math.max(0, conditionScore))}%` }}
+                      />
                     </div>
 
-                    {!isCompletedOrder && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="text-[11px] text-gray-500 font-medium">Chọn nhanh:</span>
-                        {(overallVerdict === 'FAIL' ? [
-                          { score: 0, label: '0 (kém / hỏng)' },
-                          { score: 30, label: '30' },
-                          { score: 50, label: '50' },
-                          { score: 60, label: '60' },
-                          { score: 70, label: '70' },
-                          { score: 75, label: '75 (Tối đa)' },
-                        ] : [
-                          { score: 76, label: '76 (Vừa đạt)' },
-                          { score: 80, label: '80' },
-                          { score: 85, label: '85' },
-                          { score: 90, label: '90' },
-                          { score: 95, label: '95' },
-                          { score: 100, label: '100' },
-                        ]).map((preset) => (
-                          <button
-                            key={preset.score}
-                            type="button"
-                            onClick={() => setConditionScore(preset.score)}
-                            className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${conditionScore === preset.score
-                              ? overallVerdict === 'FAIL'
-                                ? 'bg-red-600 text-white border-red-600'
-                                : 'bg-[#c34c36] text-white border-[#c34c36]'
-                              : overallVerdict === 'FAIL'
-                                ? 'bg-white text-gray-700 border-gray-200 hover:border-red-600'
-                                : 'bg-white text-gray-700 border-gray-200 hover:border-[#c34c36]'
-                              }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {checklistScoreSummary.evaluated > 0 ? (
+                          <>
+                            <span className="font-semibold text-emerald-700">
+                              Đạt {checklistScoreSummary.passed}/{checklistScoreSummary.evaluated} tiêu chí đã đánh giá ({checklistScoreSummary.rawPercent}%)
+                            </span>
+                            {checklistScoreSummary.pending > 0 && (
+                              <span className="text-gray-500">
+                                • {checklistScoreSummary.pending} tiêu chí tùy chọn chưa đánh giá
+                              </span>
+                            )}
+                            {checklistScoreSummary.hasFailedMandatory && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">
+                                Lỗi tiêu chí bắt buộc (giới hạn ≤ 75)
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-amber-700 font-semibold">Chưa có tiêu chí nào được đánh giá ở Bước 3.</span>
+                        )}
                       </div>
-                    )}
+                      <span className="font-mono text-amber-700 font-bold">Ngưỡng đạt: &gt; 75</span>
+                    </div>
 
                     {overallVerdict === 'PASS' && conditionScore <= 75 && (
                       <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2 animate-fadeIn">
                         <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span>Kết luận ĐẠT CHUẨN (PASS) yêu cầu điểm chất lượng phải lớn hơn 75 (hiện tại: {conditionScore}/100). Vui lòng điều chỉnh lại điểm số.</span>
+                        <span>Kết luận ĐẠT CHUẨN yêu cầu điểm chất lượng phải lớn hơn 75 (hiện tại: {conditionScore}/100).</span>
                       </div>
                     )}
 
                     {overallVerdict === 'FAIL' && conditionScore > 75 && (
                       <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2 animate-fadeIn">
                         <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span>Kết luận TỪ CHỐI (REJECTED) yêu cầu điểm chất lượng không đạt (nhỏ hơn hoặc bằng 75 điểm, hiện tại: {conditionScore}/100). Vui lòng điều chỉnh lại điểm số.</span>
+                        <span>Kết luận TỪ CHỐI yêu cầu điểm chất lượng không đạt (nhỏ hơn hoặc bằng 75 điểm, hiện tại: {conditionScore}/100).</span>
                       </div>
                     )}
                   </div>

@@ -96,6 +96,12 @@ export function getApprovedReturnLabel(orderReturn: OrderReturnInfo, lang: Langu
     case 'CANCELLED':
       return vi ? 'Đã hủy vận đơn hoàn · Chờ tạo lại' : 'Return shipment cancelled · Awaiting rebooking';
     case 'FAILED':
+      if (isRebookableOrderReturn(orderReturn)) {
+        return orderReturn.providerStatus === 'EXPIRED'
+          ? (vi ? 'Vận đơn hoàn hết hạn tìm tài xế · Chờ tạo lại' : 'Return shipment expired · Awaiting rebooking')
+          : (vi ? 'Lalamove từ chối vận đơn hoàn · Chờ tạo lại' : 'Return shipment rejected · Awaiting rebooking');
+      }
+      return vi ? 'Vận đơn hoàn cần đối soát' : 'Return shipment needs review';
     case 'RETURNED':
     case 'CREATION_UNCERTAIN':
       return vi ? 'Vận đơn hoàn cần đối soát' : 'Return shipment needs review';
@@ -110,10 +116,19 @@ export function getApprovedReturnLabel(orderReturn: OrderReturnInfo, lang: Langu
   }
 }
 
+export function isRebookableOrderReturn(orderReturn?: OrderReturnInfo | null): boolean {
+  if (!orderReturn || orderReturn.refundedAt) return false;
+  if (!orderReturn.shipmentId || orderReturn.shipmentStatus === 'CANCELLED') return true;
+  if (orderReturn.canRebook === true) return true;
+  return orderReturn.shipmentStatus === 'FAILED' &&
+    (orderReturn.providerStatus === 'REJECTED' || orderReturn.providerStatus === 'EXPIRED') &&
+    orderReturn.canRebook !== false;
+}
+
 export function canCreateApprovedOrderReturn(order: EscrowOrder, actorId?: string | null): boolean {
   const approval = order.orderReturn;
   return Boolean(actorId && order.buyerId === actorId && approval && !approval.refundedAt &&
-    order.backendEscrowStatus === 'FROZEN' && (!approval.shipmentId || approval.shipmentStatus === 'CANCELLED'));
+    order.backendEscrowStatus === 'FROZEN' && isRebookableOrderReturn(approval));
 }
 
 export const DISPUTE_REASON_MAP: Record<string, string> = {

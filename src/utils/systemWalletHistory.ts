@@ -18,6 +18,7 @@ const transactionLabels: Record<string, string> = {
   INSPECTION_REFUND: 'Hoàn phí kiểm định',
   INSPECTION_RETURN_SHIPPING: 'Cước trả hàng kiểm định',
   PACKAGE_REVENUE: 'Doanh thu bán gói',
+  LALAMOVE_SETTLEMENT: 'Quyết toán Lalamove',
 };
 
 export function parseMoneyString(valStr: string): number {
@@ -101,9 +102,17 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
   const referenceId = transaction.topupPackagePurchaseId || orderId;
   const entryId = transaction.entryId || String(transaction.id);
   const fundCategory = transaction.fundCategory ?? (
-    isPackage ? 'PACKAGE_REVENUE' : revenueDelta !== 0 && (heldDelta === 0 || heldDelta === -revenueDelta) && shippingDelta === 0 ? 'COMMISSION'
-      : isInspection || (heldDelta === 0 && shippingDelta !== 0) ? 'USER_SHIPPING' : 'PRODUCT_ESCROW'
+    type === 'LALAMOVE_SETTLEMENT'
+      ? 'CARRIER_PAYOUT'
+      : isPackage
+        ? 'PACKAGE_REVENUE'
+        : revenueDelta !== 0 && (heldDelta === 0 || heldDelta === -revenueDelta) && shippingDelta === 0
+          ? 'COMMISSION'
+          : isInspection || (heldDelta === 0 && shippingDelta !== 0)
+            ? 'USER_SHIPPING'
+            : 'PRODUCT_ESCROW'
   );
+  const isCarrierPayout = fundCategory === 'CARRIER_PAYOUT' || type === 'LALAMOVE_SETTLEMENT';
   const isCommission = fundCategory === 'COMMISSION';
   const sellerPayout = source === 'ESCROW' && type === 'SETTLEMENT' && !isCommission
     ? Math.max(0, -(transaction.entryId ? heldDelta : heldDelta + revenueDelta))
@@ -113,19 +122,24 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
   const deltaAction = transaction.deltaAction ?? (ledgerDelta > 0 ? 'PLUS' : ledgerDelta < 0 ? 'MINUS' : 'ZERO');
   const signedDelta = deltaAction === 'PLUS' ? totalDelta : deltaAction === 'MINUS' ? -totalDelta : 0;
   const typeLabel = isCommission ? 'Hoa hồng sàn'
-    : fundCategory === 'HUB_PAYOUT' ? 'Thanh toán ví trung tâm kiểm định' : transactionLabels[type] ?? type;
+    : isCarrierPayout ? 'Quyết toán Lalamove'
+      : fundCategory === 'HUB_PAYOUT' ? 'Thanh toán ví trung tâm kiểm định' : transactionLabels[type] ?? type;
 
   const breakdownItems: SystemWalletBreakdownItem[] = [];
-  if (sellerPayout) {
-    breakdownItems.push({ label: 'Thực trả người bán', delta: -sellerPayout });
-  } else if (!isCommission && !isInspection && heldDelta !== 0) {
-    breakdownItems.push({ label: 'Tiền hàng', delta: heldDelta });
-  }
-  if (!isInspection && shippingDelta !== 0) {
-    breakdownItems.push({ label: 'Cước vận chuyển', delta: shippingDelta });
-  }
-  if (revenueDelta !== 0) {
-    breakdownItems.push({ label: isPackage ? 'Doanh thu bán gói' : 'Hoa hồng sàn', delta: revenueDelta });
+  if (isCarrierPayout && shippingDelta !== 0) {
+    breakdownItems.push({ label: 'Quyết toán trả Lalamove', delta: shippingDelta });
+  } else {
+    if (sellerPayout) {
+      breakdownItems.push({ label: 'Thực trả người bán', delta: -sellerPayout });
+    } else if (!isCommission && !isInspection && heldDelta !== 0) {
+      breakdownItems.push({ label: 'Tiền hàng', delta: heldDelta });
+    }
+    if (!isInspection && shippingDelta !== 0) {
+      breakdownItems.push({ label: 'Cước vận chuyển', delta: shippingDelta });
+    }
+    if (revenueDelta !== 0) {
+      breakdownItems.push({ label: isPackage ? 'Doanh thu bán gói' : 'Hoa hồng sàn', delta: revenueDelta });
+    }
   }
 
   // Parse breakdown from description if breakdownItems is empty (e.g. inspection transactions)
@@ -160,7 +174,7 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
     breakdownSummary: transaction.breakdownDescription || typeLabel,
     breakdownItems,
     userShippingFee: transaction.userShippingFee ?? Math.abs(shippingDelta),
-    isShipping: shippingDelta !== 0 || fundCategory === 'USER_SHIPPING',
+    isShipping: shippingDelta !== 0 || fundCategory === 'USER_SHIPPING' || fundCategory === 'CARRIER_PAYOUT',
     createdAt: transaction.createdAt,
   };
 }

@@ -44,10 +44,10 @@ import { adminOrderService, AdminOrderResponse } from '../../services/adminOrder
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
 import { AdminInspectionFundsModal } from './AdminInspectionFundsModal';
 import { SystemWalletBalanceDialog } from './SystemWalletBalanceDialog';
+import { SystemWalletLalamoveSettlePanel } from './SystemWalletLalamoveSettlePanel';
 import { AdminFundSourceAccountsPanel } from './AdminFundSourceAccountsPanel';
 import { AdminFundFlowHistoryPanel } from './AdminFundFlowHistoryPanel';
 import { AdminRevenueCommissionPanel } from './AdminRevenueCommissionPanel';
-import { AdminLalamoveExpensePanel } from './AdminLalamoveExpensePanel';
 import type { SystemWalletBalanceFund } from '../../services/systemWalletService';
 import { isValidUUID } from '../../utils/negotiationHelper';
 import {
@@ -72,6 +72,7 @@ export type SystemWalletFilterType =
   | 'HUB_PAYOUT'
   | 'COMMISSION'
   | 'PACKAGE_REVENUE'
+  | 'CARRIER_PAYOUT'
   | 'SHIPPING'
   | 'PAYMENT_HOLD'
   | 'INSPECTION_HOLD'
@@ -243,7 +244,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
   const [activeFilter, setActiveFilter] = useState<SystemWalletFilterType>('ALL');
   const [searchOrderId, setSearchOrderId] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [directAuditId, setDirectAuditId] = useState('');
   const [balanceFund, setBalanceFund] = useState<SystemWalletBalanceFund | null>(null);
   const viewingShippingHistory = activeFilter === 'SHIPPING' || activeFilter === 'USER_SHIPPING';
 
@@ -350,7 +350,8 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
           filterType === 'PACKAGE_REVENUE' ||
           filterType === 'COMMISSION' ||
           filterType === 'PRODUCT_ESCROW' ||
-          filterType === 'HUB_PAYOUT'
+          filterType === 'HUB_PAYOUT' ||
+          filterType === 'CARRIER_PAYOUT'
         ) {
           filter.fundCategory = filterType;
         } else if (filterType === 'SHIPPING' || filterType === 'USER_SHIPPING') {
@@ -476,11 +477,10 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
   // 4. Tổng tiền đã thanh toán cho bên Hub (All Hub Payouts) - lấy trực tiếp từ Database
   const totalHubPaid = Number(wallet?.totalHubPaid ?? 0);
 
-  // 5. Tổng tiền hoa hồng sàn (All Revenue Balance) - lấy trực tiếp từ Database
-  const packageRevenue = Number(wallet?.packageRevenueBalance ?? 0);
-  const commissionRevenue = Number(wallet?.revenueBalance ?? 0) - packageRevenue;
-
   const getTransactionBadgeClass = (type: string, category: SystemWalletFundCategory) => {
+    if (category === 'CARRIER_PAYOUT' || type === 'LALAMOVE_SETTLEMENT') {
+      return 'bg-teal-100 text-teal-900 border-teal-300';
+    }
     if (category === 'PACKAGE_REVENUE') return 'bg-violet-100 text-violet-800 border-violet-200';
     if (category === 'COMMISSION') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
     if (category === 'HUB_PAYOUT') return 'bg-purple-100 text-purple-800 border-purple-300';
@@ -511,9 +511,12 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
   }, [transactions, inspectionOrders]);
 
   const displayedUnifiedItems = useMemo(() => {
-    // Hoa hồng sàn được quản lý riêng tại phân khu "Doanh thu & Hoa hồng", không hiển thị lẫn trong sổ biến động quỹ này
+    // Hoa hồng sàn và doanh thu bán gói được quản lý riêng tại tab "Doanh thu & Hoa hồng", không hiển thị lẫn trong sổ biến động quỹ này
     let list = unifiedTransactions.filter(
-      (item) => item.fundCategory !== 'COMMISSION' && item.typeLabel !== 'Hoa hồng sàn'
+      (item) =>
+        item.fundCategory !== 'COMMISSION' &&
+        item.fundCategory !== 'PACKAGE_REVENUE' &&
+        item.typeLabel !== 'Hoa hồng sàn'
     );
 
     if (activeFilter === 'PRODUCT_ESCROW') {
@@ -524,10 +527,16 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
         item.typeLabel === 'Thanh toán ví Hub' ||
         item.typeLabel === 'Thanh toán ví trung tâm kiểm định'
       );
+    } else if (activeFilter === 'CARRIER_PAYOUT') {
+      list = list.filter((item) =>
+        item.fundCategory === 'CARRIER_PAYOUT' || item.type === 'LALAMOVE_SETTLEMENT'
+      );
     } else if (activeFilter === 'PACKAGE_REVENUE') {
       list = list.filter((item) => item.fundCategory === 'PACKAGE_REVENUE');
     } else if (activeFilter === 'USER_SHIPPING' || activeFilter === 'SHIPPING') {
-      list = list.filter((item) => Number(item.transaction.shippingDelta) !== 0);
+      list = list.filter((item) =>
+        Number(item.transaction.shippingDelta) !== 0 || item.fundCategory === 'CARRIER_PAYOUT'
+      );
     } else if (activeFilter === 'PAYMENT_HOLD') {
       list = list.filter((item) =>
         item.typeLabel === 'Nhận ký quỹ' ||
@@ -575,6 +584,9 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
         item.itemTitle?.toLowerCase().includes(query) ||
         item.entryId.toLowerCase().includes(cleanQuery) ||
         String(item.transaction.id).includes(cleanQuery) ||
+        (item.transaction.lalamoveOrderCode || '').toLowerCase().includes(cleanQuery) ||
+        (item.transaction.lalamovePaymentCode || '').toLowerCase().includes(cleanQuery) ||
+        (item.transaction.settlementReference || '').toLowerCase().includes(cleanQuery) ||
         item.typeLabel.toLowerCase().includes(query)
       );
     }
@@ -807,6 +819,48 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     </button>
   );
 
+  const renderLalamoveTraceBadges = (tx: SystemWalletTransaction) => {
+    const hasTrace =
+      Boolean(tx.lalamoveOrderCode) ||
+      Boolean(tx.settlementReference) ||
+      Boolean(tx.lalamovePodUrl);
+    if (!hasTrace) return null;
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] leading-tight">
+        {tx.lalamoveOrderCode && (
+          <span
+            className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono font-bold text-amber-900"
+            title={tx.lalamoveProviderStatus ? `Trạng thái Lalamove: ${tx.lalamoveProviderStatus}` : 'Mã đơn Lalamove'}
+          >
+            <Truck className="h-2.5 w-2.5 shrink-0 text-amber-700" />
+            <span>{tx.lalamoveOrderCode}</span>
+          </span>
+        )}
+        {tx.settlementReference && (
+          <span
+            className="inline-flex items-center gap-0.5 rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 font-mono font-bold text-teal-900"
+            title={tx.settlementNote || 'Mã chứng từ quyết toán Lalamove'}
+          >
+            <FileText className="h-2.5 w-2.5 shrink-0 text-teal-700" />
+            <span>{tx.settlementReference}</span>
+          </span>
+        )}
+        {tx.lalamovePodUrl && (
+          <a
+            href={tx.lalamovePodUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-0.5 font-bold text-indigo-700 hover:underline"
+          >
+            <span>POD</span>
+            <ExternalLink className="h-2.5 w-2.5" />
+          </a>
+        )}
+      </div>
+    );
+  };
+
   const historyPagination = (
     <div className="flex items-center gap-1.5">
       <span>Trang <strong>{currentPage + 1}</strong> / <strong>{totalPages}</strong></span>
@@ -843,30 +897,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
           {workspace === 'system-ledger' && (
             <div className="flex flex-wrap items-center gap-2">
-              {/* Direct Inspection Audit Search */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (directAuditId.trim()) handleOpenInspectionAudit(directAuditId.trim());
-                }}
-                className="flex items-center gap-1.5"
-              >
-                <input
-                  type="text"
-                  value={directAuditId}
-                  onChange={(e) => setDirectAuditId(e.target.value)}
-                  placeholder="Mã đơn kiểm định..."
-                  className="w-40 sm:w-48 h-8 text-[11px] px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 font-mono"
-                />
-                <button
-                  type="submit"
-                  disabled={!directAuditId.trim()}
-                  className="h-8 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-bold text-[11px] transition cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  Đối soát
-                </button>
-              </form>
-
               {wallet?.updatedAt && (
                 <span className="hidden lg:inline-flex text-[11px] text-slate-400 items-center gap-1 font-mono whitespace-nowrap">
                   <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -934,7 +964,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               }`}
           >
             <Truck className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Chi phí &amp; Thanh toán Lalamove</span>
+            <span className="truncate">Quyết toán cước Lalamove</span>
           </button>
           <button
             type="button"
@@ -970,7 +1000,15 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
       ) : workspace === 'revenue-commission' ? (
         <AdminRevenueCommissionPanel onNotice={onNotice} />
       ) : workspace === 'lalamove-expenses' ? (
-        <AdminLalamoveExpensePanel onNotice={onNotice} />
+        <SystemWalletLalamoveSettlePanel
+          shippingBalance={totalUserShippingHeld}
+          onSettled={(result) => {
+            handleRefreshAll();
+            onNotice?.(
+              `Đã quyết toán ${result.settledCount} vận đơn Lalamove (${formatVND(result.totalSettledAmount)}) • Chứng từ: ${result.settlementReference}`
+            );
+          }}
+        />
       ) : (
         <>
 
@@ -982,8 +1020,8 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
             </div>
           )}
 
-          {/* 2. Wallet summary cards - 6 Balanced System Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 shrink-0">
+          {/* 2. Wallet summary cards - 5 Balanced System Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 shrink-0">
             {/* 1. Ví tổng hệ thống (Total System Balance) */}
             <div
               onClick={() => {
@@ -1070,29 +1108,20 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
             </div>
 
             {/* 4. Tiền ship đã thu của người dùng (shippingBalance) */}
-            <button
-              type="button"
-              onClick={() => setBalanceFund('SHIPPING')}
-              className="flex min-h-32 cursor-pointer flex-col gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-4 text-left shadow-2xs transition hover:border-amber-400 hover:bg-amber-50/30 focus-visible:outline-2 focus-visible:outline-amber-500"
-              title="Xem số dư cước và các khoản cộng, trừ theo từng đơn"
-            >
+            <div className="flex min-h-32 flex-col gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-4 text-left shadow-2xs">
               <div className="flex items-center justify-between text-[11px] text-slate-600 font-bold">
                 <span className="flex items-center gap-1">
                   <Truck className="w-3.5 h-3.5 text-amber-600" />
                   <span>Số dư quỹ cước vận chuyển</span>
-                  <span className="px-1 py-0.2 rounded text-[8px] font-extrabold bg-amber-100 text-amber-800">
-                    Cước ròng
-                  </span>
                 </span>
               </div>
               <div className="text-base sm:text-lg font-black text-amber-900 font-mono">
                 {formatVND(totalUserShippingHeld)}
               </div>
-              <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
+              <div className="mt-auto text-[10px] leading-4 text-slate-500">
                 <span>Các khoản cộng vào quỹ sau khi trừ các bút toán giảm.</span>
-                <span className="text-amber-700 font-bold">Xem đối soát cước →</span>
               </div>
-            </button>
+            </div>
 
             {/* 5. Tổng tiền đã thanh toán cho bên Hub */}
             <div
@@ -1121,39 +1150,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
                 <span>Tiền công kiểm định đã chi trả vào ví các trung tâm kiểm định</span>
                 <span className="text-purple-700 font-bold">{activeFilter === 'HUB_PAYOUT' ? 'Đang xem' : 'Lọc trả TTKĐ →'}</span>
-              </div>
-            </div>
-
-            {/* 6. Tổng tiền hoa hồng sàn (revenueBalance) — mở tab Doanh thu & Hoa hồng */}
-            <div
-              onClick={() => setWorkspace('revenue-commission')}
-              className="flex min-h-32 flex-col gap-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-white px-3.5 py-4 shadow-2xs transition cursor-pointer"
-              title="Bấm để mở khu vực quản lý Doanh thu & Hoa hồng chi tiết"
-            >
-              <div className="flex items-center justify-between text-[11px] text-slate-600 font-bold">
-                <span className="flex items-center gap-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Hoa hồng sàn đã thu</span>
-                  <span className="px-1 py-0.2 rounded text-[8px] font-extrabold bg-emerald-100 text-emerald-800">
-                    Doanh thu
-                  </span>
-                </span>
-              </div>
-              <div className="text-base sm:text-lg font-black text-emerald-700 font-mono">
-                {wallet ? formatVND(commissionRevenue) : '---'}
-              </div>
-              <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-[10px] leading-4 text-slate-500">
-                <button
-                  type="button"
-                  className="font-bold text-violet-700 hover:underline cursor-pointer"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleFilterChange(activeFilter === 'PACKAGE_REVENUE' ? 'ALL' : 'PACKAGE_REVENUE');
-                  }}
-                >
-                  Bán gói: {wallet ? formatVND(packageRevenue) : '---'}
-                </button>
-                <span className="text-emerald-700 font-bold">Xem tab Hoa hồng →</span>
               </div>
             </div>
           </div>
@@ -1317,19 +1313,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               {/* Nhóm Vận chuyển & Gói dịch vụ */}
               <button
                 type="button"
-                onClick={() => handleFilterChange('SHIPPING')}
-                className={`h-7 px-2.5 rounded-full font-bold transition cursor-pointer inline-flex items-center gap-1 border whitespace-nowrap focus:outline-none ${activeFilter === 'SHIPPING' || activeFilter === 'USER_SHIPPING'
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
-                  : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-50'
-                  }`}
-                title="Lọc tất cả các giao dịch giữ/hoàn/thu cước vận chuyển"
-              >
-                <Truck className="w-3 h-3 shrink-0" />
-                <span>Cước vận chuyển</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => handleFilterChange('RETURN_SHIPPING_FEE')}
                 className={`h-7 px-2.5 rounded-full font-bold transition cursor-pointer border inline-flex items-center whitespace-nowrap focus:outline-none ${activeFilter === 'RETURN_SHIPPING_FEE'
                   ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
@@ -1341,13 +1324,14 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
               <button
                 type="button"
-                onClick={() => handleFilterChange('PACKAGE_REVENUE')}
-                className={`h-7 px-2.5 rounded-full font-bold transition cursor-pointer border inline-flex items-center whitespace-nowrap focus:outline-none ${activeFilter === 'PACKAGE_REVENUE'
-                  ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
-                  : 'bg-white text-violet-800 border-violet-200 hover:bg-violet-50'
+                onClick={() => handleFilterChange('CARRIER_PAYOUT')}
+                className={`h-7 px-2.5 rounded-full font-bold transition cursor-pointer border inline-flex items-center whitespace-nowrap focus:outline-none ${activeFilter === 'CARRIER_PAYOUT'
+                  ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
+                  : 'bg-white text-teal-900 border-teal-200 hover:bg-teal-50'
                   }`}
+                title="Lọc các bút toán quyết toán cước vận chuyển trả Lalamove"
               >
-                Bán gói
+                Quyết toán Lalamove
               </button>
             </div>
           </div>
@@ -1401,21 +1385,21 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                               }`}
                           >
                             <td className="py-3 px-3.5 font-mono text-[11px] text-slate-600 font-bold whitespace-nowrap">
-                              #{item.entryId}
+                              {item.entryId}
                             </td>
 
                             <td className="py-3 px-3.5 whitespace-nowrap">
                               {item.source === 'PACKAGE' ? (
-                                <span className="inline-flex items-center justify-center gap-1 w-[124px] h-6 px-2 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200 whitespace-nowrap">
+                                <span className="inline-flex items-center justify-center gap-1 min-w-[124px] w-fit min-h-6 px-2.5 py-1 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200 whitespace-nowrap">
                                   Gói dịch vụ
                                 </span>
                               ) : item.source === 'ESCROW' ? (
-                                <span className="inline-flex items-center justify-center gap-1 w-[124px] h-6 px-2 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                <span className="inline-flex items-center justify-center gap-1 min-w-[124px] w-fit min-h-6 px-2.5 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                                   <Wallet className="w-3 h-3 text-blue-500 shrink-0" />
                                   <span>Sàn (Escrow)</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center justify-center gap-1 w-[124px] h-6 px-2 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                                <span className="inline-flex items-center justify-center gap-1 min-w-[124px] w-fit min-h-6 px-2.5 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
                                   <Building2 className="w-3 h-3 text-amber-600 shrink-0" />
                                   <span>Trung tâm kiểm định (Kiểm định)</span>
                                 </span>
@@ -1459,15 +1443,16 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
                             <td className="py-3 px-3.5 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center justify-center w-[144px] h-6 px-2 rounded-full text-[10px] font-bold border whitespace-nowrap ${getTransactionBadgeClass(item.type, item.fundCategory)}`}
+                                className={`inline-flex items-center justify-center min-w-[136px] w-fit min-h-6 px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${getTransactionBadgeClass(item.type, item.fundCategory)}`}
                               >
                                 {item.typeLabel}
                               </span>
                             </td>
 
                             {/* GOM THÀNH 1 CỘT: Số Tiền Biến Động (Cộng / Trừ) */}
-                            <td className="py-3 px-3.5 text-left whitespace-nowrap font-medium">
-                              {viewingShippingHistory ? formatDelta(Number(item.transaction.shippingDelta), 'left') : formatUnifiedDelta(item)}
+                            <td className="py-3 px-3.5 text-left font-medium">
+                              <div>{viewingShippingHistory ? formatDelta(Number(item.transaction.shippingDelta), 'left') : formatUnifiedDelta(item)}</div>
+                              {renderLalamoveTraceBadges(item.transaction)}
                             </td>
 
                             <td className="py-3 px-3.5 text-center text-[11px] text-slate-500 font-mono whitespace-nowrap">
@@ -1544,7 +1529,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                               }`}
                           >
                             <td className="py-3 px-3.5 font-mono text-[11px] text-slate-600 font-bold">
-                              #{item.entryId}
+                              {item.entryId}
                             </td>
 
                             <td className="py-3 px-3.5">
@@ -1566,7 +1551,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
                             <td className="py-3 px-3.5 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center justify-center w-[144px] h-6 px-2 rounded-full text-[10px] font-bold border whitespace-nowrap ${getTransactionBadgeClass(item.type, item.fundCategory)}`}
+                                className={`inline-flex items-center justify-center min-w-[136px] w-fit min-h-6 px-3 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${getTransactionBadgeClass(item.type, item.fundCategory)}`}
                               >
                                 {item.typeLabel}
                               </span>
@@ -1577,12 +1562,13 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                             </td>
 
                             <td
-                              className={`py-3 px-3.5 text-right whitespace-nowrap ${activeFilter === 'SHIPPING' || item.transaction.shippingDelta !== 0
+                              className={`py-3 px-3.5 text-right ${activeFilter === 'SHIPPING' || item.transaction.shippingDelta !== 0
                                 ? 'font-bold bg-amber-50/40'
                                 : ''
                                 }`}
                             >
-                              {formatDelta(item.transaction.shippingDelta)}
+                              <div className="whitespace-nowrap">{formatDelta(item.transaction.shippingDelta)}</div>
+                              <div className="flex justify-end">{renderLalamoveTraceBadges(item.transaction)}</div>
                             </td>
 
                             <td className="py-3 px-3.5 text-right whitespace-nowrap">
@@ -1836,6 +1822,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                 setDebouncedSearch(orderId ?? '');
                 setBalanceFund(null);
               }}
+              onOpenLalamoveSettle={() => setWorkspace('lalamove-expenses')}
             />
           )}
 
@@ -1861,7 +1848,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                       <p className="font-mono text-xs text-slate-500 mt-1">
                         Mã đơn hàng: <strong className="text-slate-800">#{selectedOrderId}</strong>
                         {selectedItem && (
-                          <span className="ml-2 text-slate-500">| Mã GD: #{selectedItem.entryId}</span>
+                          <span className="ml-2 text-slate-500">| Mã GD: {selectedItem.entryId}</span>
                         )}
                       </p>
                     </div>
@@ -2054,6 +2041,72 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                         </div>
                       </div>
                     </div>
+
+                    {/* Nhật ký & Chứng từ Lalamove */}
+                    {selectedItem?.transaction &&
+                      (selectedItem.transaction.lalamoveOrderCode ||
+                        selectedItem.transaction.lalamovePaymentCode ||
+                        selectedItem.transaction.settlementReference ||
+                        selectedItem.transaction.lalamovePodUrl) && (
+                        <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-2xl space-y-2.5 text-xs">
+                          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/70">
+                            <span className="font-extrabold text-amber-950 inline-flex items-center gap-1.5">
+                              <Truck className="w-4 h-4 text-amber-700" />
+                              <span>Nhật ký &amp; Chứng từ Lalamove</span>
+                            </span>
+                            {selectedItem.transaction.lalamoveProviderStatus && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-amber-900 border border-amber-200">
+                                {selectedItem.transaction.lalamoveProviderStatus}
+                              </span>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
+                            {selectedItem.transaction.lalamoveOrderCode && (
+                              <div className="flex justify-between gap-2">
+                                <span className="text-slate-600">Mã vận đơn Lalamove:</span>
+                                <span className="font-mono font-bold text-slate-900">
+                                  {selectedItem.transaction.lalamoveOrderCode}
+                                </span>
+                              </div>
+                            )}
+                            {selectedItem.transaction.lalamoveActualFee != null && (
+                              <div className="flex justify-between gap-2">
+                                <span className="text-slate-600">Cước Lalamove:</span>
+                                <span className="font-mono font-bold text-rose-700">
+                                  {formatVND(selectedItem.transaction.lalamoveActualFee)}
+                                </span>
+                              </div>
+                            )}
+                            {selectedItem.transaction.settlementReference && (
+                              <div className="flex justify-between gap-2">
+                                <span className="text-slate-600">Chứng từ quyết toán:</span>
+                                <span className="font-mono font-bold text-teal-900">
+                                  {selectedItem.transaction.settlementReference}
+                                </span>
+                              </div>
+                            )}
+                            {selectedItem.transaction.settlementNote && (
+                              <div className="sm:col-span-2 text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-amber-200/70">
+                                <span className="font-semibold text-slate-500">Ghi chú: </span>
+                                {selectedItem.transaction.settlementNote}
+                              </div>
+                            )}
+                          </div>
+                          {selectedItem.transaction.lalamovePodUrl && (
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                              <a
+                                href={selectedItem.transaction.lalamovePodUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-50"
+                              >
+                                <span>Ảnh xác nhận giao (POD)</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                     {/* 1-Click Order Financial Trace (Collapsible Timeline) */}
                     <div className="rounded-2xl border border-indigo-200/90 bg-white overflow-hidden">

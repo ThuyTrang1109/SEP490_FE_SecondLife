@@ -87,6 +87,7 @@ export interface MarketplacePost extends PostResponse {
   tamperSealId?: string | null;
   conditionGrade?: string | null;
   inspectionMethod?: 'AT_HOME' | 'AT_CENTER' | string | null;
+  inspectedAt?: string | null;
 }
 
 export interface MarketplaceSearchPage {
@@ -610,6 +611,14 @@ export const postService = {
 
   async publishInspectedPost(postId: string): Promise<SellerPostDetailDto> {
     const response = await request<SellerPostDetailDto>(`/v1/posts/${encodeURIComponent(postId)}/publish-inspected`, {
+      method: 'POST',
+      requiresAuth: true,
+    });
+    return (response as any)?.data || response;
+  },
+
+  async cancelPendingInspection(postId: string): Promise<SellerPostDetailDto> {
+    const response = await request<SellerPostDetailDto>(`/v1/posts/${encodeURIComponent(postId)}/cancel-pending-inspection`, {
       method: 'POST',
       requiresAuth: true,
     });

@@ -184,7 +184,7 @@ test('passed inspection card displays appropriate message for seller vs buyer', 
   assert.doesNotMatch(sellerHtml, /Bạn có thể mua tiếp/);
   assert.doesNotMatch(sellerHtml, /Đang giao hàng đến người mua/);
   assert.doesNotMatch(sellerHtml, /Kiện hàng đã được bàn giao cho tài xế Lalamove/);
-  assert.match(sellerHtml, /Kiểm định ĐẠT • Chờ người mua quyết định/);
+  assert.doesNotMatch(sellerHtml, /Kiểm định ĐẠT • Chờ người mua quyết định/);
 
   // Buyer perspective
   const buyerHtml = renderToStaticMarkup(createElement(InspectionProposalCard, {

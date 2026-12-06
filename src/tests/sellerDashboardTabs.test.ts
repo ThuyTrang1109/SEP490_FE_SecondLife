@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { getPreListingHomeAppointmentStage } from '../utils/inspectionTaskStatus';
 import { getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../utils/sellerHighValueInspection';
+import { resolveSellerReservedListingBadge } from '../utils/listingReservationStatus';
+import { pickPreferredPreListingOrder } from '../services/orderFeedService';
 
 test('1. High-value detector identifies items exceeding threshold, pending inspection, or in inspection feed', () => {
   const threshold = 10_000_000;
@@ -172,4 +174,67 @@ test('5. Seller dashboard listings pagination: 10 items per page and page range 
   assert.deepEqual(getPaginationRange(1, 10), [1, 2, 3, 4, '...', 10]);
   assert.deepEqual(getPaginationRange(5, 10), [1, '...', 4, 5, 6, '...', 10]);
   assert.deepEqual(getPaginationRange(9, 10), [1, '...', 7, 8, 9, 10]);
+});
+
+test('5. resolveSellerReservedListingBadge distinguishes negotiation & inspection requests from actual escrow deposit', () => {
+  // Negotiation accepted without paid order
+  assert.equal(
+    resolveSellerReservedListingBadge('RESERVED', 'vi').label,
+    'Đang thương lượng / Giữ chỗ'
+  );
+
+  // Inspection requested awaiting seller approval (never paid yet)
+  assert.equal(
+    resolveSellerReservedListingBadge('RESERVED', 'vi', null, {
+      status: 'PENDING_SELLER_AGREE',
+      customerStatus: 'WAITING_SELLER_APPROVAL',
+    }).label,
+    'Chờ xác nhận kiểm định'
+  );
+
+  // Waiting for inspection fee payment
+  assert.equal(
+    resolveSellerReservedListingBadge('RESERVED', 'vi', null, {
+      status: 'WAITING_FEE_PAYMENT',
+    }).label,
+    'Chờ thanh toán phí KĐ'
+  );
+
+  // Payment pending via VietQR
+  assert.equal(
+    resolveSellerReservedListingBadge('PAYMENT_PENDING', 'vi', {
+      status: 'PENDING_PAYMENT',
+      escrowStatus: 'PENDING',
+    }).label,
+    'Chờ thanh toán'
+  );
+
+  // Actual escrow deposit held
+  assert.equal(
+    resolveSellerReservedListingBadge('RESERVED', 'vi', {
+      status: 'PROCESSING',
+      escrowStatus: 'HELD',
+    }).label,
+    'Đã cọc ký quỹ'
+  );
+});
+
+test('6. pickPreferredPreListingOrder prefers active paid order over PAYMENT_EXPIRED even with newer timestamp', () => {
+  const expired = {
+    id: 'ord-expired',
+    postId: 'post-1',
+    status: 'PAYMENT_EXPIRED',
+    inspectionScope: 'PRE_LISTING',
+    createdAt: '2026-12-05T22:00:00Z',
+  } as any;
+  const paid = {
+    id: 'ord-paid',
+    postId: 'post-1',
+    status: 'CONFIRMED_PENDING_DISPATCH',
+    inspectionScope: 'PRE_LISTING',
+    createdAt: '2026-12-05T09:00:00Z',
+  } as any;
+
+  assert.equal(pickPreferredPreListingOrder(expired, paid)?.id, 'ord-paid');
+  assert.equal(pickPreferredPreListingOrder(paid, expired)?.id, 'ord-paid');
 });

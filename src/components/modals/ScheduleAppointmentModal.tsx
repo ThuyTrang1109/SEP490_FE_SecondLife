@@ -909,7 +909,7 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                 </div>
               )}
 
-              {/* Step 3: Quick time slots & Custom time */}
+              {/* Step 3: Appointment time slots */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-700">
@@ -960,29 +960,6 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                   })}
                 </div>
 
-                {/* Fine-tune custom time */}
-                <div className="pt-0.5 flex items-center justify-between text-[11px]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-slate-500 font-medium">Hoặc chỉnh giờ chi tiết:</span>
-                    <input
-                      type="time"
-                      min={shiftHours.min}
-                      max={shiftHours.max}
-                      value={selectedTime}
-                      aria-label={lang === 'vi' ? 'Chỉnh giờ chi tiết' : 'Custom appointment time'}
-                      aria-invalid={!isSelectedTimeValid || isCurrentTimeRejected}
-                      aria-describedby={!isSelectedTimeValid || isCurrentTimeRejected ? 'appointment-time-error' : undefined}
-                      onChange={(e) => {
-                        setSelectedTime(e.target.value);
-                        setErrorMessage(null);
-                      }}
-                      className="px-2 py-0.5 rounded-lg border border-gray-200 text-xs font-mono font-bold text-slate-800 focus:ring-1 focus:ring-amber-500 outline-hidden bg-white"
-                    />
-                  </div>
-                  <span className="text-[10px] text-slate-400">
-                    ({shiftHours.min} - {shiftHours.max})
-                  </span>
-                </div>
                 {isCurrentTimeRejected && (
                   <p role="alert" className="text-[11px] font-bold text-rose-600 flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -992,7 +969,7 @@ export const ScheduleAppointmentModal: React.FC<ScheduleAppointmentModalProps> =
                   </p>
                 )}
                 {!isSelectedTimeValid && (
-                  <p id="appointment-time-error" role="alert" className="text-[11px] font-medium text-rose-700">
+                  <p role="alert" className="text-[11px] font-medium text-rose-700">
                     {lang === 'vi'
                       ? `Vui lòng chọn giờ trong ca đã chọn (${shiftHours.min} - ${shiftHours.max}).`
                       : `Choose a time within the selected shift (${shiftHours.min} - ${shiftHours.max}).`}

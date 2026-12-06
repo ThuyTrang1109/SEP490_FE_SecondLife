@@ -341,3 +341,150 @@ export function isPostRequiringInspection(post: any, customThreshold?: number): 
   return price > threshold;
 }
 
+export const REINSPECTION_COOLDOWN_DAYS = 60;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ListingInspectionRecency {
+  isInspected: boolean;
+  inspectedAtMs: number | null;
+  /** True when the listing passed inspection less than 60 days ago (re-inspection blocked). */
+  isWithinCooldown: boolean;
+  /** True when buyer can request re-inspection (expired >= 60 days and listing is still unsold). */
+  canRequestReinspection: boolean;
+  remainingDays: number;
+  dateLabel: string;
+  shortDateLabel: string;
+  relativeLabel: string;
+  /** e.g. "vào ngày 4 tháng 12 (1 ngày trước)" */
+  summaryText: string;
+  /** Compact text for cards, e.g. "4/12 (1 ngày trước)" */
+  compactSummaryText: string;
+  blockedMessage: string;
+  confirmReinspectionMessage: string;
+}
+
+function getVnDateParts(ms: number): { day: number; month: number; year: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+  }).formatToParts(new Date(ms));
+  const lookup = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
+  return { day: lookup('day'), month: lookup('month'), year: lookup('year') };
+}
+
+function getVnCalendarDayDiff(fromMs: number, toMs: number): number {
+  const from = getVnDateParts(fromMs);
+  const to = getVnDateParts(toMs);
+  const fromUtc = Date.UTC(from.year, from.month - 1, from.day);
+  const toUtc = Date.UTC(to.year, to.month - 1, to.day);
+  return Math.max(0, Math.round((toUtc - fromUtc) / DAY_MS));
+}
+
+export function formatRelativeInspectionAge(
+  inspectedAtMs: number,
+  lang: 'vi' | 'en' = 'vi',
+  nowMs = Date.now(),
+): string {
+  const diffDays = getVnCalendarDayDiff(inspectedAtMs, nowMs);
+  if (diffDays === 0) {
+    return lang === 'vi' ? 'Hôm nay' : 'Today';
+  }
+  if (diffDays < 7) {
+    return lang === 'vi'
+      ? `${diffDays} ngày trước`
+      : `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
+  }
+  if (diffDays < 30) {
+    const weeks = Math.floor(diffDays / 7);
+    return lang === 'vi'
+      ? `${weeks} tuần trước`
+      : `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
+  }
+  if (diffDays < 365) {
+    const months = Math.max(1, Math.floor(diffDays / 30));
+    return lang === 'vi'
+      ? `${months} tháng trước`
+      : `${months} ${months === 1 ? 'month' : 'months'} ago`;
+  }
+  const years = Math.max(1, Math.floor(diffDays / 365));
+  return lang === 'vi'
+    ? `${years} năm trước`
+    : `${years} ${years === 1 ? 'year' : 'years'} ago`;
+}
+
+export function getListingInspectionRecency(
+  item?: {
+    isInspected?: boolean | null;
+    inspectedAt?: string | null;
+    status?: string | null;
+    backendStatus?: string | null;
+  } | null,
+  lang: 'vi' | 'en' = 'vi',
+  nowMs = Date.now(),
+): ListingInspectionRecency {
+  const inspected = isListingInspectionPassed(item);
+  const parsedMs = item?.inspectedAt ? Date.parse(String(item.inspectedAt)) : Number.NaN;
+  const inspectedAtMs = Number.isFinite(parsedMs) ? parsedMs : null;
+
+  const sold =
+    String(item?.status || '').toUpperCase() === 'SOLD' ||
+    String(item?.backendStatus || '').toUpperCase() === 'SOLD';
+
+  const eligibleAtMs = inspectedAtMs != null ? inspectedAtMs + REINSPECTION_COOLDOWN_DAYS * DAY_MS : null;
+  const isWithinCooldown = inspected
+    ? (eligibleAtMs == null ? true : nowMs < eligibleAtMs)
+    : false;
+  const remainingDays = isWithinCooldown && inspectedAtMs != null
+    ? Math.max(1, REINSPECTION_COOLDOWN_DAYS - getVnCalendarDayDiff(inspectedAtMs, nowMs))
+    : 0;
+
+  let dateLabel = '';
+  let shortDateLabel = '';
+  let relativeLabel = '';
+  if (inspected && inspectedAtMs != null) {
+    const { day, month, year } = getVnDateParts(inspectedAtMs);
+    const currentYear = getVnDateParts(nowMs).year;
+    dateLabel = lang === 'vi'
+      ? (year !== currentYear ? `ngày ${day} tháng ${month}, ${year}` : `ngày ${day} tháng ${month}`)
+      : new Intl.DateTimeFormat('en-US', {
+          month: 'short',
+          day: 'numeric',
+          ...(year !== currentYear ? { year: 'numeric' } : {}),
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(new Date(inspectedAtMs));
+    shortDateLabel = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+    relativeLabel = formatRelativeInspectionAge(inspectedAtMs, lang, nowMs);
+  }
+
+  const summaryText = dateLabel
+    ? (lang === 'vi' ? `vào ${dateLabel} (${relativeLabel})` : `on ${dateLabel} (${relativeLabel})`)
+    : '';
+  const compactSummaryText = shortDateLabel ? `${shortDateLabel} (${relativeLabel})` : '';
+  const canRequestReinspection = !inspected || (!isWithinCooldown && !sold);
+
+  const blockedMessage = lang === 'vi'
+    ? `Sản phẩm đã được kiểm định đạt chuẩn ${summaryText ? `${summaryText} ` : ''}(chưa đủ ${REINSPECTION_COOLDOWN_DAYS} ngày, còn ${remainingDays > 0 ? `${remainingDays} ngày` : 'trong thời hạn bảo chứng'}). Hiện không cho phép yêu cầu kiểm định lại.`
+    : `This item passed inspection ${summaryText ? `${summaryText} ` : ''}(within ${REINSPECTION_COOLDOWN_DAYS} days). Re-inspection cannot be requested yet.`;
+
+  const confirmReinspectionMessage = lang === 'vi'
+    ? `Sản phẩm đã được kiểm định đạt chuẩn ${summaryText || 'trước đây'}. Bạn có thật sự muốn tái kiểm định?`
+    : `This item already passed inspection ${summaryText || 'previously'}. Do you really want to request a re-inspection?`;
+
+  return {
+    isInspected: inspected,
+    inspectedAtMs,
+    isWithinCooldown,
+    canRequestReinspection,
+    remainingDays,
+    dateLabel,
+    shortDateLabel,
+    relativeLabel,
+    summaryText,
+    compactSummaryText,
+    blockedMessage,
+    confirmReinspectionMessage,
+  };
+}
+

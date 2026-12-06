@@ -12,9 +12,7 @@ import {
   FileCheck2,
   Camera,
   ThumbsUp,
-  ChevronRight,
   UserCheck,
-  Flag,
   Truck,
   AlertCircle,
   AlertTriangle,
@@ -26,8 +24,11 @@ import { cleanFullAddress, extractWardAndCity } from '../../utils/addressUtils';
 import { getBoughtListingIds, getResolvedPostParcel, isPostUnderInspectionOrReturning } from '../../utils/orderUtils';
 import { soundFx } from '../../utils/soundEffects';
 import { reputationService, postService, SellerReputationDto, getStoredUser, getAssessmentStatusMeta, orderReviewService, SellerReviewSummaryDto } from '../../services';
-import { UserReportModal } from './UserReportModal';
-import { isListingInspectionPassed, getListingInspectionBadgeText } from '../../utils/listingInspection';
+import {
+  isListingInspectionPassed,
+  getListingInspectionBadgeText,
+  getListingInspectionRecency,
+} from '../../utils/listingInspection';
 import { formatInspectionFailureReason } from '../../utils/inspectionPurchase';
 import type { AiPriceEstimationResponse } from '../../services/postService';
 import { resolveCategoryAndItem, extractSellerOriginalPrice, getPostMetadata } from '../../utils/catalogCache';
@@ -63,7 +64,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   onBuyClick,
   onChatClick,
   lang,
-  onOpenSellerReviews,
+  onOpenSellerReviews: _onOpenSellerReviews,
   isAdmin = false
 }) => {
   if (!listing) return null;
@@ -217,6 +218,10 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         front: activeDetail.imageUrl || listing.photos?.front || galleryImages[0] || '',
       },
       photoGallery: galleryImages.length > 0 ? galleryImages : listing.photoGallery,
+      isInspected: Boolean(activeDetail.isInspected ?? publicDetail?.isInspected ?? listing.isInspected),
+      inspectionMethod: activeDetail.inspectionMethod ?? publicDetail?.inspectionMethod ?? listing.inspectionMethod,
+      inspectedAt: activeDetail.inspectedAt ?? publicDetail?.inspectedAt ?? listing.inspectedAt,
+      tamperSealId: activeDetail.tamperSealId ?? publicDetail?.tamperSealId ?? (listing as any).tamperSealId,
     };
   }, [listing, activeDetail, effectivePrice, effectiveWeight, effectiveLength, effectiveWidth, effectiveHeight, effectiveSellerAddress, sellerLocation, galleryImages]);
 
@@ -230,7 +235,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   }, [listing.id]);
   const [sellerReviewPage, setSellerReviewPage] = useState<number>(1);
   const REVIEWS_PER_PAGE = 5;
-  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Load verified reviews & reputation from Backend (bỏ hoàn toàn mock data)
   const [realReputation, setRealReputation] = useState<SellerReputationDto | null>(null);
@@ -391,9 +395,11 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         ...sellerDetail,
         isInspected: Boolean(sellerDetail?.isInspected ?? (publicDetail?.isInspected || listing.isInspected)),
         inspectionMethod: sellerDetail?.inspectionMethod ?? publicDetail?.inspectionMethod ?? listing.inspectionMethod,
+        inspectedAt: sellerDetail?.inspectedAt ?? publicDetail?.inspectedAt ?? listing.inspectedAt,
       }
     : (publicDetail ?? listing);
-  const isInspected = isListingInspectionPassed(inspectionSource);
+  const inspectionRecency = getListingInspectionRecency(inspectionSource, lang);
+  const isInspected = inspectionRecency.isInspected;
   const inspectedMethod = String(inspectionSource?.inspectionMethod || '').trim().toUpperCase();
   const isUnderInspectionOrReturning = effectiveStatus !== 'ACTIVE'
     && (effectiveStatus === 'RETURNING' || isPostUnderInspectionOrReturning(listing));
@@ -406,8 +412,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto animate-fadeIn">
       <div className="bg-[#FFFFFF] rounded-2xl max-w-2xl sm:max-w-[740px] w-full max-h-[88vh] overflow-hidden shadow-2xl border border-gray-200 flex flex-col my-auto text-[#24263e]">
         {/* Header */}
-        <div className="shrink-0 bg-[#fce5da] px-4 py-2.5 border-b border-[#24263e]/15 flex items-center justify-between text-[#24263e] rounded-t-2xl">
-          <div className="flex items-center gap-2">
+        <div className="shrink-0 bg-[#fce5da] px-4 py-2.5 border-b border-[#24263e]/15 flex items-center justify-between gap-2 text-[#24263e] rounded-t-2xl">
+          <div className="flex items-center flex-wrap gap-2 min-w-0">
             <span className="bg-white text-[#24263e] text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
               <ShieldCheck className="w-3 h-3 text-[#24263e]" />
               {listing.conditionGrade === 'Like New' ? 'Grade A+ (99%)' : 'Grade A (95%)'}
@@ -418,7 +424,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <span>{getListingInspectionBadgeText(inspectedMethod, lang)}</span>
               </span>
             )}
-            <span className="text-[10px] text-[#24263e]/80 font-bold truncate max-w-[220px]">
+            <span className="text-[10px] text-[#24263e]/80 font-bold break-all select-all">
               Mã tin: #{listing.id}
             </span>
           </div>
@@ -552,10 +558,24 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
                 {/* Verified Inspected Passed Banner */}
                 {isInspected && (
-                  <div className="p-3 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-300 shadow-2xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs font-black text-emerald-950">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div
+                    className={`p-3 rounded-xl border space-y-1 transition-colors ${
+                      inspectionRecency.isWithinCooldown
+                        ? 'bg-gradient-to-r from-emerald-100 via-emerald-100/90 to-teal-100 border-emerald-400 shadow-xs'
+                        : 'bg-emerald-50/50 border-emerald-200/80 shadow-2xs'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={`flex items-center gap-1.5 text-xs font-black ${
+                          inspectionRecency.isWithinCooldown ? 'text-emerald-950' : 'text-emerald-800'
+                        }`}
+                      >
+                        <ShieldCheck
+                          className={`w-4 h-4 shrink-0 ${
+                            inspectionRecency.isWithinCooldown ? 'text-emerald-700' : 'text-emerald-500'
+                          }`}
+                        />
                         <span>
                           {inspectedMethod === 'AT_HOME'
                             ? (lang === 'vi' ? 'Sản phẩm đã đạt kiểm định tại nhà' : 'On-site Inspected & Passed Product')
@@ -564,22 +584,47 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                               : (lang === 'vi' ? 'Sản phẩm đã được kiểm định đạt chuẩn' : 'Inspected & Passed Product')}
                         </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold text-[9px] shadow-2xs">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-white font-extrabold text-[9px] shadow-2xs shrink-0 ${
+                          inspectionRecency.isWithinCooldown ? 'bg-emerald-700' : 'bg-emerald-500/85'
+                        }`}
+                      >
                         PASSED
                       </span>
                     </div>
-                    <p className="text-[10px] text-emerald-900 leading-snug">
-                      {inspectedMethod === 'AT_HOME'
-                        ? (lang === 'vi'
-                          ? 'Thiết bị đã được kỹ thuật viên SecondLife kiểm tra kỹ thuật trực tiếp tại nhà và đạt chuẩn chất lượng giao dịch.'
-                          : 'This device passed on-site technical hardware inspection by SecondLife technicians and meets verified transaction standards.')
-                        : inspectedMethod === 'AT_CENTER'
+
+                    {inspectionRecency.summaryText && (
+                      <p
+                        className={`text-[11px] font-bold ${
+                          inspectionRecency.isWithinCooldown ? 'text-emerald-950' : 'text-emerald-700'
+                        }`}
+                      >
+                        {lang === 'vi'
+                          ? `Sản phẩm đã được kiểm định ${inspectionRecency.summaryText}`
+                          : `Inspected ${inspectionRecency.summaryText}`}
+                      </p>
+                    )}
+
+                    <p
+                      className={`text-[10px] leading-snug ${
+                        inspectionRecency.isWithinCooldown ? 'text-emerald-900' : 'text-emerald-700/90'
+                      }`}
+                    >
+                      {inspectionRecency.isWithinCooldown
+                        ? (inspectedMethod === 'AT_HOME'
                           ? (lang === 'vi'
-                            ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật phần cứng nghiêm ngặt tại Trung tâm kiểm định SecondLife và đạt chuẩn chất lượng giao dịch.'
-                            : 'This device passed technical hardware inspection at SecondLife Hub and meets verified transaction standards.')
-                          : (lang === 'vi'
-                            ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật phần cứng nghiêm ngặt của SecondLife và đạt chuẩn chất lượng giao dịch.'
-                            : 'This device passed SecondLife technical hardware inspection and meets verified transaction standards.')}
+                            ? 'Thiết bị đã được kỹ thuật viên SecondLife kiểm tra trực tiếp tại nhà và đang trong thời hạn bảo chứng 60 ngày.'
+                            : 'This device passed on-site inspection and is within the 60-day verification window.')
+                          : inspectedMethod === 'AT_CENTER'
+                            ? (lang === 'vi'
+                              ? 'Thiết bị đã vượt qua quy trình kiểm tra phần cứng tại Trung tâm kiểm định SecondLife và đang trong thời hạn bảo chứng 60 ngày.'
+                              : 'This device passed Hub inspection and is within the 60-day verification window.')
+                            : (lang === 'vi'
+                              ? 'Thiết bị đã vượt qua quy trình kiểm tra kỹ thuật của SecondLife và đang trong thời hạn bảo chứng 60 ngày.'
+                              : 'This device passed SecondLife inspection and is within the 60-day verification window.'))
+                        : (lang === 'vi'
+                          ? 'Đã quá 60 ngày kể từ lần kiểm định đạt chuẩn trước đó mà sản phẩm chưa bán được. Người mua có thể yêu cầu tái kiểm định nếu muốn.'
+                          : 'More than 60 days have passed since the last inspection without a sale. Buyers may request re-inspection.')}
                     </p>
                   </div>
                 )}
@@ -643,27 +688,12 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     </div>
                   </div>
 
-                  {/* View Seller Reviews Trigger */}
+                  {/* Completed Orders Count */}
                   <div className="pt-1.5 border-t border-amber-200/50 flex items-center justify-between text-[10px] gap-2">
                     <span className="text-slate-600">
                       {lang === 'vi' ? 'Đơn hoàn thành: ' : 'Completed: '}
                       <strong className="text-emerald-700">{realReputation?.evaluatedOrders ?? 0} đơn</strong>
                     </span>
-                    {onOpenSellerReviews && (currentListing.sellerId || listing.sellerId) && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenSellerReviews(
-                            String(currentListing.sellerId || listing.sellerId),
-                            currentListing.sellerName || listing.sellerName || (lang === 'vi' ? 'Người bán' : 'Seller')
-                          )
-                        }
-                        className="inline-flex items-center gap-0.5 font-bold text-[#c34c36] hover:underline cursor-pointer"
-                      >
-                        <span>{lang === 'vi' ? 'Xem đánh giá' : 'View reviews'}</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -708,8 +738,10 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                             ? (lang === 'vi' ? '● Đang hoàn trả' : '● Returning')
                             : effectiveStatus === 'RETURNED'
                               ? (lang === 'vi' ? '● Đã hoàn trả' : '● Returned')
-                              : effectiveStatus === 'RESERVED' || effectiveStatus === 'PAYMENT_PENDING'
-                                ? (lang === 'vi' ? '● Đã đặt mua / ký quỹ' : '● Reserved')
+                              : effectiveStatus === 'PAYMENT_PENDING'
+                                ? (lang === 'vi' ? '● Chờ thanh toán' : '● Awaiting Payment')
+                                : effectiveStatus === 'RESERVED'
+                                  ? (lang === 'vi' ? '● Đang giữ chỗ' : '● Reserved')
                                 : effectiveStatus === 'SOLD'
                                   ? (lang === 'vi' ? '● Đã bán' : '● Sold')
                                   : effectiveStatus === 'REJECTED'
@@ -781,16 +813,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                   <div className="w-full py-2.5 px-3 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs text-center border border-amber-200">
                     {lang === 'vi' ? 'Sản phẩm đang trong quá trình kiểm định / hoàn trả về người bán' : 'Item is currently under inspection / returning to seller'}
                   </div>
-                  {user && (
-                    <button
-                      type="button"
-                      onClick={() => setIsReportModalOpen(true)}
-                      className="w-full py-1.5 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Flag className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{lang === 'vi' ? 'Báo cáo tin đăng' : 'Report listing'}</span>
-                    </button>
-                  )}
                 </div>
               ) : (
                 <div className="space-y-1.5 pt-1">
@@ -809,17 +831,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     <MessageSquare className="w-3.5 h-3.5 text-[#c34c36]" />
                     <span>{lang === 'vi' ? 'Chat & đàm phán trả giá với người bán' : 'Chat & Make Counter Offer'}</span>
                   </button>
-
-                  {user && (
-                    <button
-                      type="button"
-                      onClick={() => setIsReportModalOpen(true)}
-                      className="w-full py-1.5 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-xl font-bold text-[11px] transition flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Flag className="w-3.5 h-3.5 text-rose-500" />
-                      <span>{lang === 'vi' ? 'Báo cáo tin đăng' : 'Report listing'}</span>
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -926,21 +937,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <span>{realSellerRating ? `${realSellerRating} / 5` : (lang === 'vi' ? 'Người bán mới' : 'New Seller')}</span>
                 </span>
-                {onOpenSellerReviews && (currentListing.sellerId || listing.sellerId) && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenSellerReviews(
-                        String(currentListing.sellerId || listing.sellerId),
-                        currentListing.sellerName || listing.sellerName || (lang === 'vi' ? 'Người bán' : 'Seller')
-                      )
-                    }
-                    className="text-[11px] font-bold text-[#c34c36] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <span>{lang === 'vi' ? 'Xem hồ sơ đánh giá' : 'Open reviews'}</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
             </div>
 
@@ -1125,14 +1121,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Modal Báo Cáo Bài Đăng */}
-      <UserReportModal
-        isOpen={isReportModalOpen}
-        onClose={() => setIsReportModalOpen(false)}
-        postId={listing.id}
-        itemTitle={listing.title}
-      />
     </div>
   );
 };

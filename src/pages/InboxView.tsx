@@ -24,8 +24,7 @@ import {
 } from '../services';
 import { formatVND } from '../utils/translations';
 import { DedicatedChatRoom } from '../components/chat/DedicatedChatRoom';
-import { buildChatProductListing, getChatPostStatusBadge } from '../utils/chatProduct';
-import { isPostUnderInspectionOrReturning } from '../utils/orderUtils';
+import { buildChatProductListing } from '../utils/chatProduct';
 import { inspectionChatParams, isInspectionProposalForPost, resolveChatRoomPath } from '../utils/inspectionChatDraft';
 import { UserAvatar } from '../components/common/UserAvatar';
 
@@ -794,14 +793,6 @@ export const InboxView: React.FC<InboxViewProps> = ({
                     ? new Date(room.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
                     : '';
                   const preview = getLastMessagePreview(room.lastMessage);
-                  const isReturning =
-                    isPostUnderInspectionOrReturning({ postId: room.postId, postTitle: room.postTitle }) ||
-                    isPostUnderInspectionOrReturning(room.postId);
-                  const statusBadge = isReturning
-                    ? { label: lang === 'vi' ? 'Đang hoàn hàng' : 'Returning', className: 'bg-amber-50 text-amber-700 border-amber-200/80' }
-                    : room.postStatus
-                      ? getChatPostStatusBadge(room.postStatus, lang)
-                      : null;
 
                   const previewToneClass =
                     preview.tone === 'emerald'
@@ -863,17 +854,12 @@ export const InboxView: React.FC<InboxViewProps> = ({
                           )}
                         </div>
 
-                        {/* Line 2: Product Title + Single Inline Status Pill */}
+                        {/* Line 2: Product Title */}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11.5px] text-slate-500 truncate flex items-center gap-1 min-w-0" title={room.postTitle || undefined}>
                             <Package className="w-3 h-3 text-slate-400 shrink-0" />
                             <span className="truncate">{room.postTitle || (lang === 'vi' ? 'Sản phẩm' : 'Listing')}</span>
                           </span>
-                          {statusBadge && (
-                            <span className={`text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 whitespace-nowrap leading-none ${statusBadge.className}`}>
-                              {statusBadge.label}
-                            </span>
-                          )}
                         </div>
 
                         {/* Line 3: Clean Icon + Last Message Preview + Unread Dot */}

@@ -10,6 +10,11 @@ const empty = document.getElementById('empty');
 const zoomLevel = document.getElementById('zoom-level');
 const pngButton = document.getElementById('download-png');
 const svgButton = document.getElementById('download-svg');
+const editConnectionsButton = document.getElementById('edit-connections');
+const connectionEditor = document.getElementById('connection-editor');
+const connectionChoice = document.getElementById('connection-choice');
+const addBendButton = document.getElementById('add-connection-bend');
+const resetConnectionButton = document.getElementById('reset-connection');
 const typeface = 'Consolas, Liberation Mono, monospace';
 const measure = document.createElement('canvas').getContext('2d');
 const rowHeight = 28;
@@ -18,6 +23,9 @@ const pageMargin = 55;
 const columnGap = 108;
 const rowGap = 96;
 const footerSpace = 106;
+const portStep = 20;
+const trackStep = 12;
+const connectionColors = ['#286c69', '#476887', '#735985', '#416e53', '#745b48'];
 let picture = null;
 let renderedSql = null;
 let pngBusy = false;
@@ -25,6 +33,13 @@ let fileName = 'so-do-co-so-du-lieu';
 let camera = { x: 0, y: 0, scale: 1 };
 let fitted = true;
 let drag = null;
+let currentSchema = null;
+let editKey = '';
+let connectionEdits = new Map();
+let editingConnections = false;
+let selectedConnection = 0;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function xml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]);
@@ -57,91 +72,180 @@ function planSquareGrid(cards) {
   return best;
 }
 
-function makePicture(schema) {
+function routeGeometry(route, edit) {
+  const { from, to, side, sharedLane, sourceLane, targetLane, middleLane } = route;
+  const edge = 12;
+  const bounds = (port) => port.side > 0 ? [port.x + port.clearance, side - edge] : [edge, port.x - port.clearance];
+  const [sourceMin, sourceMax] = bounds(from);
+  const [targetMin, targetMax] = bounds(to);
+  const coordinate = (key, fallback, min, max) => clamp(fallback + (Number.isFinite(edit?.[key]) ? edit[key] : 0), min, max);
+  const endpointHandles = [[from, 'sourcePort', 'Đầu nối khóa ngoại'], [to, 'targetPort', 'Đầu nối tham chiếu']].map(([port, key, label]) => ({
+    key, label, axis: 'y', endpoint: true, x: port.x, y: port.y, min: port.minY, max: port.maxY, origin: port.card.y,
+  }));
+
+  if (sharedLane && !edit?.detour) {
+    const min = Math.max(sourceMin, targetMin);
+    const max = Math.min(sourceMax, targetMax);
+    const x = coordinate('sharedX', sourceLane, min, max);
+    return {
+      path: `M ${from.x} ${from.y} H ${x} V ${to.y} H ${to.x}`,
+      handles: [...endpointHandles, { key: 'sharedX', axis: 'x', x, y: (from.y + to.y) / 2, min, max, origin: sourceLane, label: 'Đoạn dọc của dây nối' }],
+    };
+  }
+
+  const sourceX = coordinate('sourceX', sourceLane, sourceMin, sourceMax);
+  const targetX = coordinate('targetX', targetLane, targetMin, targetMax);
+  const bendY = coordinate('bendY', middleLane, edge, side - edge);
+  return {
+    path: `M ${from.x} ${from.y} H ${sourceX} V ${bendY} H ${targetX} V ${to.y} H ${to.x}`,
+    handles: [
+      ...endpointHandles,
+      { key: 'sourceX', axis: 'x', x: sourceX, y: (from.y + bendY) / 2, min: sourceMin, max: sourceMax, origin: sourceLane, label: 'Đoạn dọc phía khóa ngoại' },
+      { key: 'bendY', axis: 'y', x: (sourceX + targetX) / 2, y: bendY, min: edge, max: side - edge, origin: middleLane, label: 'Đoạn ngang của dây nối' },
+      { key: 'targetX', axis: 'x', x: targetX, y: (to.y + bendY) / 2, min: targetMin, max: targetMax, origin: targetLane, label: 'Đoạn dọc phía tham chiếu' },
+    ],
+  };
+}
+
+function placeTablePorts(card) {
+  const rowCenter = new Map(card.table.columns.map(({ name }, index) => [name, headerHeight + (index + .5) * rowHeight]));
+  for (const ports of Object.values(card.ports)) {
+    if (!ports.length) continue;
+    const side = ports[0].side;
+    // Opposite sides use interleaved slots, so facing ports never share a horizontal lane.
+    const start = headerHeight + (side === 1 ? 14 : 24);
+    const last = Math.floor((card.height - 10 - start) / portStep);
+    for (const port of ports) {
+      port.rowY = rowCenter.get(port.columns[0]);
+      port.preferredY = Number.isFinite(port.override) ? port.override : port.rowY;
+    }
+    ports.sort((a, b) => Number.isFinite(b.override) - Number.isFinite(a.override) || a.preferredY - b.preferredY || a.other.row - b.other.row || a.other.column - b.other.column);
+    const used = new Set();
+    for (const port of ports) {
+      const preferredSlot = clamp(Math.round((port.preferredY - start) / portStep), 0, last);
+      let slot = preferredSlot;
+      for (let distance = 1; used.has(slot); distance += 1) {
+        if (preferredSlot - distance >= 0 && !used.has(preferredSlot - distance)) slot = preferredSlot - distance;
+        else if (preferredSlot + distance <= last && !used.has(preferredSlot + distance)) slot = preferredSlot + distance;
+      }
+      used.add(slot);
+      port.x = card.x + (side === 1 ? card.width : 0);
+      port.y = card.y + start + slot * portStep;
+      port.minY = card.y + start;
+      port.maxY = card.y + start + last * portStep;
+    }
+  }
+}
+
+function makePicture(schema, edits = new Map()) {
+  const incidence = new Map(schema.tables.map((table) => [table, 0]));
+  for (const { child, parent } of schema.relations) {
+    incidence.set(child, incidence.get(child) + 1);
+    incidence.set(parent, incidence.get(parent) + 1);
+  }
   const measured = schema.tables.map((table) => {
     const nameWidth = Math.max(62, ...table.columns.map(({ name }) => textWidth(name, `13px ${typeface}`)));
     const typeWidth = Math.max(45, ...table.columns.map(({ type }) => textWidth(type, `12px ${typeface}`)));
     const width = Math.max(254, nameWidth + typeWidth + 136, textWidth(table.name, 'bold 15px Segoe UI, sans-serif') + 38);
-    const height = headerHeight + Math.max(1, table.columns.length) * rowHeight + 5;
+    const portHeight = incidence.get(table) ? 34 + (incidence.get(table) - 1) * portStep : 0;
+    const height = headerHeight + Math.max(Math.max(1, table.columns.length) * rowHeight + 5, portHeight);
     return { table, width, height, nameWidth };
   });
 
-  const { columnCount, columnWidths, rowHeights, width, height, side } = planSquareGrid(measured);
-  const xPositions = [pageMargin + Math.floor((side - width) / 2)];
-  const yPositions = [pageMargin + Math.floor((side - height) / 2)];
-  columnWidths.forEach((width, index) => xPositions.push(xPositions[index] + width + columnGap));
-  rowHeights.forEach((height, index) => yPositions.push(yPositions[index] + height + rowGap));
+  const { columnCount, columnWidths, rowHeights } = planSquareGrid(measured);
   const cards = new Map(measured.map((card, index) => {
     const row = Math.floor(index / columnCount);
     const column = index % columnCount;
-    const x = xPositions[column] + Math.floor((columnWidths[column] - card.width) / 2);
-    const y = yPositions[row];
-    return [card.table, { ...card, row, column, x, y, ports: { '-1': [], 1: [] } }];
+    return [card.table, { ...card, row, column, ports: { '-1': [], 1: [] } }];
   }));
 
+  const corridors = Array.from({ length: columnCount + 1 }, () => ({ tracks: [], left: 0, right: 0 }));
+  const rowLanes = Array.from({ length: rowHeights.length + 1 }, () => []);
+  const makePort = (card, other, side, columns, override) => {
+    const badgeWidth = 12 + textWidth(columns.join(', '), `bold 10px ${typeface}`);
+    const port = { card, other, side, columns, override, badgeWidth, clearance: 36 + badgeWidth };
+    const gap = corridors[card.column + Number(side === 1)];
+    const span = side === 1 ? 'left' : 'right';
+    gap[span] = Math.max(gap[span], port.clearance);
+    card.ports[side].push(port);
+    return { port, gap };
+  };
   const links = schema.relations.map((relation, index) => {
     const source = cards.get(relation.child);
     const target = cards.get(relation.parent);
-    const sourceSide = target.column < source.column ? -1 : 1;
-    const targetSide = source.column === target.column ? 1 : -sourceSide;
-    const from = { card: source, side: sourceSide, columnName: relation.childColumns[0] };
-    const to = { card: target, side: targetSide, columnName: relation.parentColumns[0] };
-    source.ports[sourceSide].push(from);
-    target.ports[targetSide].push(to);
-    return { relation, index, from, to };
+    const edit = edits.get(index);
+    const defaultSourceSide = target.column < source.column ? -1 : 1;
+    const defaultTargetSide = source.column === target.column ? 1 : -defaultSourceSide;
+    const sourceSide = edit?.sourceSide === -1 || edit?.sourceSide === 1 ? edit.sourceSide : defaultSourceSide;
+    const targetSide = edit?.targetSide === -1 || edit?.targetSide === 1 ? edit.targetSide : defaultTargetSide;
+    const { port: from, gap: sourceGap } = makePort(source, target, sourceSide, relation.childColumns, edit?.sourcePort);
+    const { port: to, gap: targetGap } = makePort(target, source, targetSide, relation.parentColumns, edit?.targetPort);
+    const sharedLane = sourceGap === targetGap && !edit?.detour;
+    const sourceTrack = {};
+    const targetTrack = sharedLane ? sourceTrack : {};
+    sourceGap.tracks.push(sourceTrack);
+    if (!sharedLane) targetGap.tracks.push(targetTrack);
+    const middleTrack = {};
+    if (!sharedLane) rowLanes[source.row + Number(target.row >= source.row)].push(middleTrack);
+    return { relation, index, from, to, sharedLane, sourceTrack, targetTrack, middleTrack };
   });
 
+  const corridorWidths = corridors.map(({ tracks, left, right }, index) => Math.max(index && index < columnCount ? columnGap : 0, left + right + (tracks.length ? (tracks.length + 1) * trackStep : 0)));
+  const rowGapSizes = rowLanes.map((tracks, index) => Math.max(index && index < rowHeights.length ? rowGap : 0, tracks.length ? (tracks.length + 1) * trackStep : 0));
+  const sum = (items) => items.reduce((total, item) => total + item, 0);
+  const width = sum(columnWidths) + sum(corridorWidths) + 2 * pageMargin;
+  const height = sum(rowHeights) + sum(rowGapSizes) + pageMargin + footerSpace;
+  const side = Math.max(550, width, height);
+  let x = pageMargin + Math.floor((side - width) / 2);
+  const xPositions = corridors.map(({ tracks, left, right }, index) => {
+    const gap = corridorWidths[index];
+    const origin = x + left + (gap - left - right - (tracks.length - 1) * trackStep) / 2;
+    tracks.forEach((track, lane) => { track.position = origin + lane * trackStep; });
+    x += gap;
+    const start = x;
+    x += columnWidths[index] ?? 0;
+    return start;
+  });
+  let y = pageMargin + Math.floor((side - height) / 2);
+  const yPositions = rowLanes.map((tracks, index) => {
+    const gap = rowGapSizes[index];
+    tracks.forEach((track, lane) => { track.position = y + (gap - (tracks.length - 1) * trackStep) / 2 + lane * trackStep; });
+    y += gap;
+    const start = y;
+    y += rowHeights[index] ?? 0;
+    return start;
+  });
   for (const card of cards.values()) {
-    for (const ports of Object.values(card.ports)) {
-      const rowsByName = new Map(card.table.columns.map(({ name }, index) => [name, index]));
-      const portsByName = new Map();
-      for (const port of ports) {
-        if (!portsByName.has(port.columnName)) portsByName.set(port.columnName, []);
-        portsByName.get(port.columnName).push(port);
-      }
-      portsByName.forEach((rowPorts, name) => {
-        const rowCenter = card.y + headerHeight + (rowsByName.get(name) + .5) * rowHeight;
-        const spacing = Math.min(13, 20 / Math.max(1, rowPorts.length - 1));
-        rowPorts.forEach((port, index) => {
-          port.x = card.x + (port.side === 1 ? card.width : 0);
-          port.y = rowCenter + (index - (rowPorts.length - 1) / 2) * spacing;
-        });
-      });
-    }
+    card.x = xPositions[card.column] + Math.floor((columnWidths[card.column] - card.width) / 2);
+    card.y = yPositions[card.row];
+    placeTablePorts(card);
   }
 
-  function laneX(port, offset) {
-    const { column } = port.card;
-    const edge = xPositions[column] + (port.side === 1 ? columnWidths[column] : 0);
-    return edge + port.side * offset;
-  }
-
-  const connectors = links.map(({ relation, index, from, to }) => {
-    const sameColumn = from.card.column === to.card.column;
-    const adjoining = from.card.row === to.card.row && Math.abs(from.card.column - to.card.column) === 1;
-    const outside = from.card.column === columnCount - 1 && sameColumn;
-    const offset = 34 + (index % (outside ? 4 : 6)) * 5;
-    const fromLane = laneX(from, offset);
-    let path;
-    if (sameColumn || adjoining) {
-      path = `M ${from.x} ${from.y} H ${fromLane} V ${to.y} H ${to.x}`;
-    } else {
-      const toLane = laneX(to, offset);
-      const fromRow = from.card.row;
-      const above = to.card.row < fromRow;
-      const laneY = above ? yPositions[fromRow] - 25 - (index % 6) * 6 : yPositions[fromRow] + rowHeights[fromRow] + 25 + (index % 6) * 6;
-      path = `M ${from.x} ${from.y} H ${fromLane} V ${laneY} H ${toLane} V ${to.y} H ${to.x}`;
-    }
+  const routes = links.map(({ relation, index, from, to, sharedLane, sourceTrack, targetTrack, middleTrack }) => {
     const label = `${relation.child.name} (${relation.childColumns.join(', ')}) → ${relation.parent.name} (${relation.parentColumns.join(', ')})`;
-    return `<g><title>${xml(label)}</title><path d="${path}"/>${cardinality(from, relation.childMany, true)}${cardinality(to, false, relation.parentOptional)}</g>`;
+    const route = { relation, index, from, to, side, sharedLane, sourceLane: sourceTrack.position, targetLane: targetTrack.position, middleLane: middleTrack.position, label };
+    return { ...route, ...routeGeometry(route, edits.get(index)) };
+  });
+  const connectors = routes.map(({ index, path, label }) => {
+    const color = connectionColors[index % connectionColors.length];
+    return `<g><title>${xml(label)}</title><path data-connection-underlay="${index}" d="${path}" stroke="white" stroke-width="4.8"/><path data-connection="${index}" d="${path}" stroke="${color}"/></g>`;
+  }).join('');
+  const endpointMarks = routes.map(({ relation, index, from, to }) => {
+    const color = connectionColors[index % connectionColors.length];
+    return `<g stroke="${color}">${cardinality(from, relation.childMany, true)}${cardinality(to, false, relation.parentOptional)}${portLabel(from, color)}${portLabel(to, color)}</g>`;
   }).join('');
 
-  const bottom = yPositions.at(-1) - rowGap;
   const cardMarkup = [...cards.values()].map(drawCard).join('');
   const footer = `<g font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475a6f">
-    <text x="${xPositions[0]}" y="${bottom + 78}">PK · Khóa chính    |    FK · Khóa ngoại    |    UQ · Thuộc khóa duy nhất    |    NN · NOT NULL</text>
+    <text x="${pageMargin}" y="${y + 35}">PK · Khóa chính    |    FK · Khóa ngoại    |    UQ · Thuộc khóa duy nhất    |    NN · NOT NULL</text>
   </g>`;
-  return { width: side, height: side, markup: `<g fill="none" stroke="#336e70" stroke-width="1.7" stroke-linejoin="round">${connectors}</g>${cardMarkup}${footer}` };
+  return { width: side, height: side, routes, markup: `<g fill="none" stroke-width="1.7" stroke-linejoin="round">${connectors}${endpointMarks}</g>${cardMarkup}${footer}` };
+}
+
+function portLabel(port, color) {
+  if (Math.abs(port.y - port.card.y - port.rowY) < 12) return '';
+  const x = port.x + (port.side === 1 ? 30 : -30 - port.badgeWidth);
+  return `<rect x="${x}" y="${port.y - 7}" width="${port.badgeWidth}" height="14" rx="4" fill="#fff" stroke-width="1"/><text x="${x + 6}" y="${port.y + 3.4}" font-family="${typeface}" font-size="10" font-weight="bold" fill="${color}" stroke="none">${xml(port.columns.join(', '))}</text>`;
 }
 
 function cardinality(port, many, optional) {
@@ -190,12 +294,113 @@ function updateExportButtons() {
   pngButton.disabled = !ready || pngBusy;
 }
 
+function diagramEditKey(source) {
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index += 1) {
+    hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);
+  }
+  return `secondlife-erd-connections-v2:${source.length}:${hash >>> 0}`;
+}
+
+function readConnectionEdits(key) {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return new Map(JSON.parse(saved));
+    const previous = JSON.parse(localStorage.getItem(key.replace('-v2:', '-v1:')) || '[]');
+    // Old bend coordinates used a different grid. Side choices still apply to the new layout.
+    return new Map(previous.map(([index, { sourceSide, targetSide, detour }]) => [index, { sourceSide, targetSide, detour }]));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveConnectionEdits() {
+  try {
+    localStorage.setItem(editKey, JSON.stringify([...connectionEdits]));
+  } catch {
+    // The current session can still render and export the edits.
+  }
+}
+
+function renderDiagram() {
+  picture = makePicture(currentSchema, connectionEdits);
+  diagram.innerHTML = picture.markup;
+  renderConnectionOverlay();
+}
+
+function updateHandleSize() {
+  for (const element of diagram.querySelectorAll('[data-handle]')) {
+    element.setAttribute('r', 7 / camera.scale);
+  }
+}
+
+function renderConnectionOverlay() {
+  diagram.querySelector('#connection-overlay')?.remove();
+  const route = picture?.routes[selectedConnection];
+  const available = Boolean(route);
+  const active = editingConnections && available;
+  connectionEditor.hidden = !active;
+  editConnectionsButton.disabled = !available;
+  editConnectionsButton.setAttribute('aria-pressed', active);
+  diagram.setAttribute('role', active ? 'group' : 'img');
+  if (!active) return;
+
+  connectionChoice.value = String(selectedConnection);
+  addBendButton.disabled = !route.sharedLane;
+  resetConnectionButton.disabled = !connectionEdits.has(selectedConnection);
+  const hitPaths = picture.routes.map(({ index, path }) => `<path d="${path}" data-pick="${index}" class="connection-hit" stroke="transparent" stroke-width="12" vector-effect="non-scaling-stroke"/>`).join('');
+  const handles = route.handles.map(({ key, axis, x, y, min, max, label, endpoint }) =>
+    `<circle cx="${x}" cy="${y}" data-handle="${key}" data-axis="${axis}" class="connection-handle" fill="${endpoint ? '#225eaa' : '#b75915'}" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke" tabindex="0" role="slider" aria-label="${label}" aria-orientation="${axis === 'x' ? 'horizontal' : 'vertical'}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${axis === 'x' ? x : y}"/>`
+  ).join('');
+  diagram.insertAdjacentHTML('beforeend', `<g id="connection-overlay" fill="none">
+    <g aria-hidden="true">${hitPaths}<path id="active-connection-line" d="${route.path}" stroke="#b75915" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/></g>
+    ${handles}
+  </g>`);
+  updateHandleSize();
+}
+
+function updateConnectionHandle(handle, value) {
+  const route = picture.routes[selectedConnection];
+  const snapped = handle.endpoint ? handle.min + Math.round((value - handle.min) / portStep) * portStep : Math.round(value);
+  const coordinate = clamp(snapped, handle.min, handle.max);
+  const previous = connectionEdits.get(selectedConnection);
+  if (coordinate === handle[handle.axis]) return false;
+  const offset = coordinate - handle.origin;
+  if (previous?.[handle.key] === offset) return false;
+  const edit = { ...previous, [handle.key]: offset };
+  connectionEdits.set(selectedConnection, edit);
+  if (handle.endpoint) {
+    renderDiagram();
+    return true;
+  }
+  Object.assign(route, routeGeometry(route, edit));
+  const paths = diagram.querySelectorAll(`[data-connection="${selectedConnection}"], [data-connection-underlay="${selectedConnection}"], [data-pick="${selectedConnection}"], #active-connection-line`);
+  for (const path of paths) path.setAttribute('d', route.path);
+  for (const point of route.handles) {
+    const element = diagram.querySelector(`[data-handle="${point.key}"]`);
+    element.setAttribute('cx', point.x);
+    element.setAttribute('cy', point.y);
+    element.setAttribute('aria-valuenow', point[point.axis]);
+  }
+  resetConnectionButton.disabled = false;
+  return true;
+}
+
 function draw() {
   try {
     const schema = parseSchema(sql.value);
-    picture = makePicture(schema);
+    const nextKey = diagramEditKey(sql.value);
+    if (nextKey !== editKey) {
+      editKey = nextKey;
+      connectionEdits = readConnectionEdits(editKey);
+      selectedConnection = 0;
+    }
+    currentSchema = schema;
+    connectionChoice.replaceChildren();
+    renderDiagram();
+    for (const { label, index } of picture.routes) connectionChoice.add(new Option(label, String(index)));
+    if (picture.routes.length) connectionChoice.value = String(selectedConnection);
     renderedSql = sql.value;
-    diagram.innerHTML = picture.markup;
     summary.textContent = `${schema.tables.length} bảng · ${schema.relations.length} quan hệ`;
     if (schema.unresolved.length) {
       const sample = schema.unresolved.slice(0, 2).join(', ');
@@ -209,8 +414,10 @@ function draw() {
     return true;
   } catch (error) {
     picture = null;
+    currentSchema = null;
     summary.textContent = '';
     diagram.replaceChildren();
+    renderConnectionOverlay();
     empty.hidden = false;
     updateExportButtons();
     setStatus(error.message, 'error');
@@ -223,6 +430,7 @@ function showCamera() {
   const height = viewport.clientHeight / camera.scale;
   if (width && height) diagram.setAttribute('viewBox', `${camera.x} ${camera.y} ${width} ${height}`);
   zoomLevel.textContent = `${Math.round(camera.scale * 100)}%`;
+  updateHandleSize();
 }
 
 function fit() {
@@ -244,7 +452,7 @@ function zoom(factor, anchorX = viewport.clientWidth / 2, anchorY = viewport.cli
 }
 
 function svgSource() {
-  const { width, height, markup } = picture;
+  const { width, height, markup } = makePicture(currentSchema, connectionEdits);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>Sơ đồ quan hệ cơ sở dữ liệu</title><rect width="100%" height="100%" fill="#fff"/>${markup}</svg>`;
 }
 
@@ -321,6 +529,67 @@ pngButton.addEventListener('click', exportPng);
 document.getElementById('zoom-fit').addEventListener('click', fit);
 document.getElementById('zoom-in').addEventListener('click', () => zoom(1.25));
 document.getElementById('zoom-out').addEventListener('click', () => zoom(.8));
+editConnectionsButton.addEventListener('click', () => {
+  editingConnections = !editingConnections;
+  renderConnectionOverlay();
+});
+connectionChoice.addEventListener('change', () => {
+  selectedConnection = Number(connectionChoice.value);
+  renderConnectionOverlay();
+});
+document.getElementById('focus-connection').addEventListener('click', () => {
+  const handles = picture.routes[selectedConnection].handles;
+  const point = handles.find((handle) => handle.key === 'bendY') || handles.find((handle) => !handle.endpoint);
+  const scale = Math.max(1.15, camera.scale);
+  camera = { x: point.x - viewport.clientWidth / (2 * scale), y: point.y - viewport.clientHeight / (2 * scale), scale };
+  fitted = false;
+  showCamera();
+});
+addBendButton.addEventListener('click', () => {
+  connectionEdits.set(selectedConnection, { ...connectionEdits.get(selectedConnection), detour: true });
+  saveConnectionEdits();
+  renderDiagram();
+});
+resetConnectionButton.addEventListener('click', () => {
+  connectionEdits.delete(selectedConnection);
+  saveConnectionEdits();
+  renderDiagram();
+});
+
+function flipConnectionEnd(end) {
+  const { from, to } = picture.routes[selectedConnection];
+  const { sourcePort, targetPort, detour } = connectionEdits.get(selectedConnection) || {};
+  connectionEdits.set(selectedConnection, {
+    sourcePort, targetPort, detour,
+    sourceSide: end === 'source' ? -from.side : from.side,
+    targetSide: end === 'target' ? -to.side : to.side,
+  });
+  saveConnectionEdits();
+  renderDiagram();
+}
+
+document.getElementById('flip-source').addEventListener('click', () => flipConnectionEnd('source'));
+document.getElementById('flip-target').addEventListener('click', () => flipConnectionEnd('target'));
+
+diagram.addEventListener('keydown', (event) => {
+  const key = event.target.dataset.handle;
+  if (!key) return;
+  const handle = picture.routes[selectedConnection].handles.find((point) => point.key === key);
+  const arrows = handle.axis === 'x' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+  const step = handle.endpoint ? portStep : event.shiftKey ? 24 : 6;
+  let value;
+  if (event.key === arrows[0]) value = handle[handle.axis] - step;
+  else if (event.key === arrows[1]) value = handle[handle.axis] + step;
+  else if (event.key === 'Home') value = handle.min;
+  else if (event.key === 'End') value = handle.max;
+  else return;
+  event.preventDefault();
+  if (updateConnectionHandle(handle, value)) {
+    saveConnectionEdits();
+    if (handle.endpoint) diagram.querySelector(`[data-handle="${key}"]`)?.focus({ preventScroll: true });
+  }
+});
+
 viewport.addEventListener('wheel', (event) => {
   if (!picture) return;
   event.preventDefault();
@@ -329,12 +598,29 @@ viewport.addEventListener('wheel', (event) => {
 }, { passive: false });
 viewport.addEventListener('pointerdown', (event) => {
   if (!picture || event.button !== 0 || !event.isPrimary) return;
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  const handleKey = event.target.closest('[data-handle]')?.dataset.handle;
+  const picked = event.target.closest('[data-pick]')?.dataset.pick;
+  if (picked !== undefined) {
+    selectedConnection = Number(picked);
+    renderConnectionOverlay();
+    return;
+  }
+  const handle = handleKey && picture.routes[selectedConnection].handles.find((point) => point.key === handleKey);
+  drag = handle
+    ? { id: event.pointerId, handle, client: handle.axis === 'x' ? event.clientX : event.clientY, scale: camera.scale, edited: false }
+    : { id: event.pointerId, x: event.clientX, y: event.clientY };
   viewport.setPointerCapture(event.pointerId);
   viewport.classList.add('dragging');
 });
 viewport.addEventListener('pointermove', (event) => {
   if (drag?.id !== event.pointerId) return;
+  if (drag.handle) {
+    const { handle, client, scale } = drag;
+    const next = handle.axis === 'x' ? event.clientX : event.clientY;
+    const point = picture?.routes[selectedConnection]?.handles.find(({ key }) => key === handle.key);
+    if (point && updateConnectionHandle(point, handle[handle.axis] + (next - client) / scale)) drag.edited = true;
+    return;
+  }
   camera.x -= (event.clientX - drag.x) / camera.scale;
   camera.y -= (event.clientY - drag.y) / camera.scale;
   drag.x = event.clientX;
@@ -343,6 +629,7 @@ viewport.addEventListener('pointermove', (event) => {
   showCamera();
 });
 viewport.addEventListener('lostpointercapture', () => {
+  if (drag?.edited) saveConnectionEdits();
   drag = null;
   viewport.classList.remove('dragging');
 });

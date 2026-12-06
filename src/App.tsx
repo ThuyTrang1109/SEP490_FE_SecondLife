@@ -1396,6 +1396,7 @@ export default function App() {
       requiresInspection: isPostRequiringInspection(post),
       isInspected: post.isInspected === true,
       inspectionMethod: post.inspectionMethod || post.orderType || undefined,
+      inspectedAt: post.inspectedAt || undefined,
       photos: {
         front: photoList[0] || defaultImg,
         back: photoList[1] || '',

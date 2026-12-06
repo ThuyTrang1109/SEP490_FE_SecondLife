@@ -81,3 +81,15 @@ export function canSellerRebookShipment(shipment: ShipmentBackend, shipments: Sh
     (shipment.providerStatus === 'REJECTED' || shipment.providerStatus === 'EXPIRED') && !shipment.deliveredAt &&
     !events.some((event) => event.status === 'PICKED_UP' || event.status === 'COMPLETED');
 }
+
+export function canBuyerRebookReturnShipment(shipment: ShipmentBackend, shipments: ShipmentBackend[], events: ShipmentEventBackend[]) {
+  if (shipment.leg !== 'BUYER_TO_SELLER' || shipment.deliveredAt) return false;
+  const sameLeg = shipments.filter((item) => item.leg === 'BUYER_TO_SELLER');
+  if (sameLeg[sameLeg.length - 1]?.shipmentId !== shipment.shipmentId) return false;
+  if (shipment.canRebook === false) return false;
+  if (shipment.canRebook === true || shipment.status === 'CANCELLED') return true;
+
+  return shipment.status === 'FAILED' && Boolean(shipment.orderCode) &&
+    (shipment.providerStatus === 'REJECTED' || shipment.providerStatus === 'EXPIRED') &&
+    !events.some((event) => event.status === 'PICKED_UP' || event.status === 'COMPLETED');
+}

@@ -47,13 +47,14 @@ import {
   Package,
   Info,
 } from 'lucide-react';
-import { orderService, walletService, shippingService, GhnLocation, inspectorService, InspectionQuoteResponse, InspectionTravelTierDto } from '../../services';
+import { orderService, walletService, shippingService, GhnLocation, inspectorService, InspectionQuoteResponse, InspectionTravelTierDto, postService } from '../../services';
 import { translateApiError, ApiError } from '../../services/apiClient';
 import { LalamoveAddressPicker, getCityCoordinates, normalizeCityKey } from '../common/LalamoveAddressPicker';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 import { formatLalamoveVehicle, formatShippingLeg } from '../../utils/lalamoveVehicle';
-import { isListingInspectionPassed } from '../../utils/listingInspection';
+import { getListingInspectionRecency } from '../../utils/listingInspection';
+import { dialogService } from '../../utils/dialogService';
 
 export const parseLalamoveVehicleLimits = (text: string) => {
   if (!text) return [];
@@ -543,7 +544,45 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
   const quoteDebounceTimerRef = useRef<any>(null);
 
-  const isAlreadyPreInspected = Boolean(listing.isInspected === true || isListingInspectionPassed(listing));
+  const [hydratedInspectedMeta, setHydratedInspectedMeta] = useState<{
+    isInspected?: boolean | null;
+    inspectedAt?: string | null;
+    inspectionMethod?: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!listing?.id || (listing.isInspected === true && listing.inspectedAt)) {
+      setHydratedInspectedMeta(null);
+      return;
+    }
+    let cancelled = false;
+    void postService.getListingDetail(listing.id).then((detail) => {
+      if (cancelled || !detail) return;
+      setHydratedInspectedMeta({
+        isInspected: detail.isInspected,
+        inspectedAt: detail.inspectedAt,
+        inspectionMethod: detail.inspectionMethod,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [listing?.id, listing?.isInspected, listing?.inspectedAt]);
+
+  const effectiveInspectionTarget = useMemo(() => ({
+    ...listing,
+    isInspected: hydratedInspectedMeta?.isInspected ?? listing.isInspected,
+    inspectedAt: hydratedInspectedMeta?.inspectedAt ?? listing.inspectedAt,
+    inspectionMethod: hydratedInspectedMeta?.inspectionMethod ?? listing.inspectionMethod,
+  }), [listing, hydratedInspectedMeta]);
+
+  const inspectionRecency = useMemo(
+    () => getListingInspectionRecency(effectiveInspectionTarget, lang),
+    [effectiveInspectionTarget, lang]
+  );
+
+  const isAlreadyPreInspected = inspectionRecency.isInspected;
+  const isReinspectionBlocked = isAlreadyPreInspected && inspectionRecency.isWithinCooldown;
   const isDirectBlocked = Boolean(listing.requiresInspection && !isAlreadyPreInspected);
 
   // Delivery & Protection Option: 'INSPECTION' (Verify Then Ship) or 'DIRECT' (Direct Door-to-Door)
@@ -552,12 +591,38 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   );
 
   useEffect(() => {
-    if (isAlreadyPreInspected && deliveryOption === 'INSPECTION') {
+    if (isReinspectionBlocked && deliveryOption === 'INSPECTION') {
       setDeliveryOption('DIRECT');
     } else if (isDirectBlocked && deliveryOption === 'DIRECT') {
       setDeliveryOption('INSPECTION');
     }
-  }, [isAlreadyPreInspected, isDirectBlocked, deliveryOption]);
+  }, [isReinspectionBlocked, isDirectBlocked, deliveryOption]);
+
+  const handleSelectInspectionOption = useCallback(async () => {
+    if (isReinspectionBlocked) {
+      await dialogService.warning(
+        inspectionRecency.blockedMessage,
+        lang === 'vi' ? 'Chưa thể yêu cầu kiểm định lại' : 'Re-inspection Unavailable'
+      );
+      return;
+    }
+    if (isAlreadyPreInspected && !inspectionRecency.isWithinCooldown) {
+      if (deliveryOption === 'INSPECTION') return;
+      const confirmed = await dialogService.confirm(inspectionRecency.confirmReinspectionMessage, {
+        title: lang === 'vi' ? 'Xác nhận tái kiểm định' : 'Confirm Re-inspection',
+        confirmText: lang === 'vi' ? 'Đồng ý tái kiểm định' : 'Confirm Re-inspection',
+        cancelText: lang === 'vi' ? 'Hủy' : 'Cancel',
+      });
+      if (!confirmed) return;
+    }
+    setDeliveryOption('INSPECTION');
+  }, [
+    isReinspectionBlocked,
+    isAlreadyPreInspected,
+    inspectionRecency,
+    deliveryOption,
+    lang,
+  ]);
 
   // Confirmation of disassembly and voiding of original "zin" condition
   const [agreedZinLoss, setAgreedZinLoss] = useState(false);
@@ -2525,50 +2590,75 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {/* Option 1: Kiểm định hàng qua Hub (hoặc thông báo đã đạt kiểm định trước khi đăng bán) */}
-                  {isAlreadyPreInspected ? (
-                    <div className="p-3.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 relative flex flex-col justify-between">
+                  {/* Option 1: Kiểm định hàng qua Hub (trong 60 ngày thì chặn & xanh đậm; quá 60 ngày thì xanh nhạt & cho xác nhận tái kiểm định) */}
+                  {isReinspectionBlocked ? (
+                    <div
+                      onClick={handleSelectInspectionOption}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          void handleSelectInspectionOption();
+                        }
+                      }}
+                      className="p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-100/80 relative flex flex-col justify-between cursor-not-allowed transition-colors hover:bg-emerald-100"
+                    >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-700 text-white">
                             {lang === 'vi' ? 'Đã kiểm định đạt chuẩn' : 'Pre-listing Inspected'}
                           </span>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                         </div>
 
                         <div className="flex items-start gap-2.5 pt-0.5">
-                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-2xs">
                             <ShieldCheck className="w-4 h-4" />
                           </div>
                           <div>
                             <h5 className="font-extrabold text-xs text-emerald-950 leading-tight">
-                              {lang === 'vi' ? 'Không cần kiểm định lại' : 'Already Passed Inspection'}
+                              {lang === 'vi' ? 'Không cần kiểm định lại' : 'Within 60-Day Guarantee'}
                             </h5>
-                            <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
-                              {lang === 'vi' ? 'Đạt chuẩn kiểm định trước đăng bán' : 'Verified before listing'}
+                            <span className="text-[11px] text-emerald-900 font-bold block mt-0.5">
+                              {inspectionRecency.summaryText
+                                ? (lang === 'vi'
+                                  ? `Đã kiểm định ${inspectionRecency.summaryText}`
+                                  : `Inspected ${inspectionRecency.summaryText}`)
+                                : (lang === 'vi' ? 'Đạt chuẩn kiểm định' : 'Verified quality')}
                             </span>
                           </div>
                         </div>
-                        <p className="text-[11px] text-emerald-900/90 leading-relaxed pt-1">
+                        <p className="text-[11px] text-emerald-950/90 leading-relaxed pt-1">
                           {lang === 'vi'
-                            ? 'Sản phẩm này đã vượt qua quy trình kiểm định kỹ thuật của SecondLife trước khi đăng bán. Bạn có thể đặt mua giao thẳng ngay với bảo vệ Escrow 100%.'
-                            : 'This item has already passed SecondLife pre-listing technical inspection. You can buy directly with 100% Escrow protection.'}
+                            ? `Sản phẩm vẫn trong thời hạn 60 ngày bảo chứng kết quả (còn ${inspectionRecency.remainingDays > 0 ? `${inspectionRecency.remainingDays} ngày` : 'trong hạn'}). Không cho phép yêu cầu kiểm định lại — bạn có thể đặt mua giao thẳng với bảo vệ Escrow 100%.`
+                            : `Item is within the 60-day verification window (${inspectionRecency.remainingDays} days remaining). Re-inspection is not permitted; order direct delivery with 100% Escrow protection.`}
                         </p>
                       </div>
                     </div>
                   ) : (
                     <div
-                      onClick={() => setDeliveryOption('INSPECTION')}
+                      onClick={() => void handleSelectInspectionOption()}
                       className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer relative flex flex-col justify-between ${deliveryOption === 'INSPECTION'
                         ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                        : isAlreadyPreInspected
+                          ? 'border-emerald-200 hover:border-emerald-300 bg-emerald-50/55'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
                         }`}
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
-                            {lang === 'vi' ? 'Thương lượng qua Chat' : 'Negotiate in Chat'}
-                          </span>
+                          {isAlreadyPreInspected ? (
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              {lang === 'vi'
+                                ? `Đã kiểm định ${inspectionRecency.compactSummaryText || '> 60 ngày'}`
+                                : `Inspected ${inspectionRecency.compactSummaryText || '> 60 days'}`}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                              {lang === 'vi' ? 'Thương lượng qua Chat' : 'Negotiate in Chat'}
+                            </span>
+                          )}
                           <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${deliveryOption === 'INSPECTION' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
                             }`}>
                             {deliveryOption === 'INSPECTION' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -2576,23 +2666,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </div>
 
                         <div className="flex items-start gap-2.5 pt-0.5">
-                          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${
+                            isAlreadyPreInspected ? 'bg-emerald-500' : 'bg-emerald-600'
+                          }`}>
                             <ShieldCheck className="w-4 h-4" />
                           </div>
                           <div>
                             <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
-                              {lang === 'vi' ? 'Kiểm định hàng qua trung tâm kiểm định' : 'Hub Lab Inspection'}
+                              {isAlreadyPreInspected
+                                ? (lang === 'vi' ? 'Yêu cầu tái kiểm định qua trung tâm' : 'Request Re-inspection at Hub')
+                                : (lang === 'vi' ? 'Kiểm định hàng qua trung tâm kiểm định' : 'Hub Lab Inspection')}
                             </h5>
                             <span className="text-[11px] text-emerald-700 font-bold block mt-0.5">
-                              Verify Then Ship
+                              {isAlreadyPreInspected
+                                ? (lang === 'vi' ? 'Đã quá 60 ngày chưa bán · Có thể tái kiểm định' : 'Over 60 days unsold · Re-inspection eligible')
+                                : 'Verify Then Ship'}
                             </span>
                           </div>
                         </div>
 
                         <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
-                          {lang === 'vi'
-                            ? 'Kỹ sư trung tâm kiểm định Lab kiểm định kỹ thuật sản phẩm.'
-                            : 'Engineers inspect technical condition, apply tamper NFC seal before final delivery.'}
+                          {isAlreadyPreInspected
+                            ? (lang === 'vi'
+                              ? `Sản phẩm đã đạt kiểm định ${inspectionRecency.summaryText || 'trước đây'}. Do đã quá 60 ngày chưa bán được, bạn có thể bấm để xác nhận yêu cầu tái kiểm định.`
+                              : `Previously passed inspection ${inspectionRecency.summaryText}. Over 60 days unsold — click to confirm re-inspection.`)
+                            : (lang === 'vi'
+                              ? 'Kỹ sư trung tâm kiểm định Lab kiểm định kỹ thuật sản phẩm.'
+                              : 'Engineers inspect technical condition, apply tamper NFC seal before final delivery.')}
                         </p>
 
                         <div className="mt-1 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">

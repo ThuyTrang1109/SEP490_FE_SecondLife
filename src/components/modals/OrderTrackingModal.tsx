@@ -36,7 +36,7 @@ import { translateApiError } from '../../services/apiClient';
 import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { getHubReturnProgress, getHubReturnState, getInboundShipmentProgress, getLatestInboundShipment, getLatestReturnShipment, getLatestBuyerDeliveryShipment } from '../../utils/inspectionCenterData';
 import { createInFlightRequests } from '../../utils/inFlightRequests';
-import { canSellerRebookShipment, getLalamoveInterruption, getLatestDirectShipment, getPendingLalamoveDeliveryProof, isLalamoveShipmentTerminal } from '../../utils/lalamoveTracking';
+import { canBuyerRebookReturnShipment, canSellerRebookShipment, getLalamoveInterruption, getLatestDirectShipment, getPendingLalamoveDeliveryProof, isLalamoveShipmentTerminal } from '../../utils/lalamoveTracking';
 import { LalamoveProgress } from '../common/LalamoveProgress';
 import { getOrderEscrowHoldNotice, isOrderEscrowOnHold } from '../../utils/orders/orderDispute';
 import { getRebookableDirectShipment } from '../../utils/orders/directShipment';
@@ -133,6 +133,7 @@ interface OrderTrackingModalProps {
   onDirectShipmentChanged?: (shipment: ShipmentBackend) => void;
   onInboundShipmentLoaded?: (orderId: string, shipment: ShipmentBackend | null) => void;
   onReturnShipmentLoaded?: (orderId: string, shipment: ShipmentBackend | null) => void;
+  onRebookReturnShipment?: (order: EscrowOrder) => void;
   returnOnly?: boolean;
   initialShipmentId?: string;
 }
@@ -168,6 +169,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   onDirectShipmentChanged,
   onInboundShipmentLoaded,
   onReturnShipmentLoaded,
+  onRebookReturnShipment,
   returnOnly = false,
   initialShipmentId,
 }) => {
@@ -272,6 +274,50 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
       } else {
         showNotification(translateApiError(message) || 'Không thể tạo vận đơn Lalamove. Vui lòng thử lại.', true);
       }
+    } finally {
+      bookingInFlight.current = false;
+      setIsCreatingShipment(false);
+    }
+  };
+
+  const handleRebookReturnShipment = async () => {
+    if (!canRebookReturnShipment || !activeShipment || !order.orderReturn?.reportId || bookingInFlight.current) return;
+    if (onRebookReturnShipment) {
+      onRebookReturnShipment({
+        ...order,
+        orderReturn: {
+          ...order.orderReturn,
+          shipmentId: activeShipment.shipmentId,
+          shipmentStatus: activeShipment.status,
+          providerStatus: activeShipment.providerStatus,
+          orderCode: activeShipment.orderCode,
+          canRebook: activeShipment.canRebook ?? true,
+        },
+      });
+      return;
+    }
+    bookingInFlight.current = true;
+    setIsCreatingShipment(true);
+    setErrorMsg(null);
+    try {
+      const shipment = await shippingService.createShipment(activeShipment.orderId || order.id, {
+        requestId: crypto.randomUUID(),
+        reportId: order.orderReturn.reportId,
+        leg: 'BUYER_TO_SELLER',
+      });
+      if (!shipment?.shipmentId) throw new Error('Hệ thống chưa xác nhận vận đơn hoàn mới. Vui lòng thử lại.');
+      selectShipment(shipment.shipmentId);
+      setShipments((previous) => [...previous.filter((item) => item.shipmentId !== shipment.shipmentId), shipment]);
+      void loadShipmentData(true, shipment);
+      const failure = getLalamoveInterruption(shipment);
+      if (failure) throw new Error(shipment.lastError || getLalamoveStatusDetails(failure).description);
+      showNotification(shipment.orderCode
+        ? `Đã tạo lại vận đơn hoàn Lalamove #${shipment.orderCode}.`
+        : 'Hệ thống đang xác minh kết quả đặt lại vận đơn hoàn.');
+      onOrderUpdated?.();
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || '';
+      showNotification(translateApiError(message) || 'Không thể tạo lại vận đơn hoàn Lalamove. Vui lòng thử lại.', true);
     } finally {
       bookingInFlight.current = false;
       setIsCreatingShipment(false);
@@ -407,6 +453,14 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
     (isInspectionOrder
       ? !escrowOnHold && canSellerRebookShipment(activeShipment, shipments, events)
       : getRebookableDirectShipment(order, shipments)?.shipmentId === activeShipment.shipmentId));
+  const canRebookReturnShipment = Boolean(
+    !isSeller &&
+    !returnOnly &&
+    activeShipment &&
+    order.orderReturn?.reportId &&
+    !order.orderReturn.refundedAt &&
+    canBuyerRebookReturnShipment(activeShipment, shipments, events)
+  );
   const interruption = getLalamoveInterruption(activeShipment) ?? (
     isLalamoveShipmentTerminal(activeShipment) ? null : getLalamoveInterruption(trackingData)
   );
@@ -537,7 +591,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
 
         if (selected !== targetId) selectShipment(targetId);
 
-// Parallel load tracking and events
+        // Parallel load tracking and events
         const [evList, trackRes] = await Promise.allSettled([
           shippingService.getShipmentEvents(targetId),
           shippingService.getShipmentTracking(targetId),
@@ -1205,9 +1259,9 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     <p className="text-[11px] text-rose-800 leading-relaxed">
                       {interruptionDetails?.description || 'Vận đơn đang chờ xử lý lại do sự cố vận chuyển.'}
                     </p>
-                    {canRebookShipment && (
+                    {(canRebookShipment || canRebookReturnShipment) && (
                       <button
-                        onClick={handleManualCreateShipment}
+                        onClick={canRebookReturnShipment ? handleRebookReturnShipment : handleManualCreateShipment}
                         disabled={isCreatingShipment}
                         className="px-4 py-2 bg-gradient-to-r from-[#c34c36] to-[#dc4729] hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
                       >
@@ -1219,7 +1273,11 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                         ) : (
                           <>
                             <Truck className="w-3.5 h-3.5" />
-                            <span>{lang === 'vi' ? 'Tạo lại vận đơn' : 'Rebook shipment'}</span>
+                            <span>
+                              {canRebookReturnShipment
+                                ? (lang === 'vi' ? 'Tạo lại vận đơn hoàn' : 'Rebook return shipment')
+                                : (lang === 'vi' ? 'Tạo lại vận đơn' : 'Rebook shipment')}
+                            </span>
                           </>
                         )}
                       </button>

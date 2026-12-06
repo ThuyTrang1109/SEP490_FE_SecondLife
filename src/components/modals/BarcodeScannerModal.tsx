@@ -1,21 +1,154 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   X,
-  Camera,
   RefreshCw,
   Flashlight,
   FlashlightOff,
-  Upload,
   CheckCircle2,
   AlertTriangle,
   QrCode,
   Scan,
-  Zap,
-  Sparkles,
-  Info
 } from 'lucide-react';
+import jsQR from 'jsqr';
+import {
+  BarcodeFormat,
+  BinaryBitmap,
+  DecodeHintType,
+  HybridBinarizer,
+  MultiFormatReader,
+  RGBLuminanceSource,
+} from '@zxing/library';
 import { EscrowOrder, Language } from '../../types';
-import { dialogService } from '../../utils/dialogService';
+
+const SUPPORTED_FORMATS = [
+  'qr_code',
+  'code_128',
+  'code_39',
+  'code_93',
+  'ean_13',
+  'ean_8',
+  'upc_a',
+  'upc_e',
+  'data_matrix',
+];
+
+const MAX_SCAN_DIMENSION = 960;
+
+/** Create a native BarcodeDetector instance when supported by the browser. */
+function createNativeBarcodeDetector(): any | null {
+  const BarcodeDetectorClass = (window as any).BarcodeDetector;
+  if (!BarcodeDetectorClass) return null;
+  try {
+    return new BarcodeDetectorClass({ formats: SUPPORTED_FORMATS });
+  } catch {
+    try {
+      return new BarcodeDetectorClass();
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Create a configured ZXing MultiFormatReader for 1D/2D JS fallback decoding. */
+function createZxingReader(): MultiFormatReader {
+  const reader = new MultiFormatReader();
+  const hints = new Map();
+  hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+    BarcodeFormat.QR_CODE,
+    BarcodeFormat.CODE_128,
+    BarcodeFormat.CODE_39,
+    BarcodeFormat.CODE_93,
+    BarcodeFormat.EAN_13,
+    BarcodeFormat.EAN_8,
+    BarcodeFormat.UPC_A,
+    BarcodeFormat.UPC_E,
+    BarcodeFormat.DATA_MATRIX,
+  ]);
+  hints.set(DecodeHintType.TRY_HARDER, true);
+  reader.setHints(hints);
+  return reader;
+}
+
+/** Decode a QR code or 1D barcode from ImageData using jsQR first, then ZXing. */
+function decodeImageDataWithJs(imageData: ImageData, reader: MultiFormatReader | null): string | null {
+  const qr = jsQR(imageData.data, imageData.width, imageData.height, {
+    inversionAttempts: 'attemptBoth',
+  });
+  if (qr?.data?.trim()) {
+    return qr.data.trim();
+  }
+
+  if (!reader) return null;
+
+  const pixelCount = imageData.width * imageData.height;
+  const luminances = new Uint8ClampedArray(pixelCount);
+  const rgba = imageData.data;
+  for (let i = 0, p = 0; i < pixelCount; i++, p += 4) {
+    // Weighted green-channel luminance matches RGBLuminanceSource expectations
+    luminances[i] = (rgba[p] + (rgba[p + 1] << 1) + rgba[p + 2]) >> 2;
+  }
+
+  try {
+    const source = new RGBLuminanceSource(luminances, imageData.width, imageData.height);
+    const bitmap = new BinaryBitmap(new HybridBinarizer(source));
+    const result = reader.decode(bitmap);
+    const text = result?.getText()?.trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Draw a video frame onto canvas and try native BarcodeDetector + pure-JS decoders. */
+async function decodeFromVisualSource(
+  source: HTMLVideoElement,
+  sourceWidth: number,
+  sourceHeight: number,
+  canvas: HTMLCanvasElement,
+  nativeDetector: any | null,
+  zxingReader: MultiFormatReader | null
+): Promise<string | null> {
+  if (!sourceWidth || !sourceHeight) return null;
+
+  if (nativeDetector) {
+    try {
+      const barcodes = await nativeDetector.detect(source);
+      const nativeValue = barcodes?.[0]?.rawValue?.trim();
+      if (nativeValue) return nativeValue;
+    } catch {
+      // Fall through to canvas JS decoders
+    }
+  }
+
+  const scale = Math.min(1, MAX_SCAN_DIMENSION / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+
+  ctx.drawImage(source, 0, 0, width, height);
+  const fullFrame = ctx.getImageData(0, 0, width, height);
+  const fullMatch = decodeImageDataWithJs(fullFrame, zxingReader);
+  if (fullMatch) return fullMatch;
+
+  // Retry jsQR and ZXing specifically on the centered targeting-box ROI for small or glared codes
+  const roiW = Math.round(width * 0.65);
+  const roiH = Math.round(height * 0.72);
+  if (roiW >= 80 && roiH >= 80) {
+    const roiX = Math.round((width - roiW) / 2);
+    const roiY = Math.round((height - roiH) / 2);
+    const roiData = ctx.getImageData(roiX, roiY, roiW, roiH);
+    const roiMatch = decodeImageDataWithJs(roiData, zxingReader);
+    if (roiMatch) {
+      return roiMatch;
+    }
+  }
+
+  return null;
+}
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -51,15 +184,15 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   isOpen,
   onClose,
   onScanSuccess,
-  orders = [],
   lang = 'vi',
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const zxingReaderRef = useRef<MultiFormatReader | null>(null);
+  const hasDetectedRef = useRef<boolean>(false);
 
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [, setHasCameraPermission] = useState<boolean | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [torchEnabled, setTorchEnabled] = useState<boolean>(false);
@@ -67,8 +200,6 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const [scannedResult, setScannedResult] = useState<string | null>(null);
   const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
   const [currentDeviceId, setCurrentDeviceId] = useState<string>('');
-  const [manualInput, setManualInput] = useState<string>('');
-  const [isBarcodeDetectorSupported, setIsBarcodeDetectorSupported] = useState<boolean>(false);
 
   // Dừng camera và giải phóng tài nguyên
   const stopCamera = useCallback(() => {
@@ -87,6 +218,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const startCamera = useCallback(async (deviceId?: string) => {
     setCameraError(null);
     setScannedResult(null);
+    hasDetectedRef.current = false;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError(
@@ -186,10 +318,11 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   // Xử lý khi quét trúng mã vạch
   const handleBarcodeDetected = useCallback(
     (code: string) => {
-      if (!code || scannedResult) return;
+      if (!code || hasDetectedRef.current) return;
       const cleanCode = code.trim();
       if (!cleanCode) return;
 
+      hasDetectedRef.current = true;
       setScannedResult(cleanCode);
       playScanBeep();
 
@@ -206,98 +339,59 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         onClose();
       }, 400);
     },
-    [scannedResult, stopCamera, onScanSuccess, onClose]
+    [stopCamera, onScanSuccess, onClose]
   );
 
-  // Vòng lặp nhận diện BarcodeDetector theo thời gian thực (nếu trình duyệt hỗ trợ)
+  // Vòng lặp nhận diện theo thời gian thực (ưu tiên BarcodeDetector nếu có + fallback JS jsQR/ZXing)
   useEffect(() => {
     if (!isOpen || !isScanning) return;
 
-    const BarcodeDetectorClass = (window as any).BarcodeDetector;
-    if (!BarcodeDetectorClass) {
-      setIsBarcodeDetectorSupported(false);
-      return;
+    if (!zxingReaderRef.current) {
+      zxingReaderRef.current = createZxingReader();
     }
-    setIsBarcodeDetectorSupported(true);
+    const nativeDetector = createNativeBarcodeDetector();
 
     let isMounted = true;
-    let detector: any = null;
-
-    try {
-      detector = new BarcodeDetectorClass({
-        formats: [
-          'qr_code',
-          'code_128',
-          'code_39',
-          'code_93',
-          'ean_13',
-          'ean_8',
-          'upc_a',
-          'upc_e',
-          'data_matrix',
-        ],
-      });
-    } catch (_) {
-      try {
-        detector = new BarcodeDetectorClass();
-      } catch (e) {
-        console.warn('BarcodeDetector initialization error:', e);
-      }
-    }
-
-    if (!detector) return;
+    let isDecoding = false;
 
     const intervalId = setInterval(async () => {
-      if (!isMounted || !videoRef.current || videoRef.current.readyState < 2) return;
+      if (
+        !isMounted ||
+        isDecoding ||
+        hasDetectedRef.current ||
+        !videoRef.current ||
+        !canvasRef.current ||
+        videoRef.current.readyState < 2
+      ) {
+        return;
+      }
+
+      isDecoding = true;
       try {
-        const barcodes = await detector.detect(videoRef.current);
-        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-          handleBarcodeDetected(barcodes[0].rawValue);
+        const video = videoRef.current;
+        const detected = await decodeFromVisualSource(
+          video,
+          video.videoWidth,
+          video.videoHeight,
+          canvasRef.current,
+          nativeDetector,
+          zxingReaderRef.current
+        );
+        if (isMounted && detected) {
+          handleBarcodeDetected(detected);
         }
       } catch (_) {
         // Bỏ qua lỗi từng frame nếu frame bị mờ hoặc đang xoay
+      } finally {
+        isDecoding = false;
       }
-    }, 200);
+    }, 180);
 
     return () => {
       isMounted = false;
       clearInterval(intervalId);
     };
   }, [isOpen, isScanning, handleBarcodeDetected]);
-
-  // Quét từ tệp ảnh người dùng tải lên
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      await new Promise((resolve) => (img.onload = resolve));
-
-      const BarcodeDetectorClass = (window as any).BarcodeDetector;
-      if (BarcodeDetectorClass) {
-        const detector = new BarcodeDetectorClass();
-        const barcodes = await detector.detect(img);
-        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-          handleBarcodeDetected(barcodes[0].rawValue);
-          return;
-        }
-      }
-
-      // Nếu không tự động quét được từ file ảnh
-      dialogService.warning(
-        lang === 'vi'
-          ? 'Không tìm thấy mã vạch rõ nét trong ảnh tải lên. Vui lòng thử ảnh khác hoặc nhập mã trực tiếp.'
-          : 'Could not detect a clear barcode in this image. Please try another image.',
-        lang === 'vi' ? 'Không nhận diện được mã' : 'Scan Notice'
-      );
-    } catch (err: any) {
-      console.warn('File barcode scan error:', err);
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   // Mở camera khi modal bật
   useEffect(() => {
@@ -454,105 +548,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 <span className="text-[11px] font-semibold bg-black/60 backdrop-blur-md text-white/90 px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 shadow-sm">
                   <Scan className="w-3.5 h-3.5 text-[#ff6547] animate-pulse" />
                   <span>
-                    {isBarcodeDetectorSupported
-                      ? lang === 'vi'
-                        ? 'Đang tự động nhận diện mã vạch...'
-                        : 'Auto-detecting barcode...'
-                      : lang === 'vi'
-                      ? 'Hướng camera hoặc bấm mã đơn mẫu bên dưới'
-                      : 'Align barcode or pick sample below'}
+                    {lang === 'vi'
+                      ? 'Đang tự động nhận diện mã vạch & QR...'
+                      : 'Auto-detecting barcode & QR...'}
                   </span>
                 </span>
               </div>
             </>
-          )}
-        </div>
-
-        {/* Bottom Options & Quick Simulators */}
-        <div className="p-4 sm:p-5 bg-[#1e2238] space-y-4">
-          {/* Action Row: Upload file or Manual input */}
-          <div className="flex items-center gap-2">
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileUpload}
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-xs font-bold border border-white/10 flex items-center gap-1.5 transition cursor-pointer shrink-0"
-              title="Tải ảnh mã vạch lên"
-            >
-              <Upload className="w-3.5 h-3.5 text-amber-400" />
-              <span>{lang === 'vi' ? 'Tải ảnh mã vạch' : 'Upload photo'}</span>
-            </button>
-
-            {/* Quick manual input */}
-            <div className="flex-1 flex gap-1.5">
-              <input
-                type="text"
-                value={manualInput}
-                onChange={(e) => setManualInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && manualInput.trim()) {
-                    handleBarcodeDetected(manualInput.trim());
-                  }
-                }}
-                placeholder={lang === 'vi' ? 'Nhập mã đơn / vận đơn...' : 'Enter order/tracking #...'}
-                className="w-full px-3 py-2 bg-black/40 border border-white/15 rounded-xl text-xs text-white font-mono placeholder:text-slate-400 outline-none focus:border-[#c34c36]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (manualInput.trim()) {
-                    handleBarcodeDetected(manualInput.trim());
-                  }
-                }}
-                disabled={!manualInput.trim()}
-                className="px-3 py-2 bg-[#c34c36] hover:bg-[#a83d2a] disabled:opacity-40 text-white text-xs font-bold rounded-xl transition cursor-pointer"
-              >
-                {lang === 'vi' ? 'Nạp' : 'Go'}
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Sample Barcode Pills from Active Order Queue */}
-          {orders.length > 0 && (
-            <div className="space-y-2 pt-1 border-t border-white/10">
-              <div className="flex items-center justify-between text-[11px] text-slate-300">
-                <span className="font-bold flex items-center gap-1 text-amber-300">
-                  <Zap className="w-3.5 h-3.5" />
-                  {lang === 'vi' ? 'Bấm nhanh mã đơn mẫu để quét thử:' : 'Quick sample barcodes:'}
-                </span>
-                <span className="text-[10px] text-slate-400">{orders.length} đơn chờ</span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
-                {orders.map((o) => {
-                  const tracking = o.shippingLegs?.[0]?.trackingNumber;
-                  const displayCode = tracking || o.id;
-                  const itemTitle = o.listing?.title || 'Thiết bị';
-
-                  return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      onClick={() => handleBarcodeDetected(displayCode)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-[#c34c36] hover:text-white border border-white/10 text-[11px] font-mono text-slate-200 transition flex items-center gap-1.5 cursor-pointer group"
-                      title={`Bấm để nạp đơn: ${itemTitle}`}
-                    >
-                      <QrCode className="w-3 h-3 text-amber-400 group-hover:text-white" />
-                      <span className="font-bold">{displayCode.slice(0, 14)}</span>
-                      <span className="text-[10px] text-slate-400 group-hover:text-white/80 max-w-[120px] truncate font-sans">
-                        • {itemTitle}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           )}
         </div>
       </div>

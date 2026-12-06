@@ -12,6 +12,8 @@ import { isOrderInspectionCompleted, ProductInspectionStationView } from './Prod
 import { isOrderConfirmedByInspector, markOrderConfirmedByInspector } from '../utils/inspectionCenterData';
 import { DigitalInspectionCertificateModal } from '../components/modals/DigitalInspectionCertificateModal';
 import { BarcodeScannerModal, playScanBeep } from '../components/modals/BarcodeScannerModal';
+import { getAtHomeIntakeCode } from '../components/inspection/AtHomeIntakeBarcode';
+import { extractAddressText } from './inspection-center/dispatch/orderContacts';
 import { translateSystemNotification } from '../utils/systemNotificationTranslator';
 import logoImg from '../assets/logo.png';
 import {
@@ -466,6 +468,23 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
       } : undefined;
 
       const existing = orderDetails.get(bo.id);
+      const rawSellerAddress =
+        extractAddressText(bo.sellerAddress) ||
+        extractAddressText((bo as any).pickupAddress) ||
+        extractAddressText((bo as any).sellerContact) ||
+        extractAddressText(bo.address) ||
+        extractAddressText((existing as any)?.sellerAddress) ||
+        extractAddressText((existing?.listing as any)?.sellerAddress) ||
+        extractAddressText(existing?.listing?.location) ||
+        extractAddressText(existing?.shippingLegs?.[0]?.origin) ||
+        '';
+      const resolvedSellerAddress = rawSellerAddress.trim();
+      const resolvedSellerPhone =
+        bo.sellerPhone ||
+        (bo as any).sellerContact?.phone ||
+        (existing as any)?.sellerPhone ||
+        '';
+
       const inspectionFields = {
         status: finalStatus,
         backendStatus: finalStatus as EscrowOrder['backendStatus'],
@@ -478,6 +497,8 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
         appointmentStatus: bo.appointmentStatus,
         homeCheckedInAt: bo.homeCheckedInAt,
         inspectionReport: backendReport,
+        ...(resolvedSellerAddress ? { sellerAddress: resolvedSellerAddress } : {}),
+        ...(resolvedSellerPhone ? { sellerPhone: resolvedSellerPhone } : {}),
       };
       if (existing) {
         const existingPhotos = existing.listing?.photos;
@@ -504,6 +525,8 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
           sellerName: bo.sellerName || existing.sellerName,
           listing: existing.listing ? {
             ...existing.listing,
+            location: resolvedSellerAddress || existing.listing.location,
+            ...(resolvedSellerAddress ? { sellerAddress: resolvedSellerAddress } : {}),
             photos: newPhotos,
             photoGallery: newGallery,
           } : existing.listing,
@@ -524,7 +547,8 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
           conditionGrade: (bo.conditionGrade || (bo as any).itemCondition || (bo as any).condition || 'Good') as any,
           declaredConditionText: (bo as any).itemCondition || bo.conditionGrade || (bo as any).condition || 'USED_GOOD',
           description: bo.note || 'Thiết bị cần đo kiểm theo quy trình',
-          location: 'TP. Hồ Chí Minh',
+          location: resolvedSellerAddress || 'Đang cập nhật địa chỉ',
+          ...(resolvedSellerAddress ? { sellerAddress: resolvedSellerAddress } : {}),
           sellerId: bo.sellerId || 'seller-1',
           sellerName: bo.sellerName || 'Người bán',
           sellerRating: 0,
@@ -783,11 +807,29 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
     setIsBarcodeScannerOpen(false);
     showNotice(lang === 'vi' ? `Quét thành công mã: ${code}` : `Scanned code: ${code}`);
 
-    const clean = code.replace(/^(sl-insp-|inspection-|order-)/i, '').trim().toLowerCase();
+    const normalized = code.trim().toLowerCase();
+    const clean = normalized.replace(/^(sl-insp-|inspection-|order-|sl-athome-|athome-|#)/i, '').trim();
     // Search only the orders assigned to this technician by the API.
     const found = effectiveOrders.find((o) => {
-      const oId = o.id.toLowerCase();
-      return oId === clean || oId.includes(clean) || clean.includes(oId);
+      const oId = (o.id || '').toLowerCase();
+      if (oId === normalized || oId === clean || (clean && (oId.includes(clean) || clean.includes(oId)))) {
+        return true;
+      }
+      const intakeCode = getAtHomeIntakeCode(o.id).toLowerCase();
+      if (intakeCode === normalized || intakeCode.includes(normalized) || normalized.includes(intakeCode)) {
+        return true;
+      }
+      if (o.listingId && clean && (o.listingId.toLowerCase().includes(clean) || clean.includes(o.listingId.toLowerCase()))) {
+        return true;
+      }
+      return Boolean(
+        clean &&
+          o.shippingLegs?.some(
+            (leg) =>
+              leg.trackingNumber &&
+              (leg.trackingNumber.toLowerCase().includes(clean) || clean.includes(leg.trackingNumber.toLowerCase()))
+          )
+      );
     });
     if (found) {
       if (isOrderInspectionCompleted(found)) {
@@ -994,9 +1036,6 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                     {currentUser?.email || 'inspector@secondlife.vn'}
                   </p>
                   <div className="flex items-center gap-1.5 mt-1.5">
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-extrabold text-[10px] border border-emerald-200">
-                      Mã: {inspectorId}
-                    </span>
                     <span className="px-2 py-0.5 rounded-md bg-[#c34c36]/10 text-[#c34c36] font-extrabold text-[10px]">
                       Kỹ thuật viên trung tâm kiểm định
                     </span>
@@ -1219,21 +1258,25 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                   <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
                     <Wrench className="w-5 h-5" />
                   </div>
-
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    {lang === 'vi' ? 'Đang xử lý' : 'In progress'}
+                  </span>
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-black text-[#24263e]">
-                    {inProgressCount} <span className="text-xs font-semibold text-slate-500">máy</span>
+                    {inProgressCount} <span className="text-xs font-semibold text-slate-500">{lang === 'vi' ? 'đơn' : 'orders'}</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                    {lang === 'vi' ? 'Đo áp suất, vi mạch & cảm biến' : 'In-progress testing steps'}
+                    {lang === 'vi' ? 'Đơn kiểm định chưa hoàn thành' : 'Pending & active inspection orders'}
                   </p>
                 </div>
                 <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                  <span>Trạng thái:</span>
+                  <span>{lang === 'vi' ? 'Trạng thái:' : 'Status:'}</span>
                   <span className="text-amber-600 font-bold flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
-                    Đang thao tác
+                    {inProgressCount > 0
+                      ? (lang === 'vi' ? 'Đang kiểm định' : 'Inspecting')
+                      : (lang === 'vi' ? 'Đã xử lý xong' : 'All clear')}
                   </span>
                 </div>
               </div>
@@ -1262,27 +1305,29 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                 </div>
               </div>
 
-              {/* Card 4: Nghiệm Thu Pass */}
+              {/* Card 4: Tỷ Lệ Đạt Kiểm Định */}
               <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs hover:shadow-md transition">
                 <div className="flex items-center justify-between">
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Chuẩn Pass ISO
+                    {lang === 'vi' ? 'Tỷ lệ đạt' : 'Pass rate'}
                   </span>
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-black text-emerald-600">
-                    {completedOrders.length ? `${passRate}%` : passRate} <span className="text-xs font-semibold text-slate-500">({completedOrders.length} đơn)</span>
+                    {completedOrders.length ? `${passRate}%` : passRate} <span className="text-xs font-semibold text-slate-500">({completedOrders.length} {lang === 'vi' ? 'đơn' : 'orders'})</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                    {lang === 'vi' ? 'Đã cấp tem niêm phong số hóa' : 'Digital seal issued'}
+                    {lang === 'vi'
+                      ? `Tỷ lệ đơn đạt kiểm định (${passedCount}/${completedOrders.length} đơn)`
+                      : `Passed inspection rate (${passedCount}/${completedOrders.length})`}
                   </p>
                 </div>
                 <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                  <span>Tiêu chuẩn:</span>
-                  <span className="text-emerald-700 font-bold">Grade A & B (Like New)</span>
+                  <span>{lang === 'vi' ? 'Đã hoàn thành:' : 'Completed:'}</span>
+                  <span className="text-emerald-700 font-bold">{completedOrders.length} {lang === 'vi' ? 'đơn kiểm định' : 'inspections'}</span>
                 </div>
               </div>
             </div>
@@ -1642,12 +1687,19 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
 
                             {isAtHome ? (
                               <div className="space-y-1">
-                                <p className="text-slate-800 font-semibold line-clamp-2 flex items-start gap-1 text-xs">
+                                <p className="text-slate-900 font-semibold flex items-start gap-1.5 text-xs leading-relaxed">
                                   <MapPin className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
-                                  <span>{(ord as any).sellerAddress || ord.listing?.location || ord.shippingLegs?.[0]?.origin || 'Địa chỉ nhà người bán'}</span>
+                                  <span>
+                                    <span className="text-slate-500 font-medium">Địa chỉ người bán: </span>
+                                    {extractAddressText((ord as any).sellerAddress) ||
+                                      extractAddressText((ord.listing as any)?.sellerAddress) ||
+                                      extractAddressText(ord.listing?.location) ||
+                                      extractAddressText(ord.shippingLegs?.[0]?.origin) ||
+                                      'Chưa cập nhật địa chỉ người bán'}
+                                  </span>
                                 </p>
                                 {((ord as any).sellerName || (ord as any).sellerPhone) && (
-                                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-2 pl-4">
+                                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-2 pl-5">
                                     <span>Người bán: {(ord as any).sellerName || 'Người bán'}</span>
                                     {(ord as any).sellerPhone && <span>SĐT: {(ord as any).sellerPhone}</span>}
                                   </p>

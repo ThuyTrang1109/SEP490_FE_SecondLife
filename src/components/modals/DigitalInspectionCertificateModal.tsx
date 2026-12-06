@@ -363,7 +363,7 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
         @media print {
           @page {
             size: A4 portrait;
-            margin: 8mm 10mm 8mm 10mm;
+            margin: 6mm 8mm 6mm 8mm;
           }
           body.certificate-modal-active #root,
           body.certificate-modal-active > *:not(#certificate-modal-portal) {
@@ -421,9 +421,9 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
         }
       `}</style>
 
-      <div className="relative w-full max-w-3xl rounded-3xl bg-white p-5 sm:p-7 shadow-2xl text-slate-900 border border-slate-200 my-auto print:border-none print:shadow-none print:p-0 print:m-0 print:max-w-full">
+      <div className="relative w-full max-w-6xl rounded-3xl bg-white p-4 sm:p-5 shadow-2xl text-slate-900 border border-slate-200 my-auto print:border-none print:shadow-none print:p-0 print:m-0 print:max-w-full">
         {/* Header Toolbar (Ẩn khi in ấn) */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 print-hidden">
+        <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 print-hidden">
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600">
               <Award className="w-5 h-5" />
@@ -454,64 +454,62 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
         </div>
 
         {/* ============================================================== */}
-        {/* BẢN CHỨNG NHẬN CHÍNH THỨC (THEO CHUẨN MẪU PHÁP LÝ VIỆT NAM)    */}
-        {/* Vừa vặn Trang 1 A4 bình thường, tự ngắt sang Trang 2 nếu nhiều ảnh */}
+        {/* BẢN CHỨNG NHẬN CHÍNH THỨC (GỌN TRONG 1 TRANG XEM & 1 TRANG A4) */}
         {/* ============================================================== */}
         <div
           id="printable-certificate"
-          className="mt-3 p-5 sm:p-6 print:p-0 rounded-2xl bg-white border-2 border-slate-300 print:border-none shadow-inner print:shadow-none relative space-y-3.5 print:space-y-2 text-slate-800 print:text-[10.5px]"
+          className="mt-2.5 p-4 sm:p-5 print:p-0 rounded-2xl bg-white border-2 border-slate-300 print:border-none shadow-inner print:shadow-none relative space-y-2.5 print:space-y-1.5 text-slate-800 print:text-[9.5px]"
         >
           {/* Watermark mờ trang trọng */}
           <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none overflow-hidden print-hidden">
             <ShieldCheck className="w-96 h-96 text-slate-900" />
           </div>
 
-          {/* 1. QUỐC HIỆU, TIÊU NGỮ & TIÊU ĐỀ (Chuẩn Mẫu Ảnh 3) */}
-          <div className="text-center pb-3 print:pb-2 border-b-2 border-slate-300 space-y-1 print:space-y-0.5 relative">
-            <div className="text-xs sm:text-sm print:text-[11px] font-black uppercase tracking-wider text-slate-900 font-serif">
+          {/* 1. QUỐC HIỆU, TIÊU NGỮ & TIÊU ĐỀ */}
+          <div className="text-center pb-2 print:pb-1 border-b-2 border-slate-300 space-y-0.5 relative">
+            <div className="text-xs sm:text-sm print:text-[10.5px] font-black uppercase tracking-wider text-slate-900 font-serif">
               CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
             </div>
-            <div className="text-xs sm:text-sm print:text-[11px] font-bold text-slate-800">
+            <div className="text-xs print:text-[10px] font-bold text-slate-800">
               Độc lập - Tự do - Hạnh phúc
             </div>
-            {/* Đường kẻ ngang phân cách tiêu ngữ chuẩn thể thức văn bản */}
-            <div className="w-36 h-[1.5px] bg-slate-800 mx-auto my-1"></div>
-            <div className="pt-1.5 print:pt-0.5">
-              <h1 className="text-lg sm:text-xl print:text-[15px] font-black uppercase text-[#24263e] tracking-tight">
+            <div className="w-32 h-[1.5px] bg-slate-800 mx-auto my-0.5"></div>
+            <div className="pt-1 print:pt-0.5">
+              <h1 className="text-base sm:text-lg print:text-[14px] font-black uppercase text-[#24263e] tracking-tight">
                 GIẤY CHỨNG NHẬN KẾT QUẢ KIỂM ĐỊNH
               </h1>
-              <p className="text-[11px] print:text-[9px] text-slate-500 font-medium italic mt-0.5">
+              <p className="text-[10.5px] print:text-[8.5px] text-slate-500 font-medium italic">
                 Hệ thống Giám định Kỹ thuật & Bảo lãnh Chất lượng Điện máy Gia dụng SecondLife Certified
               </p>
             </div>
           </div>
 
-          {/* 2. THÔNG TIN BÊN KIỂM ĐỊNH / TỔ CHỨC KIỂM ĐỊNH (Chuẩn Mẫu Ảnh 4) */}
-          <div className="p-3 sm:p-3.5 print:p-2 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 print:border-slate-300 text-xs print:text-[10px] text-slate-700 space-y-1.5 print:space-y-1">
+          {/* 2. THÔNG TIN TỔ CHỨC KIỂM ĐỊNH */}
+          <div className="p-2.5 print:p-1.5 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 print:border-slate-300 text-xs print:text-[9px] text-slate-700 space-y-1">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-200 pb-1.5 print:pb-1">
               <div>
-                <span className="text-[10px] print:text-[8.5px] font-bold uppercase text-slate-400 block tracking-wider">
+                <span className="text-[9.5px] print:text-[8px] font-bold uppercase text-slate-400 block tracking-wider">
                   Tên tổ chức kiểm định
                 </span>
-                <h3 className="text-xs sm:text-sm print:text-[11px] font-black text-slate-900 uppercase flex items-center gap-1.5 mt-0.5">
+                <h3 className="text-xs sm:text-sm print:text-[10.5px] font-black text-slate-900 uppercase flex items-center gap-1.5 mt-0.5">
                   <Building2 className="w-3.5 h-3.5 text-[#c34c36]" />
                   <span>{hubName}</span>
                 </h3>
               </div>
-              <div className="sm:text-right shrink-0 flex items-center sm:flex-col sm:items-end gap-2.5 sm:gap-0.5">
+              <div className="sm:text-right shrink-0 flex items-center gap-2.5">
                 <div>
-                  <div className="text-[10px] print:text-[8.5px] uppercase font-bold text-slate-400">Số đăng ký chứng nhận</div>
-                  <div className="font-mono font-black text-xs print:text-[10.5px] text-[#24263e]">{certId}</div>
-                  <div className="text-[10px] print:text-[8.5px] text-slate-400">{dateDisplay}</div>
+                  <div className="text-[9.5px] print:text-[8px] uppercase font-bold text-slate-400">Số đăng ký chứng nhận</div>
+                  <div className="font-mono font-black text-xs print:text-[10px] text-[#24263e]">{certId}</div>
+                  <div className="text-[9.5px] print:text-[8px] text-slate-400">{dateDisplay}</div>
                 </div>
                 {/* QR Code đối soát chứng thực */}
                 <div className="p-0.5 bg-white border border-slate-300 rounded shadow-2xs shrink-0">
-                  <ScannableQRCode value={tamperSealId || certId} size={38} />
+                  <ScannableQRCode value={tamperSealId || certId} size={34} />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs print:text-[9.5px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] print:text-[8.5px]">
               <div className="flex items-start gap-1">
                 <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                 <div>
@@ -529,270 +527,276 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
             </div>
           </div>
 
-          {/* I. TỔ CHỨC, CÁ NHÂN SỬ DỤNG / BÊN LIÊN QUAN (Chuẩn Mẫu Ảnh 4) */}
-          <div className="space-y-1">
-            <div className="text-xs print:text-[10px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5 flex items-center gap-1">
-              <span>I. TỔ CHỨC, CÁ NHÂN LIÊN QUAN</span>
-            </div>
-            <div className="p-2.5 sm:p-3 print:p-2 rounded-xl print:rounded-lg bg-white border border-slate-200 print:border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs print:text-[9.5px]">
-              <div>
-                <div className="text-slate-500 text-[10px] print:text-[8.5px]">Bên yêu cầu / Khách hàng mua:</div>
-                <div className="font-bold text-slate-900 text-xs sm:text-sm print:text-[10.5px]">{buyerName}</div>
-                {buyerPhone && (
-                  <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                    Điện thoại: <strong className="text-slate-700 font-medium">{buyerPhone}</strong>
-                  </div>
-                )}
-                <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                  Địa chỉ nhận máy: <strong className="text-slate-700 font-medium">{buyerAddress}</strong>
+          {/* NỘI DUNG CHÍNH 2 CỘT: TRÁI (I, II, IV) & PHẢI (III, V) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 print:grid-cols-12 gap-3 print:gap-2 items-start">
+            {/* CỘT TRÁI: I, II, IV */}
+            <div className="lg:col-span-5 print:col-span-5 space-y-2.5 print:space-y-1.5">
+              {/* I. TỔ CHỨC, CÁ NHÂN LIÊN QUAN */}
+              <div className="space-y-1">
+                <div className="text-[11px] print:text-[9.5px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5">
+                  <span>I. TỔ CHỨC, CÁ NHÂN LIÊN QUAN</span>
                 </div>
-              </div>
-              <div>
-                <div className="text-slate-500 text-[10px] print:text-[8.5px]">Bên bàn giao / Người bán:</div>
-                <div className="font-bold text-slate-900 text-xs sm:text-sm print:text-[10.5px]">{sellerName}</div>
-                {sellerAddress && (
-                  <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                    Địa chỉ kho: <strong className="text-slate-700 font-medium">{sellerAddress}</strong>
-                  </div>
-                )}
-                <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                  Mã hồ sơ đơn hàng: <strong className="font-mono text-slate-700 font-medium">#{order.id}</strong>
-                </div>
-                <div className="text-slate-500 text-[10px] print:text-[8.5px] mt-0.5">
-                  Hình thức kiểm định: <strong className="text-slate-700 font-medium">{isAtCenter ? 'Tại trung tâm kiểm định (Trung tâm kiểm định)' : 'Tại Nhà (At Home)'}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* II. ĐỐI TƯỢNG KIỂM ĐỊNH (Chuẩn Mẫu Ảnh 4 - Chỉ hiển thị thông tin thực tế, không bịa Model hay Seal) */}
-          <div className="space-y-1">
-            <div className="text-xs print:text-[10px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5 flex items-center gap-1">
-              <span>II. ĐỐI TƯỢNG KIỂM ĐỊNH</span>
-            </div>
-            <div className="p-2.5 sm:p-3 print:p-2 rounded-xl print:rounded-lg bg-white border border-slate-200 print:border-slate-300 space-y-1.5 print:space-y-1 text-xs print:text-[9.5px]">
-              <div>
-                <span className="text-[10px] print:text-[8.5px] font-bold uppercase text-slate-400 block">Tên thiết bị / Hàng hóa</span>
-                <h2 className="text-xs sm:text-sm print:text-[11px] font-black text-slate-900 mt-0.5 truncate">
-                  {order.listing?.title || 'Thiết bị điện máy kiểm định'}
-                </h2>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 border-t border-slate-100 text-slate-600">
-                <div>
-                  <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Danh mục:</span>
-                  <strong className="text-slate-800">{resolveListingCategory(order.listing)}</strong>
-                </div>
-                {realBrand && (
+                <div className="p-2.5 print:p-1.5 rounded-xl print:rounded-lg bg-white border border-slate-200 print:border-slate-300 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2 text-[11px] print:text-[8.5px]">
                   <div>
-                    <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Thương hiệu:</span>
-                    <strong className="text-slate-800">{realBrand}</strong>
-                  </div>
-                )}
-                {realModel && (
-                  <div>
-                    <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Model / Dòng máy:</span>
-                    <strong className="text-slate-800">{realModel}</strong>
-                  </div>
-                )}
-
-                <div>
-                  <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Địa điểm kiểm định:</span>
-                  <strong className="text-slate-800">{hubName}</strong>
-                </div>
-              </div>
-
-              {/* Hiện trạng đóng gói & Phụ kiện lúc tiếp nhận */}
-              {(packagingCondition || accessoriesList) && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-100 text-slate-600">
-                  {packagingCondition && (
-                    <div>
-                      <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Hiện trạng bao bì khi nhận:</span>
-                      <strong className="text-slate-800">{packagingCondition}</strong>
-                    </div>
-                  )}
-                  {accessoriesList && (
-                    <div>
-                      <span className="text-slate-400 text-[10px] print:text-[8.5px] block">Phụ kiện kèm theo ghi nhận:</span>
-                      <strong className="text-slate-800">{accessoriesList}</strong>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* III. KẾT QUẢ KIỂM ĐỊNH KỸ THUẬT (Đã loại bỏ hoàn toàn các điểm số tự sinh 40/100, 30/100...) */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
-              <span className="text-xs print:text-[10px] font-black uppercase text-slate-900 tracking-wide">
-                III. KẾT QUẢ KIỂM ĐỊNH TIÊU CHUẨN KỸ THUẬT {checklistItems.length > 0 ? `(${checklistItems.length} HẠNG MỤC)` : ''}
-              </span>
-              <span className={`text-[10px] print:text-[8.5px] font-bold px-2 py-0.5 rounded-full ${isPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                }`}>
-                {checklistItems.length > 0
-                  ? `${passedCount}/${checklistItems.length} Tiêu chuẩn Đạt`
-                  : (isPassed ? 'KẾT QUẢ: ĐẠT TIÊU CHUẨN' : 'KẾT QUẢ: KHÔNG ĐẠT CHUẨN (FAILED)')}
-              </span>
-            </div>
-
-            {checklistItems.length > 0 ? (
-              <div className="divide-y divide-slate-100 rounded-xl print:rounded-lg border border-slate-200 print:border-slate-300 bg-white overflow-hidden text-xs print:text-[9.5px]">
-                {checklistItems.map((item, index) => (
-                  <div key={item.id} className="p-2 sm:px-3 print:py-1.5 print:px-2 flex items-center justify-between gap-2 hover:bg-slate-50/50 print-avoid-break">
-                    <div className="flex items-start gap-2 min-w-0">
-                      <span className={`w-4 h-4 print:w-3.5 print:h-3.5 rounded-full flex items-center justify-center text-[9px] print:text-[8px] font-black shrink-0 mt-0.5 ${item.status === 'PASSED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                        }`}>
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1 flex-wrap">
-                          <span className="text-[9px] print:text-[8px] font-bold text-[#c34c36] uppercase">[{item.category}]</span>
-                          <h4 className="font-bold text-slate-900">{item.title}</h4>
-                        </div>
-                        <p className="text-[10px] print:text-[8.5px] text-slate-500 mt-0.5">{item.standard}</p>
+                    <div className="text-slate-500 text-[9.5px] print:text-[8px]">Bên yêu cầu / Khách hàng mua:</div>
+                    <div className="font-bold text-slate-900 text-xs print:text-[9.5px]">{buyerName}</div>
+                    {buyerPhone && (
+                      <div className="text-slate-500 text-[9.5px] print:text-[8px] mt-0.5">
+                        SĐT: <strong className="text-slate-700 font-medium">{buyerPhone}</strong>
                       </div>
+                    )}
+                    <div className="text-slate-500 text-[9.5px] print:text-[8px] mt-0.5">
+                      Nhận máy: <strong className="text-slate-700 font-medium">{buyerAddress}</strong>
                     </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500 text-[9.5px] print:text-[8px]">Bên bàn giao / Người bán:</div>
+                    <div className="font-bold text-slate-900 text-xs print:text-[9.5px]">{sellerName}</div>
+                    {sellerAddress && (
+                      <div className="text-slate-500 text-[9.5px] print:text-[8px] mt-0.5">
+                        Kho: <strong className="text-slate-700 font-medium">{sellerAddress}</strong>
+                      </div>
+                    )}
+                    <div className="text-slate-500 text-[9.5px] print:text-[8px] mt-0.5">
+                      Hình thức: <strong className="text-slate-700 font-medium">{isAtCenter ? 'Tại trung tâm kiểm định' : 'Tại nhà'}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {item.status === 'PASSED' ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-300 text-[10px] print:text-[8.5px] font-bold">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>ĐẠT</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-300 text-[10px] print:text-[8.5px] font-bold">
-                          <X className="w-3 h-3 text-rose-600" />
-                          <span>KHÔNG ĐẠT (LỖI)</span>
+              {/* II. ĐỐI TƯỢNG KIỂM ĐỊNH */}
+              <div className="space-y-1">
+                <div className="text-[11px] print:text-[9.5px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5">
+                  <span>II. ĐỐI TƯỢNG KIỂM ĐỊNH</span>
+                </div>
+                <div className="p-2.5 print:p-1.5 rounded-xl print:rounded-lg bg-white border border-slate-200 print:border-slate-300 space-y-1.5 print:space-y-1 text-[11px] print:text-[8.5px]">
+                  <div>
+                    <span className="text-[9.5px] print:text-[8px] font-bold uppercase text-slate-400 block">Tên thiết bị / Hàng hóa</span>
+                    <h2 className="text-xs print:text-[10px] font-black text-slate-900 mt-0.5 line-clamp-2">
+                      {order.listing?.title || 'Thiết bị điện máy kiểm định'}
+                    </h2>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-100 text-slate-600">
+                    <div>
+                      <span className="text-slate-400 text-[9.5px] print:text-[8px] block">Danh mục:</span>
+                      <strong className="text-slate-800">{resolveListingCategory(order.listing)}</strong>
+                    </div>
+                    {realBrand && (
+                      <div>
+                        <span className="text-slate-400 text-[9.5px] print:text-[8px] block">Thương hiệu:</span>
+                        <strong className="text-slate-800">{realBrand}</strong>
+                      </div>
+                    )}
+                    {realModel && (
+                      <div>
+                        <span className="text-slate-400 text-[9.5px] print:text-[8px] block">Model / Dòng máy:</span>
+                        <strong className="text-slate-800">{realModel}</strong>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-slate-400 text-[9.5px] print:text-[8px] block">Địa điểm kiểm định:</span>
+                      <strong className="text-slate-800">{hubName}</strong>
+                    </div>
+                  </div>
+
+                  {(packagingCondition || accessoriesList) && (
+                    <div className="grid grid-cols-1 gap-1 pt-1 border-t border-slate-100 text-slate-600">
+                      {packagingCondition && (
+                        <div>
+                          <span className="text-slate-400 text-[9.5px] print:text-[8px]">Bao bì khi nhận: </span>
+                          <strong className="text-slate-800">{packagingCondition}</strong>
+                        </div>
+                      )}
+                      {accessoriesList && (
+                        <div>
+                          <span className="text-slate-400 text-[9.5px] print:text-[8px]">Phụ kiện kèm theo: </span>
+                          <strong className="text-slate-800">{accessoriesList}</strong>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* IV. KẾT LUẬN & ĐÁNH GIÁ */}
+              <div className="space-y-1 print-avoid-break">
+                <div className="text-[11px] print:text-[9.5px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5">
+                  <span>IV. KẾT LUẬN & ĐÁNH GIÁ CHUNG</span>
+                </div>
+
+                <div className={`p-2.5 print:p-1.5 rounded-xl print:rounded-lg border flex items-center justify-between gap-2 ${isPassed ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'
+                  }`}>
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className={`px-2 py-0.5 rounded-lg text-[10.5px] print:text-[8.5px] font-black uppercase tracking-wider text-white ${isPassed ? 'bg-emerald-600' : 'bg-rose-600'
+                        }`}>
+                        {isPassed ? 'ĐẠT CHUẨN KIỂM ĐỊNH' : 'KHÔNG ĐẠT CHUẨN'}
+                      </span>
+                      {grade && (
+                        <span className="text-[11px] print:text-[8.5px] font-bold text-slate-700">
+                          Hạng <strong className="text-slate-900">{grade}</strong>
                         </span>
                       )}
                     </div>
+                    <p className="text-[10px] print:text-[8px] text-slate-600 leading-snug">
+                      {isPassed
+                        ? 'Thiết bị đạt tiêu chuẩn an toàn điện, kỹ thuật vận hành và ngoại quan.'
+                        : 'Thiết bị không đáp ứng tiêu chuẩn kỹ thuật an toàn bắt buộc.'}
+                    </p>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="p-3 rounded-xl print:rounded-lg border border-slate-200 print:border-slate-300 bg-white text-xs print:text-[9.5px] text-slate-600 space-y-1">
-                <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                  <span>Biên bản kiểm định kỹ thuật số tại bàn kiểm định</span>
-                </div>
-                <p className="text-[11px] print:text-[9px] text-slate-500">
-                  {report?.summaryNotes
-                    ? `Ghi chú thẩm định: ${report.summaryNotes}`
-                    : 'Thiết bị được thẩm định toàn diện theo quy trình đo kiểm tại Trung tâm kiểm định SecondLife. Kết quả được phê duyệt trực tiếp bởi Kỹ thuật viên phụ trách.'}
-                </p>
-              </div>
-            )}
-          </div>
 
-          {/* IV. KẾT LUẬN & ĐÁNH GIÁ (Chỉ hiển thị điểm thật nếu có, KHÔNG tự bịa 95/100 khi đơn FAILED) */}
-          <div className="space-y-1 print-avoid-break">
-            <div className="text-xs print:text-[10px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5">
-              <span>IV. KẾT LUẬN & ĐÁNH GIÁ CHUNG</span>
-            </div>
-
-            <div className={`p-2.5 sm:p-3 print:p-2 rounded-xl print:rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${isPassed ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'
-              }`}>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`px-2 py-0.5 rounded-lg text-xs print:text-[9.5px] font-black uppercase tracking-wider text-white ${isPassed ? 'bg-emerald-600' : 'bg-rose-600'
-                    }`}>
-                    {isPassed ? 'KẾT LUẬN: ĐẠT CHUẨN KIỂM ĐỊNH (PASS)' : 'KẾT LUẬN: KHÔNG ĐẠT CHUẨN (FAILED)'}
-                  </span>
-                  {grade && (
-                    <span className="text-xs print:text-[9.5px] font-bold text-slate-700">
-                      Phân hạng: <strong className="text-slate-900">Grade {grade}</strong>
-                    </span>
+                  {realConditionScore !== null && (
+                    <div className="text-right shrink-0 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
+                      <div className="text-[8.5px] print:text-[7.5px] uppercase font-bold text-slate-400">Điểm</div>
+                      <div className="text-base print:text-sm font-black text-slate-900 leading-tight">
+                        {realConditionScore}<span className="text-[10px] font-normal text-slate-400">/100</span>
+                      </div>
+                    </div>
                   )}
                 </div>
-                <p className="text-[10.5px] print:text-[8.5px] text-slate-600">
-                  {isPassed
-                    ? 'Thiết bị đạt toàn bộ các tiêu chí an toàn điện, kỹ thuật vận hành và ngoại quan theo quy chuẩn kiểm định chất lượng.'
-                    : 'Thiết bị không đáp ứng một hoặc nhiều tiêu chuẩn kỹ thuật an toàn bắt buộc, bị từ chối thông qua kiểm định.'}
-                </p>
+
+                {displaySummaryNotes && (
+                  <div className="p-2 print:p-1.5 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 text-[11px] print:text-[8.5px] space-y-0.5">
+                    <span className="text-[9px] print:text-[7.5px] font-bold uppercase text-slate-400 tracking-wider block">
+                      Ghi chú kết luận của kỹ thuật viên:
+                    </span>
+                    <p className="italic text-slate-700 leading-snug font-medium">"{displaySummaryNotes}"</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* CỘT PHẢI: III, V */}
+            <div className="lg:col-span-7 print:col-span-7 space-y-2.5 print:space-y-1.5">
+              {/* III. KẾT QUẢ KIỂM ĐỊNH KỸ THUẬT */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-0.5">
+                  <span className="text-[11px] print:text-[9.5px] font-black uppercase text-slate-900 tracking-wide">
+                    III. KẾT QUẢ KIỂM ĐỊNH TIÊU CHUẨN KỸ THUẬT {checklistItems.length > 0 ? `(${checklistItems.length} HẠNG MỤC)` : ''}
+                  </span>
+                  <span className={`text-[10px] print:text-[8px] font-bold px-2 py-0.5 rounded-full ${isPassed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }`}>
+                    {checklistItems.length > 0
+                      ? `${passedCount}/${checklistItems.length} Tiêu chuẩn Đạt`
+                      : (isPassed ? 'ĐẠT TIÊU CHUẨN' : 'KHÔNG ĐẠT CHUẨN')}
+                  </span>
+                </div>
+
+                {checklistItems.length > 0 ? (
+                  <div className="divide-y divide-slate-100 rounded-xl print:rounded-lg border border-slate-200 print:border-slate-300 bg-white overflow-hidden text-[11px] print:text-[8.5px]">
+                    {checklistItems.map((item, index) => (
+                      <div key={item.id} className="px-2.5 py-1.5 print:py-1 print:px-2 flex items-center justify-between gap-2 hover:bg-slate-50/50 print-avoid-break">
+                        <div className="flex items-start gap-1.5 min-w-0">
+                          <span className={`w-4 h-4 print:w-3.5 print:h-3.5 rounded-full flex items-center justify-center text-[9px] print:text-[7.5px] font-black shrink-0 mt-0.5 ${item.status === 'PASSED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            }`}>
+                            {index + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1 flex-wrap leading-tight">
+                              <span className="text-[9px] print:text-[7.5px] font-bold text-[#c34c36] uppercase">[{item.category}]</span>
+                              <h4 className="font-bold text-slate-900">{item.title}</h4>
+                            </div>
+                            {item.standard && (
+                              <p className="text-[10px] print:text-[8px] text-slate-500 truncate" title={item.standard}>{item.standard}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center shrink-0">
+                          {item.status === 'PASSED' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-300 text-[9.5px] print:text-[8px] font-bold">
+                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                              <span>ĐẠT</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-300 text-[9.5px] print:text-[8px] font-bold">
+                              <X className="w-2.5 h-2.5 text-rose-600" />
+                              <span>KHÔNG ĐẠT</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-xl print:rounded-lg border border-slate-200 print:border-slate-300 bg-white text-xs print:text-[9px] text-slate-600 space-y-1">
+                    <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                      <span>Biên bản kiểm định kỹ thuật số tại bàn kiểm định</span>
+                    </div>
+                    <p className="text-[11px] print:text-[8.5px] text-slate-500">
+                      {report?.summaryNotes
+                        ? `Ghi chú thẩm định: ${report.summaryNotes}`
+                        : 'Thiết bị được thẩm định toàn diện theo quy trình đo kiểm tại Trung tâm kiểm định SecondLife. Kết quả được phê duyệt trực tiếp bởi Kỹ thuật viên phụ trách.'}
+                    </p>
+                  </div>
+                )}
               </div>
 
-              {realConditionScore !== null && (
-                <div className="sm:text-right shrink-0 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
-                  <div className="text-[9px] print:text-[8px] uppercase font-bold text-slate-400">Điểm chất lượng thẩm định</div>
-                  <div className="text-lg print:text-base font-black text-slate-900">
-                    {realConditionScore}<span className="text-xs font-normal text-slate-400">/100</span>
+              {/* V. HÌNH ẢNH BẰNG CHỨNG KIỂM ĐỊNH */}
+              {actualHubPhotos.length > 0 ? (
+                <div className="space-y-1 print-photos-grid">
+                  <div className="text-[11px] print:text-[9.5px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5 flex items-center gap-1">
+                    <Camera className="w-3.5 h-3.5 text-slate-500" />
+                    <span>V. HÌNH ẢNH HIỆN TRẠNG THỰC TẾ ({actualHubPhotos.length} ẢNH)</span>
                   </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 print:grid-cols-5 gap-1.5">
+                    {actualHubPhotos.map((url, i) => (
+                      <div key={i} className="h-16 sm:h-[72px] print:h-14 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs group relative print-avoid-break">
+                        <img
+                          src={url}
+                          alt={`Ảnh kiểm định ${i + 1}`}
+                          className="w-full h-full object-cover transition transform group-hover:scale-105"
+                        />
+                        <span className="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/70 text-white text-[8px] font-bold">
+                          Ảnh {i + 1}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-2 print:p-1.5 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 text-[11px] print:text-[8.5px] text-slate-500 flex items-center gap-1.5 print-avoid-break">
+                  <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>
+                    V. Thiết bị được nghiệm thu trực tiếp dựa trên đo đạc thông số kỹ thuật thực tế (không có ảnh chụp đính kèm).
+                  </span>
                 </div>
               )}
             </div>
-
-            {displaySummaryNotes && (
-              <div className="p-2 print:p-1.5 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 text-xs print:text-[9px] space-y-0.5">
-                <span className="text-[9.5px] print:text-[8px] font-bold uppercase text-slate-400 tracking-wider block">
-                  Ghi chú kết luận của kỹ thuật viên:
-                </span>
-                <p className="italic text-slate-700 leading-relaxed font-medium">"{displaySummaryNotes}"</p>
-              </div>
-            )}
           </div>
 
-          {/* V. HÌNH ẢNH BẰNG CHỨNG KIỂM ĐỊNH (Nếu có nhiều ảnh, phần này sẽ kéo sang Trang 2 gọn gàng) */}
-          {actualHubPhotos.length > 0 ? (
-            <div className="space-y-1 print-photos-grid">
-              <div className="text-xs print:text-[10px] font-black uppercase text-slate-900 tracking-wide border-b border-slate-200 pb-0.5 flex items-center gap-1">
-                <Camera className="w-3.5 h-3.5 text-slate-500" />
-                <span>V. HÌNH ẢNH HIỆN TRẠNG THỰC TẾ LÚC KIỂM ĐỊNH ({actualHubPhotos.length} ẢNH)</span>
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-5 print:grid-cols-4 gap-1.5">
-                {actualHubPhotos.map((url, i) => (
-                  <div key={i} className="aspect-square print:h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shadow-2xs group relative print-avoid-break">
-                    <img
-                      src={url}
-                      alt={`Ảnh kiểm định ${i + 1}`}
-                      className="w-full h-full object-cover transition transform group-hover:scale-105"
-                    />
-                    <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-white text-[8px] font-bold">
-                      Ảnh {i + 1}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="p-2 print:p-1.5 rounded-xl print:rounded-lg bg-slate-50 border border-slate-200 text-xs print:text-[9px] text-slate-500 flex items-center gap-1.5 print-avoid-break">
-              <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>
-                V. Thiết bị được nghiệm thu trực tiếp dựa trên đo đạc thông số kỹ thuật thực tế (không có ảnh chụp đính kèm).
-              </span>
-            </div>
-          )}
-
-          {/* VI. NGÀY THÁNG NĂM & XÁC NHẬN CHỮ KÝ (Chuẩn Thể Thức Văn Bản Việt Nam) */}
-          <div className="print-signatures-block pt-3 print:pt-2 border-t-2 border-slate-300 space-y-2 print:space-y-1">
-            <div className="text-right text-xs print:text-[9.5px] font-medium text-slate-700 italic">
+          {/* VI. NGÀY THÁNG NĂM & XÁC NHẬN CHỮ KÝ */}
+          <div className="print-signatures-block pt-2 print:pt-1.5 border-t-2 border-slate-300 space-y-1.5 print:space-y-1">
+            <div className="text-right text-[11px] print:text-[8.5px] font-medium text-slate-700 italic">
               {officialPlaceAndDate}
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs print:text-[9.5px]">
+            <div className="grid grid-cols-2 gap-3 text-xs print:text-[9px]">
               {/* Đại Diện Tổ Chức Kiểm Định */}
               <div className="space-y-0.5 text-center sm:text-left">
-                <div className="font-bold uppercase text-slate-800 text-[10.5px] print:text-[9.5px]">ĐẠI DIỆN TỔ CHỨC KIỂM ĐỊNH</div>
-                <p className="text-[9.5px] print:text-[8px] text-slate-400 italic">(Ký, ghi rõ họ tên và đóng dấu)</p>
-                <div className="pt-3 pb-1 print:pt-2 print:pb-0.5">
-                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-300 text-[9px] print:text-[8px] font-bold font-mono">
+                <div className="font-bold uppercase text-slate-800 text-[10px] print:text-[9px]">ĐẠI DIỆN TỔ CHỨC KIỂM ĐỊNH</div>
+                <p className="text-[9px] print:text-[7.5px] text-slate-400 italic">(Ký, ghi rõ họ tên và đóng dấu)</p>
+                <div className="pt-1.5 pb-0.5 print:pt-1">
+                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 text-[8.5px] print:text-[7.5px] font-bold font-mono">
                     <ShieldCheck className="w-3 h-3 text-[#c34c36]" />
                     <span>SECONDLIFE LAB CERTIFIED</span>
                   </div>
                 </div>
-                <div className="font-bold text-slate-900 text-xs print:text-[10px]">{hubName}</div>
+                <div className="font-bold text-slate-900 text-[11px] print:text-[9.5px]">{hubName}</div>
               </div>
 
               {/* Kỹ Thuật Viên Kiểm Định */}
               <div className="space-y-0.5 text-center sm:text-right">
-                <div className="font-bold uppercase text-slate-800 text-[10.5px] print:text-[9.5px]">KỸ THUẬT VIÊN KIỂM ĐỊNH</div>
-                <p className="text-[9.5px] print:text-[8px] text-slate-400 italic">(Ký và ghi rõ họ tên)</p>
-                <div className="pt-3 pb-1 print:pt-2 print:pb-0.5">
-                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 text-[9px] print:text-[8px] font-bold font-mono">
+                <div className="font-bold uppercase text-slate-800 text-[10px] print:text-[9px]">KỸ THUẬT VIÊN KIỂM ĐỊNH</div>
+                <p className="text-[9px] print:text-[7.5px] text-slate-400 italic">(Ký và ghi rõ họ tên)</p>
+                <div className="pt-1.5 pb-0.5 print:pt-1">
+                  <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 text-[8.5px] print:text-[7.5px] font-bold font-mono">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                     <span>ĐÃ XÁC THỰC CHỮ KÝ</span>
                   </div>
                 </div>
-                <div className="font-black text-slate-900 text-xs print:text-[10px]">{inspectorName}</div>
+                <div className="font-black text-slate-900 text-[11px] print:text-[9.5px]">{inspectorName}</div>
               </div>
             </div>
           </div>

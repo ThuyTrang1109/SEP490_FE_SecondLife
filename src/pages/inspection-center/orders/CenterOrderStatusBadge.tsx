@@ -339,7 +339,7 @@ export function CenterOrderStatusBadge({ order, buyerShipments, currentUser, den
       return (
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-950 border border-sky-300 whitespace-nowrap shadow-2xs" title={`Trung tâm đã gửi đề xuất: ${formattedCounter} • Chờ người bán đồng ý`}>
           <CalendarSync className="w-3.5 h-3.5 text-sky-700 shrink-0" />
-          <span>Đã đề xuất lại • Chờ Seller</span>
+          <span>Đã đề xuất lại • Chờ người bán phản hồi </span>
         </span>
       );
     }

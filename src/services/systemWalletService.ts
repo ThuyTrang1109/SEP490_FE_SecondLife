@@ -1,5 +1,12 @@
 import { request, type PageResponse } from './apiClient';
-import { SystemWalletData, SystemWalletTransactionsPage, SystemWalletTransactionFilter } from '../types';
+import {
+  SystemWalletData,
+  SystemWalletTransactionsPage,
+  SystemWalletTransactionFilter,
+  SystemWalletPendingLalamoveShipment,
+  SystemWalletLalamoveSettleRequest,
+  SystemWalletLalamoveSettlementResult,
+} from '../types';
 
 export type SystemWalletBalanceFund = 'PRODUCT_ESCROW' | 'SHIPPING';
 
@@ -18,6 +25,25 @@ export interface SystemWalletBalanceDetails {
   debited: number | null;
   updatedAt: string;
   entries: PageResponse<SystemWalletBalanceEntry>;
+}
+
+function normalizePageResponse<T>(raw: any, page: number, size: number): PageResponse<T> {
+  const data = raw?.data || raw;
+  const items: T[] = Array.isArray(data?.items)
+    ? data.items
+    : Array.isArray(data?.content)
+      ? data.content
+      : Array.isArray(data)
+        ? data
+        : [];
+  return {
+    items,
+    page: data?.page ?? data?.number ?? page,
+    size: data?.size ?? size,
+    totalElements: data?.totalElements ?? items.length,
+    totalPages: data?.totalPages ?? 1,
+    isLast: data?.isLast ?? data?.last ?? true,
+  };
 }
 
 export const systemWalletService = {
@@ -102,21 +128,47 @@ export const systemWalletService = {
         requiresAuth: true,
       }
     );
-    const data = (res as any)?.data || res;
-    const extractedItems = Array.isArray(data?.items)
-      ? data.items
-      : Array.isArray(data?.content)
-        ? data.content
-        : Array.isArray(data)
-          ? data
-          : [];
-    return {
-      items: extractedItems,
-      page: data?.page ?? data?.number ?? p,
-      size: data?.size ?? s,
-      totalElements: data?.totalElements ?? extractedItems.length,
-      totalPages: data?.totalPages ?? 1,
-      isLast: data?.isLast ?? data?.last ?? true,
-    };
+    return normalizePageResponse(res, p, s);
+  },
+
+  async getPendingLalamoveSettlements(
+    params: { leg?: string; q?: string; page?: number; size?: number } = {},
+    signal?: AbortSignal
+  ): Promise<PageResponse<SystemWalletPendingLalamoveShipment>> {
+    const page = params.page ?? 0;
+    const size = params.size ?? 20;
+    const queryParams = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+    });
+    if (params.leg && params.leg.trim() && params.leg !== 'ALL') {
+      queryParams.set('leg', params.leg.trim());
+    }
+    if (params.q && params.q.trim()) {
+      queryParams.set('q', params.q.trim());
+    }
+    const res = await request<PageResponse<SystemWalletPendingLalamoveShipment>>(
+      `/v1/admin/system-wallet/lalamove-settlements/pending?${queryParams.toString()}`,
+      {
+        method: 'GET',
+        requiresAuth: true,
+        signal,
+      }
+    );
+    return normalizePageResponse(res, page, size);
+  },
+
+  async settleLalamoveShipments(
+    payload: SystemWalletLalamoveSettleRequest
+  ): Promise<SystemWalletLalamoveSettlementResult> {
+    const res = await request<SystemWalletLalamoveSettlementResult>(
+      '/v1/admin/system-wallet/lalamove-settlements',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        requiresAuth: true,
+      }
+    );
+    return (res as any)?.data || res;
   },
 };

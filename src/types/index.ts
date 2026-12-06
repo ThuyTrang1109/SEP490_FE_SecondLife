@@ -94,6 +94,7 @@ export interface Listing {
   inspectionPassed?: boolean;
   inspectionStatus?: string;
   inspectionMethod?: 'AT_HOME' | 'AT_CENTER' | string | null;
+  inspectedAt?: string | null;
   inspectionSeal?: string;
   photos: PhotoChecklist;
   photoGallery: string[];
@@ -142,6 +143,7 @@ export interface SellerPostDetailDto {
   tamperSealId?: string | null;
   conditionGrade?: string | null;
   inspectionMethod?: 'AT_HOME' | 'AT_CENTER' | string | null;
+  inspectedAt?: string | null;
   sellerActions?: SellerListingActions;
   shippingWeight?: number | null;
   shippingLength?: number | null;
@@ -213,8 +215,10 @@ export interface OrderReturnInfo {
   reportId: string;
   shipmentId?: string | null;
   shipmentStatus?: string | null;
+  providerStatus?: string | null;
   orderCode?: string | null;
   refundedAt?: string | null;
+  canRebook?: boolean;
 }
 
 export interface EscrowOrder {
@@ -994,7 +998,13 @@ export interface SystemWalletData {
   inspectionHeldBalance?: number;
 }
 
-export type SystemWalletFundCategory = 'PRODUCT_ESCROW' | 'USER_SHIPPING' | 'HUB_PAYOUT' | 'COMMISSION' | 'PACKAGE_REVENUE';
+export type SystemWalletFundCategory =
+  | 'PRODUCT_ESCROW'
+  | 'USER_SHIPPING'
+  | 'HUB_PAYOUT'
+  | 'COMMISSION'
+  | 'PACKAGE_REVENUE'
+  | 'CARRIER_PAYOUT';
 
 export interface SystemWalletTransaction {
   id: number;
@@ -1002,13 +1012,33 @@ export interface SystemWalletTransaction {
   orderId: string | null;
   inspectionOrderId?: string | null;
   topupPackagePurchaseId?: string | null;
-  type: 'OPENING_BALANCE' | 'PAYMENT_HOLD' | 'SETTLEMENT' | 'REFUND' | 'RETURN_SHIPPING_FEE' | string;
+  type:
+    | 'OPENING_BALANCE'
+    | 'PAYMENT_HOLD'
+    | 'SETTLEMENT'
+    | 'REFUND'
+    | 'RETURN_SHIPPING_FEE'
+    | 'LALAMOVE_SETTLEMENT'
+    | string;
   fundCategory?: SystemWalletFundCategory;
   totalDelta?: number;
   deltaAction?: 'PLUS' | 'MINUS' | 'ZERO';
   userShippingFee?: number;
   userShippingNote?: string | null;
   breakdownDescription?: string | null;
+  carrierFee?: number;
+  unfundedExpense?: number;
+  shipmentId?: string | null;
+  lalamovePaymentId?: string | null;
+  lalamovePaymentCode?: string | null;
+  lalamoveOrderCode?: string | null;
+  lalamoveProviderStatus?: string | null;
+  lalamoveShareLink?: string | null;
+  lalamovePodUrl?: string | null;
+  lalamoveActualFee?: number | null;
+  settlementReference?: string | null;
+  settlementNote?: string | null;
+  settledBy?: string | null;
   heldDelta: number;
   shippingDelta: number;
   revenueDelta: number;
@@ -1016,6 +1046,46 @@ export interface SystemWalletTransaction {
   shippingBalanceAfter: number;
   revenueBalanceAfter: number;
   createdAt: string;
+}
+
+export interface SystemWalletPendingLalamoveShipment {
+  shipmentId: string;
+  orderId: string | null;
+  inspectionOrderId: string | null;
+  leg: string | null;
+  status: string;
+  providerStatus: string | null;
+  lalamoveOrderCode: string | null;
+  clientOrderCode: string | null;
+  shareLink: string | null;
+  podUrl: string | null;
+  quotedFee: number | null;
+  actualFee: number | null;
+  effectiveFee: number;
+  userShippingCollected: number;
+  feeDifference: number;
+  linkedLalamovePaymentCodes: string[];
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
+export interface SystemWalletLalamoveSettleRequest {
+  shipmentIds: string[];
+  settlementReference: string;
+  lalamovePaymentId?: string | null;
+  note?: string | null;
+}
+
+export interface SystemWalletLalamoveSettlementResult {
+  settledCount: number;
+  totalSettledAmount: number;
+  shippingBalanceBefore: number;
+  shippingBalanceAfter: number;
+  settlementReference: string;
+  note: string | null;
+  settledBy: string | null;
+  settledAt: string;
+  entries: SystemWalletTransaction[];
 }
 
 export interface SystemWalletTransactionFilter {

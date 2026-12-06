@@ -70,6 +70,18 @@ export function parseSystemMessage(content: string): {
           inspectionProposal: parsed as SystemInspectionProposalPayload
         };
       }
+      if (parsed && parsed.type === 'SYSTEM' && typeof parsed.message === 'string') {
+        const expiredMatch = parsed.message.match(
+          /^The negotiation with (.+?) has expired because they didn't check out in time\. Your product is now ACTIVE again\.$/i
+        );
+        const messageText = expiredMatch
+          ? `Thương lượng giá với ${expiredMatch[1]} đã hết hạn do người mua không thanh toán đúng hạn. Sản phẩm của bạn đã mở bán (ACTIVE) trở lại.`
+          : parsed.message;
+        return {
+          isSystem: true,
+          cleanText: messageText
+        };
+      }
     } catch {
       // Not JSON, just standard plain text
     }

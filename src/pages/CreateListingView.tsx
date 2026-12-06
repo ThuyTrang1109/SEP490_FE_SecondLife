@@ -199,6 +199,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   // Step 4: Định giá AI (1 credit VALUATION) & Chọn giá bán
   // Step 5: Xem lại & Gửi đăng
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [isStep2ShippingExpanded, setIsStep2ShippingExpanded] = useState(false);
 
   // Toast State
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -731,6 +732,30 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   const stripShippingBlockFromDescription = (text: string) =>
     (text || '').replace(/\n*\*\*Thông số kiện hàng giao hàng:\*\*[\s\S]*?(?=\n\n\*\*|$)/g, '').trim();
 
+  const hasCompletePackageDimensions = () =>
+    typeof shippingLength === 'number' &&
+    shippingLength >= 1 &&
+    typeof shippingWidth === 'number' &&
+    shippingWidth >= 1 &&
+    typeof shippingHeight === 'number' &&
+    shippingHeight >= 1;
+
+  /** Remove vague "- Kích thước: ..." AI/Q&A bullets when exact Dài × Rộng × Cao dimensions exist. */
+  const stripConflictingSizeBullets = (text: string) => {
+    if (!hasCompletePackageDimensions()) return text;
+    return (text || '')
+      .replace(/^[ \t]*(?:[-*•]\s*)?(?:\*\*)?Kích thước(?:\*\*)?\s*:[^\n]*\n?/gim, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  };
+
+  const upsertShippingBlockInDescription = (text: string) => {
+    const block = formatShippingSpecsMarkdown();
+    const cleaned = stripConflictingSizeBullets(stripShippingBlockFromDescription(text || ''));
+    if (!block) return cleaned;
+    return cleaned ? `${cleaned}\n\n${block}` : block;
+  };
+
   const parseVietnameseLengthCm = (raw: string): number | undefined => {
     const s = raw.trim().toLowerCase();
     // Dạng viết tắt tiếng Việt: 1m6 -> 160 cm, 1m65 -> 165 cm, 0m8 -> 80 cm
@@ -834,32 +859,41 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     return lines.length > 0 ? `**Thông số kiện hàng giao hàng:**\n${lines.join('\n')}` : '';
   };
 
-  const applyParsedSpecsToShipping = (specs: ReturnType<typeof extractShippingSpecsFromText>) => {
+  const applyParsedSpecsToShipping = (
+    specs: ReturnType<typeof extractShippingSpecsFromText>,
+    options: { onlyIfMissing?: boolean } = {},
+  ) => {
+    const { onlyIfMissing = false } = options;
     let changed = false;
     const weightDec = weightUnit === 'kg' ? 3 : 0;
     const dimDec = dimensionUnit === 'm' ? 2 : 0;
 
-    if (specs.weight && specs.weight !== shippingWeight) {
+    const hasWeight = typeof shippingWeight === 'number' && shippingWeight >= 1;
+    const hasLength = typeof shippingLength === 'number' && shippingLength >= 1;
+    const hasWidth = typeof shippingWidth === 'number' && shippingWidth >= 1;
+    const hasHeight = typeof shippingHeight === 'number' && shippingHeight >= 1;
+
+    if (specs.weight && specs.weight !== shippingWeight && (!onlyIfMissing || !hasWeight)) {
       setShippingWeight(specs.weight);
       setRawWeightInput(fromBaseInteger(specs.weight, weightDec));
       changed = true;
     }
-    if (specs.length && specs.length !== shippingLength) {
+    if (specs.length && specs.length !== shippingLength && (!onlyIfMissing || !hasLength)) {
       setShippingLength(specs.length);
       setRawLengthInput(fromBaseInteger(specs.length, dimDec));
       changed = true;
     }
-    if (specs.width && specs.width !== shippingWidth) {
+    if (specs.width && specs.width !== shippingWidth && (!onlyIfMissing || !hasWidth)) {
       setShippingWidth(specs.width);
       setRawWidthInput(fromBaseInteger(specs.width, dimDec));
       changed = true;
     }
-    if (specs.height && specs.height !== shippingHeight) {
+    if (specs.height && specs.height !== shippingHeight && (!onlyIfMissing || !hasHeight)) {
       setShippingHeight(specs.height);
       setRawHeightInput(fromBaseInteger(specs.height, dimDec));
       changed = true;
     }
-    if (specs.canDisassemble && !canDisassemble) {
+    if (specs.canDisassemble && !canDisassemble && !onlyIfMissing) {
       handleCanDisassembleChange(true);
     }
     return changed;
@@ -888,10 +922,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       showToast(lang === 'vi' ? 'Vui lòng nhập ít nhất trọng lượng hoặc kích thước trước khi đồng bộ vào mô tả.' : 'Please enter weight or dimensions first.');
       return;
     }
-    setDescription((prev) => {
-      const cleaned = stripShippingBlockFromDescription(prev || '');
-      return cleaned ? `${cleaned}\n\n${block}` : block;
-    });
+    setDescription((prev) => upsertShippingBlockInDescription(prev || ''));
     showToast(lang === 'vi' ? 'Đã đồng bộ thông tin kiện hàng vào Mô tả chi tiết sản phẩm!' : 'Synced shipping specs into product description!');
   };
 
@@ -1024,8 +1055,13 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   }
   const [stepTransitionWarning, setStepTransitionWarning] = useState<StepTransitionWarningState | null>(null);
 
+  const draftId = postId || initialDraft?.id;
+  const canDeleteDraft = Boolean(draftId)
+    && (draftPost?.status ?? initialDraft?.status)?.toUpperCase() === 'DRAFT'
+    && initialDraft?.listingCreditCharged !== true;
+
   const handleDeleteCurrentDraft = async () => {
-    const draftId = postId || initialDraft?.id;
+    if (!canDeleteDraft || isSubmittingPost || isDeletingDraft) return;
     if (!draftId) {
       setIsConfirmDeleteOpen(false);
       onCancel();
@@ -1064,7 +1100,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
     // 2. Nếu đang đăng bài dở dang (tạo mới từ đầu, không phải mở sửa bản nháp cũ ở dashboard) và đã có postId trên BE:
     // Xóa bản nháp trên BE để không để lại bài rác
-    const draftIdToDelete = !initialDraft && postId ? postId : null;
+    const draftIdToDelete = !initialDraft && canDeleteDraft ? postId : null;
     if (draftIdToDelete) {
       try {
         await postService.deleteDraft(String(draftIdToDelete));
@@ -1281,7 +1317,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         description: initialDraft.description || '',
         imageUrls: initialDraft.photoGallery || [],
         descriptionAccepted: !!initialDraft.description,
-        status: 'DRAFT',
+        status: initialDraft.status.toUpperCase(),
       });
 
       // Khôi phục câu hỏi AI, nhận xét ảnh và câu trả lời khảo sát từ localStorage nếu có
@@ -1306,6 +1342,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       if (initialDraft.id) {
         postService.getDraft(initialDraft.id).then((freshDraft: any) => {
           if (freshDraft) {
+            setDraftPost(current => current && freshDraft.status ? { ...current, status: freshDraft.status } : current);
             if (freshDraft.title) setTitle(freshDraft.title);
             if (freshDraft.description) setDescription(cleanDescriptionFromQuestionTemplate(freshDraft.description));
             if (freshDraft.descriptionAccepted) setDescriptionAccepted(true);
@@ -1594,7 +1631,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     lastAutoParsedSignatureRef.current = sig;
 
     shippingSyncOriginRef.current = 'text';
-    applyParsedSpecsToShipping(specs);
+    applyParsedSpecsToShipping(specs, { onlyIfMissing: true });
   }, [description, questionAnswers]);
 
   // Tự động đồng bộ Thông tin kiện hàng giao hàng vào Mô tả chi tiết sản phẩm để khớp số liệu trên bài đăng
@@ -1604,8 +1641,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (!block) return;
 
     setDescription((prev) => {
-      const cleaned = stripShippingBlockFromDescription(prev || '');
-      const next = cleaned ? `${cleaned}\n\n${block}` : block;
+      const next = upsertShippingBlockInDescription(prev || '');
       if (next === prev) return prev;
       shippingSyncOriginRef.current = 'shipping';
       return next;
@@ -1800,6 +1836,10 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         naturalLabel = naturalLabel.replace(/^(\d+[\.\)]\s*|\*\*)/, '').replace(/\s+(?:là\s+bao\s+nhiêu|khoảng\s+bao\s+nhiêu|bao\s+nhiêu|như\s+thế\s+nào)[^?]*\??$/i, '').replace(/(\*\*|\?)\s*$/, '').trim();
       }
 
+      if (hasCompletePackageDimensions() && /^kích\s*thước$/i.test(naturalLabel)) {
+        return;
+      }
+
       answerLines.push(`• ${naturalLabel}: ${ans}`);
     });
 
@@ -1869,11 +1909,21 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     } else if (purchaseTimeNote && purchaseTimeNote.trim()) {
       basicInfoParts.push(`Khoảng thời gian mua: ${purchaseTimeNote.trim()}`);
     }
+    if (typeof shippingWeight === 'number' && shippingWeight >= 1) {
+      basicInfoParts.push(
+        `Trọng lượng kiện hàng thực tế: ${(shippingWeight / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} kg (${shippingWeight} g)`
+      );
+    }
+    if (hasCompletePackageDimensions()) {
+      basicInfoParts.push(
+        `Kích thước kiện hàng thực tế (Dài × Rộng × Cao): ${shippingLength} × ${shippingWidth} × ${shippingHeight} cm (${canDisassemble ? 'có thể tháo rời linh kiện khi đóng gói' : 'nguyên khối'})`
+      );
+    }
 
     const basicStr = basicInfoParts.length > 0 ? `Thông tin sản phẩm: ${basicInfoParts.join(', ')}.\n` : '';
     const visualStr = aiVisualReport ? `Ghi nhận ngoại quan từ ảnh chụp: ${aiVisualReport}.\n` : '';
     const surveyStr = formattedAnswers ? `Khảo sát hiện trạng thực tế từ người bán: ${formattedAnswers}.\n` : '';
-    const instructionStr = `Yêu cầu biên tập: Chỉ dùng dữ kiện đã cung cấp, giữ nguyên lỗi và vết trầy đã biết. Viết mô tả súc tích, kết câu trọn vẹn, không viết dở dang. Hãy trình bày gồm đoạn mở đầu giới thiệu và các gạch đầu dòng thông số, hiện trạng thực tế từ các câu trả lời trên.`;
+    const instructionStr = `Yêu cầu biên tập: Chỉ dùng dữ kiện đã cung cấp, giữ nguyên lỗi và vết trầy đã biết. Nếu đã có trọng lượng và kích thước kiện hàng thực tế, hãy dùng đúng số đo Dài × Rộng × Cao bằng cm đó, tuyệt đối không viết thêm dòng kích thước ước lượng chung chung gây mâu thuẫn. Viết mô tả súc tích, kết câu trọn vẹn, không viết dở dang. Hãy trình bày gồm đoạn mở đầu giới thiệu và các gạch đầu dòng thông số, hiện trạng thực tế từ các câu trả lời trên.`;
     const promptMessage = `${basicStr}${visualStr}${surveyStr}${instructionStr}`.trim();
 
     try {
@@ -1932,6 +1982,9 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             } else {
               naturalLabel = naturalLabel.replace(/^(\d+[\.\)]\s*|\*\*)/, '').replace(/\s+(?:là\s+bao\s+nhiêu|khoảng\s+bao\s+nhiêu|bao\s+nhiêu|như\s+thế\s+nào)[^?]*\??$/i, '').replace(/(\*\*|\?)\s*$/, '').trim();
             }
+            if (hasCompletePackageDimensions() && /^kích\s*thước$/i.test(naturalLabel)) {
+              return;
+            }
             answerLines.push(`• ${naturalLabel}: ${ans}`);
           });
 
@@ -1943,7 +1996,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           cleanedReply = supplementarySections.join('\n\n').trim();
         }
 
-        setDescription(cleanedReply);
+        setDescription(upsertShippingBlockInDescription(cleanedReply));
         const generatedTitle = (finalizeRes as any)?.title;
         if (generatedTitle && generatedTitle.trim()) {
           setTitle(generatedTitle.trim());
@@ -2488,6 +2541,41 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       return false;
     }
 
+    if (isLengthLessThanWidth) {
+      showToast(
+        lang === 'vi'
+          ? 'Kích thước kiện hàng không hợp lệ: Chiều dài phải lớn hơn hoặc bằng chiều rộng (Dài ≥ Rộng).'
+          : 'Invalid package dimensions: Length must be greater than or equal to width.'
+      );
+      const el = document.getElementById('shipping-package-section');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+
+    const hasValidWeight = typeof shippingWeight === 'number' && shippingWeight >= 1;
+    const hasValidDims = hasCompletePackageDimensions();
+    if (!hasValidWeight || !hasValidDims || (catalog && !parcelIsValid)) {
+      showToast(
+        lang === 'vi'
+          ? `Vui lòng nhập đầy đủ và hợp lệ trọng lượng (≥ 1 g) và kích thước kiện hàng giao hàng (≥ ${catalog?.minDimensionCm || 1} cm).`
+          : `Please enter valid package weight (>= 1g) and dimensions (>= ${catalog?.minDimensionCm || 1} cm).`
+      );
+      const el = document.getElementById('shipping-package-section');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+
+    if (catalog && city?.vehicles?.length && fitting.length === 0) {
+      showToast(
+        lang === 'vi'
+          ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
+          : 'No Lalamove vehicle fits this package at pickup location.'
+      );
+      const el = document.getElementById('shipping-package-section');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
+    }
+
     if (photoError) {
       showToast(photoError);
       const el = document.getElementById('photos-section') || document.querySelector('input[type="file"]')?.parentElement;
@@ -2842,11 +2930,11 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (!currentDesc) {
       const lastAiMsg = [...chatMessages].reverse().find(m => m.role === 'ai' && !m.text.startsWith('Lỗi'));
       if (lastAiMsg?.text) {
-        currentDesc = cleanDescriptionFromQuestionTemplate(lastAiMsg.text);
+        currentDesc = upsertShippingBlockInDescription(cleanDescriptionFromQuestionTemplate(lastAiMsg.text));
         setDescription(currentDesc);
       }
     } else {
-      currentDesc = cleanDescriptionFromQuestionTemplate(currentDesc);
+      currentDesc = upsertShippingBlockInDescription(cleanDescriptionFromQuestionTemplate(currentDesc));
       setDescription(currentDesc);
     }
 
@@ -2856,7 +2944,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         setIsFinalizingChat(true);
         const finalizeRes = await postService.finalizeChat(sessionId);
         if (finalizeRes?.description) {
-          currentDesc = cleanDescriptionFromQuestionTemplate(finalizeRes.description);
+          currentDesc = upsertShippingBlockInDescription(cleanDescriptionFromQuestionTemplate(finalizeRes.description));
           setDescription(currentDesc);
         }
         setIsSessionCompleted(true);
@@ -2922,33 +3010,42 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       return;
     }
     if (isLengthLessThanWidth) {
+      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? 'Kích thước kiện hàng không hợp lệ: Chiều dài phải lớn hơn hoặc bằng chiều rộng (Dài ≥ Rộng).'
           : 'Invalid package dimensions: Length must be greater than or equal to width.'
       );
-      const el = document.querySelector('input[placeholder*="VD: 30"]') || document.querySelector('input[inputmode="decimal"]');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        const el = document.querySelector('input[placeholder*="VD: 30"]') || document.querySelector('input[inputmode="decimal"]');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
       return;
     }
     if (!parcelIsValid) {
+      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? `Vui lòng nhập đầy đủ và hợp lệ trọng lượng kiện hàng (≥ 1 g) và kích thước (≥ ${catalog?.minDimensionCm || 1} cm).`
           : `Please enter valid package weight (>= 1g) and dimensions (>= ${catalog?.minDimensionCm || 1} cm).`
       );
-      const el = document.querySelector('input[inputmode="decimal"]');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        const el = document.querySelector('input[inputmode="decimal"]');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
       return;
     }
     if (fitting.length === 0) {
+      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
           : 'No Lalamove vehicle fits this package at pickup location.'
       );
-      const el = document.querySelector('input[inputmode="decimal"]');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        const el = document.querySelector('input[inputmode="decimal"]');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
       return;
     }
 
@@ -3409,6 +3506,9 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         }
       }
 
+      if (submitRes.status !== 'INSUFFICIENT_CREDIT') {
+        setDraftPost(current => current ? { ...current, status: submitRes.status } : current);
+      }
       setSubmitResult(submitRes);
       const opensPreListingInspection =
         submitRes.status === 'PENDING_INSPECTION' ||
@@ -3515,6 +3615,551 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
   const hasPhotoServiceError = photoUploadIssues.some((issue) => issue.serviceError);
 
+  const renderShippingPackageSection = ({ showSyncButtons = false }: { showSyncButtons?: boolean } = {}) => (
+    <div className="p-4 bg-slate-50/70 border border-slate-200/90 rounded-2xl space-y-3 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-gray-200/70 pb-2.5">
+        <div className="flex items-center gap-2">
+          <Truck className="w-4 h-4 text-blue-600 shrink-0" />
+          <span className="text-xs font-bold text-[#24263e]">
+            Thông tin kiện hàng giao hàng *
+          </span>
+        </div>
+        {showSyncButtons ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSyncShippingToDescription}
+              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
+              title="Đồng bộ trọng lượng & kích thước xuống Mô tả chi tiết sản phẩm"
+            >
+              ↓ Đồng bộ vào mô tả
+            </button>
+            <button
+              type="button"
+              onClick={handleSyncShippingFromDescription}
+              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold transition cursor-pointer"
+              title="Đọc trọng lượng & kích thước từ Mô tả chi tiết sản phẩm"
+            >
+              ↑ Lấy từ mô tả
+            </button>
+          </div>
+        ) : (
+          <span className="text-[11px] text-slate-500 font-medium">
+            {lang === 'vi' ? 'Truyền cho AI tạo mô tả chuẩn & tính xe Lalamove' : 'Passed to AI description & Lalamove check'}
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {/* Trọng lượng */}
+        {(() => {
+          const isInvalid = Boolean(rawWeightInput.trim() && toBaseInteger(rawWeightInput, weightUnit === 'kg' ? 3 : 0) === null);
+          return (
+            <div className="space-y-1.5 flex flex-col justify-between">
+              <div className="h-7 flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-600 uppercase">Trọng lượng *</label>
+                <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => handleWeightUnitSwitch('kg')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${weightUnit === 'kg' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    kg
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleWeightUnitSwitch('g')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${weightUnit === 'g' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    g
+                  </button>
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={weightUnit === 'kg' ? 'VD: 3.5' : 'VD: 3500'}
+                value={rawWeightInput}
+                onChange={(e) => handleWeightChange(e.target.value)}
+                className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
+                  ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
+                  : 'border-gray-200 focus:border-[#c34c36]'
+                  }`}
+              />
+              <div className="h-5 flex items-center pl-1 text-[10px]">
+                {isInvalid ? (
+                  <span className="font-bold text-rose-600 truncate">
+                    Cần nhập số hợp lệ (≥ 1 {weightUnit === 'kg' ? 'g: 0.001 kg' : 'g'})
+                  </span>
+                ) : typeof shippingWeight === 'number' && shippingWeight >= 1 ? (
+                  <span className="font-bold text-emerald-600 truncate">
+                    = {shippingWeight.toLocaleString('vi-VN')} gram
+                  </span>
+                ) : (
+                  <span className="text-slate-400 truncate">Nhập cân nặng ({weightUnit})</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Chiều dài */}
+        {(() => {
+          const isFormatInvalid = Boolean(rawLengthInput.trim() && toBaseInteger(rawLengthInput, dimensionUnit === 'm' ? 2 : 0) === null);
+          const isInvalid = isFormatInvalid || isLengthLessThanWidth;
+          return (
+            <div className="space-y-1.5 flex flex-col justify-between">
+              <div className="h-7 flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều dài *</label>
+                <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('cm')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    cm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('m')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    m
+                  </button>
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={dimensionUnit === 'm' ? 'VD: 0.3' : 'VD: 30'}
+                value={rawLengthInput}
+                onChange={(e) => handleDimensionChange('length', e.target.value)}
+                className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
+                  ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
+                  : 'border-gray-200 focus:border-[#c34c36]'
+                  }`}
+              />
+              <div className="h-5 flex items-center pl-1 text-[10px]">
+                {isFormatInvalid ? (
+                  <span className="font-bold text-rose-600 truncate">
+                    Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                  </span>
+                ) : isLengthLessThanWidth ? (
+                  <span className="font-bold text-rose-600 truncate" title="Chiều dài phải lớn hơn hoặc bằng chiều rộng">
+                    Dài phải ≥ rộng
+                  </span>
+                ) : typeof shippingLength === 'number' && shippingLength >= 1 ? (
+                  <span className="font-bold text-emerald-600 truncate">
+                    = {shippingLength} cm
+                  </span>
+                ) : (
+                  <span className="text-slate-400 truncate">Dài ({dimensionUnit})</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Chiều rộng */}
+        {(() => {
+          const isFormatInvalid = Boolean(rawWidthInput.trim() && toBaseInteger(rawWidthInput, dimensionUnit === 'm' ? 2 : 0) === null);
+          const isInvalid = isFormatInvalid || isLengthLessThanWidth;
+          return (
+            <div className="space-y-1.5 flex flex-col justify-between">
+              <div className="h-7 flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều rộng *</label>
+                <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('cm')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    cm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('m')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    m
+                  </button>
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={dimensionUnit === 'm' ? 'VD: 0.25' : 'VD: 25'}
+                value={rawWidthInput}
+                onChange={(e) => handleDimensionChange('width', e.target.value)}
+                className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
+                  ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
+                  : 'border-gray-200 focus:border-[#c34c36]'
+                  }`}
+              />
+              <div className="h-5 flex items-center pl-1 text-[10px]">
+                {isFormatInvalid ? (
+                  <span className="font-bold text-rose-600 truncate">
+                    Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                  </span>
+                ) : isLengthLessThanWidth ? (
+                  <span className="font-bold text-rose-600 truncate" title="Chiều rộng phải nhỏ hơn hoặc bằng chiều dài">
+                    Rộng phải ≤ dài
+                  </span>
+                ) : typeof shippingWidth === 'number' && shippingWidth >= 1 ? (
+                  <span className="font-bold text-emerald-600 truncate">
+                    = {shippingWidth} cm
+                  </span>
+                ) : (
+                  <span className="text-slate-400 truncate">Rộng ({dimensionUnit})</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Chiều cao */}
+        {(() => {
+          const isInvalid = Boolean(rawHeightInput.trim() && toBaseInteger(rawHeightInput, dimensionUnit === 'm' ? 2 : 0) === null);
+          return (
+            <div className="space-y-1.5 flex flex-col justify-between">
+              <div className="h-7 flex items-center justify-between">
+                <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều cao *</label>
+                <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('cm')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    cm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDimensionUnitSwitch('m')}
+                    className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    m
+                  </button>
+                </div>
+              </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={dimensionUnit === 'm' ? 'VD: 0.2' : 'VD: 20'}
+                value={rawHeightInput}
+                onChange={(e) => handleDimensionChange('height', e.target.value)}
+                className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
+                  ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
+                  : 'border-gray-200 focus:border-[#c34c36]'
+                  }`}
+              />
+              <div className="h-5 flex items-center pl-1 text-[10px]">
+                {isInvalid ? (
+                  <span className="font-bold text-rose-600 truncate">
+                    Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
+                  </span>
+                ) : typeof shippingHeight === 'number' && shippingHeight >= 1 ? (
+                  <span className="font-bold text-emerald-600 truncate">
+                    = {shippingHeight} cm
+                  </span>
+                ) : (
+                  <span className="text-slate-400 truncate">Cao ({dimensionUnit})</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Lựa chọn Hàng có tháo được */}
+      <div className="pt-2.5 border-t border-slate-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 p-3.5 rounded-xl border border-slate-200/90 shadow-2xs">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#24263e]">
+              <Wrench className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Hàng có tháo được không? *</span>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Chọn <strong>"Có"</strong> nếu sản phẩm có thể tháo rời linh kiện (chân đế, khớp nối, tay cầm...) để đóng gói gọn hơn khi vận chuyển.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleCanDisassembleChange(true)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer select-none ${canDisassemble
+                ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs ring-2 ring-blue-400/20'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                }`}
+            >
+              <div
+                className={`w-4 h-4 rounded flex items-center justify-center border transition ${canDisassemble
+                  ? 'bg-blue-600 border-blue-600 text-white'
+                  : 'border-slate-300 bg-white'
+                  }`}
+              >
+                {canDisassemble && <Check className="w-3 h-3 stroke-[3]" />}
+              </div>
+              <span>Có (Tháo rời được)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleCanDisassembleChange(false)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer select-none ${!canDisassemble
+                ? 'bg-slate-100 border-slate-600 text-slate-900 shadow-xs ring-2 ring-slate-400/20'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                }`}
+            >
+              <div
+                className={`w-4 h-4 rounded flex items-center justify-center border transition ${!canDisassemble
+                  ? 'bg-slate-700 border-slate-700 text-white'
+                  : 'border-slate-300 bg-white'
+                  }`}
+              >
+                {!canDisassemble && <Check className="w-3 h-3 stroke-[3]" />}
+              </div>
+              <span>Không (Nguyên khối)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {isLengthLessThanWidth && (
+        <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-900 flex items-center gap-2 animate-fadeIn">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span className="font-semibold">
+            Quy chuẩn kích thước: <strong>Chiều dài phải lớn hơn hoặc bằng chiều rộng</strong> (Dài: {shippingLength} cm &lt; Rộng: {shippingWidth} cm). Vui lòng điều chỉnh lại cho đúng.
+          </span>
+        </div>
+      )}
+
+      {/* Trạng thái đối chiếu xe Lalamove */}
+      <div className="pt-1">
+        {isLoadingPickup ? (
+          <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+            <span>Đang kiểm tra tọa độ kho lấy hàng của người bán...</span>
+          </div>
+        ) : !pickupCoords ? (
+          <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Chưa có tọa độ điểm lấy hàng: Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe Lalamove.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshVersion((v) => v + 1)}
+              className="text-xs font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer self-end sm:self-auto"
+            >
+              Kiểm tra lại
+            </button>
+          </div>
+        ) : catalogState.status === 'loading' ? (
+          <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+            <span>Đang tải danh mục xe Lalamove theo điểm lấy hàng...</span>
+          </div>
+        ) : catalogState.status === 'error' ? (
+          <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{catalogState.message || 'Lỗi kết nối danh mục xe Lalamove'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshVersion((v) => v + 1)}
+              className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shrink-0 cursor-pointer transition self-end sm:self-auto"
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : catalog && (!catalog.cities || catalog.cities.length === 0) ? (
+          <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Chưa có danh mục xe cho điểm lấy hàng này.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshVersion((v) => v + 1)}
+              className="text-xs font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer self-end sm:self-auto"
+            >
+              Tải lại
+            </button>
+          </div>
+        ) : catalog && city && (!city.vehicles || city.vehicles.length === 0) ? (
+          <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Chưa có thông số xe được xác minh cho khu vực này.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRefreshVersion((v) => v + 1)}
+              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shrink-0 cursor-pointer transition self-end sm:self-auto"
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : !parcelIsValid ? (
+          <div className="p-3 bg-slate-100/90 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-center gap-2">
+            <Info className="w-4 h-4 text-slate-500 shrink-0" />
+            <span>Vui lòng nhập đầy đủ cân nặng và kích thước để kiểm tra xe Lalamove phù hợp.</span>
+          </div>
+        ) : fitting.length > 0 ? (
+          <div className="p-3 bg-emerald-50/90 border border-emerald-300 rounded-xl text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                Có <strong className="font-extrabold text-emerald-800">{fitting.length}</strong> loại xe phù hợp về tải trọng và kích thước.
+                {suggested ? ` (Gợi ý: ${suggested.description || formatLalamoveVehicle(suggested.serviceType).name})` : ''}
+              </span>
+            </div>
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 self-start sm:self-auto">
+              Đạt thông số
+            </span>
+          </div>
+        ) : (
+          <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span className="font-bold text-rose-700">
+              Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Nút Xem / Thu gọn thông tin vận chuyển */}
+      <div className="flex items-center justify-between pt-1">
+        <button
+          type="button"
+          aria-expanded={isVehicleInfoOpen}
+          aria-controls="shipping-vehicle-catalogue"
+          onClick={() => setIsVehicleInfoOpen((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition py-1 px-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 rounded-lg"
+        >
+          <span>{isVehicleInfoOpen ? 'Thu gọn thông tin vận chuyển ▲' : 'Xem thông tin vận chuyển ▼'}</span>
+          {isVehicleInfoOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+      </div>
+
+      {/* Bảng danh mục phương tiện Lalamove */}
+      {isVehicleInfoOpen && (
+        <div
+          id="shipping-vehicle-catalogue"
+          className="mt-2 p-3.5 bg-white border border-gray-200 rounded-xl space-y-3 shadow-xs animate-fadeIn"
+        >
+          <div className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-200/70">
+            <p className="font-medium">
+              * Giữ kiện đứng (chiều cao luôn kiểm tra theo phương thẳng đứng); cho phép đổi chỗ chiều dài và rộng. Cân nặng nhập từ 1 g; tải xe tối đa theo thông số Lalamove.
+            </p>
+            <p className="mt-0.5 text-slate-400 italic">
+              * Tuyến đường, cước phí và loại xe phục vụ thực tế sẽ được xác định ở bước báo giá khi đặt hàng.
+            </p>
+          </div>
+
+          {!city || city.vehicles.length === 0 ? (
+            <div className="text-center py-4 text-xs text-slate-500">
+              Chưa có thông số phương tiện cho khu vực này.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {city.vehicles.map((v) => {
+                const isFit = catalog ? fitsVehicle(parcel, v, catalog) : false;
+                const isSuggested = suggested?.serviceType === v.serviceType;
+
+                const reasons: string[] = [];
+                if (parcelIsValid && catalog) {
+                  if (parcel.weight < v.minWeightGram || parcel.weight > v.maxWeightGram) {
+                    reasons.push(
+                      `Vượt tải trọng (Kiện ${(parcel.weight / 1000).toLocaleString('vi-VN')} kg > ${(v.maxWeightGram / 1000).toLocaleString('vi-VN')} kg)`
+                    );
+                  }
+                  if (parcel.height > v.maxHeightCm) {
+                    reasons.push(`Vượt chiều cao (Kiện ${parcel.height} cm > ${v.maxHeightCm} cm)`);
+                  }
+                  const normalFits = parcel.length <= v.maxLengthCm && parcel.width <= v.maxWidthCm;
+                  const swappedFits = catalog.allowLengthWidthSwap && parcel.length <= v.maxWidthCm && parcel.width <= v.maxLengthCm;
+                  if (!normalFits && !swappedFits) {
+                    reasons.push(
+                      `Vượt kích thước Dài x Rộng (${parcel.length}×${parcel.width} cm > ${v.maxLengthCm}×${v.maxWidthCm} cm)`
+                    );
+                  }
+                }
+
+                return (
+                  <div
+                    key={`${city.locode}_${v.serviceType}`}
+                    className={`p-3 rounded-xl border transition ${isFit
+                      ? 'bg-emerald-50/70 border-emerald-300'
+                      : parcelIsValid
+                        ? 'bg-rose-50/30 border-rose-200'
+                        : 'bg-slate-50/50 border-gray-200'
+                      }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {isFit ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
+                            <Check className="w-3.5 h-3.5" /> Phù hợp
+                          </span>
+                        ) : parcelIsValid ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300">
+                            <X className="w-3.5 h-3.5" /> Không vừa
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
+                            Chờ thông số kiện
+                          </span>
+                        )}
+
+                        <span className="font-bold text-xs text-[#24263e]">
+                          {formatLalamoveVehicle(v.serviceType).name || v.description || v.serviceType}
+                        </span>
+
+                        {isSuggested && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                            Gợi ý xe nhỏ nhất đủ tải
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 text-xs text-slate-700 flex-wrap">
+                        <div>
+                          <span className="text-slate-400 text-[10px] font-semibold uppercase mr-1">Tải trọng:</span>
+                          <span className="font-bold">
+                            1 g – {v.maxWeightGram >= 1000 ? `${(v.maxWeightGram / 1000).toLocaleString('vi-VN')} kg` : `${v.maxWeightGram} g`}
+                          </span>
+                        </div>
+                        <div className="hidden sm:inline text-slate-300">•</div>
+                        <div>
+                          <span className="text-slate-400 text-[10px] font-semibold uppercase mr-1">Kích thước tối đa:</span>
+                          <span className="font-bold">
+                            {v.maxLengthCm} × {v.maxWidthCm} × {v.maxHeightCm} cm
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {!isFit && reasons.length > 0 && (
+                      <div className="mt-1.5 pt-1.5 border-t border-rose-200/60 text-[11px] text-rose-600 font-medium flex items-center gap-1">
+                        <span>Lý do:</span>
+                        <span>{reasons.join(' • ')}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="w-full space-y-6 pb-20 px-3 sm:px-5 lg:px-6">
       {/* Top Banner: Credit Status Bar & Navigation */}
@@ -3575,7 +4220,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {(postId || initialDraft?.id) && (
+          {canDeleteDraft && (
             <button
               type="button"
               onClick={() => setIsConfirmDeleteOpen(true)}
@@ -4060,6 +4705,11 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   : (lang === 'vi' ? 'Giá mua là một dữ kiện tham khảo cùng với mô tả, hình ảnh và tình trạng sản phẩm.' : 'Original purchase price is for reference only. AI will estimate fair market price.')}
               </p>
             </div>
+          </div>
+
+          {/* Thông tin kiện hàng giao hàng (Bước 1 — truyền cho AI & kiểm tra xe Lalamove từ đầu) */}
+          <div id="shipping-package-section">
+            {renderShippingPackageSection({ showSyncButtons: false })}
           </div>
 
           {/* Photo Checklist 3-6 Photos */}
@@ -4621,10 +5271,14 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 <select value={itemCondition} onChange={event => setItemCondition(event.target.value)}
                   className="mt-1 block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm">
                   {Object.entries(lang === 'vi'
-                    ? { NEW: 'Chưa sử dụng', LIKE_NEW: 'Như mới', USED_GOOD: 'Đã dùng, còn tốt', USED_FAIR: 'Có hao mòn', USED: 'Đã qua sử dụng' }
-                    : { NEW: 'Unused', LIKE_NEW: 'Like new', USED_GOOD: 'Used, good condition', USED_FAIR: 'Visible wear', USED: 'Used' }
+                    ? { NEW: 'Chưa sử dụng', LIKE_NEW: 'Như mới', USED_GOOD: 'Đã dùng, còn tốt', USED_FAIR: 'Có hao mòn' }
+                    : { NEW: 'Unused', LIKE_NEW: 'Like new', USED_GOOD: 'Used, good condition', USED_FAIR: 'Visible wear' }
                   ).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  {!['NEW', 'LIKE_NEW', 'USED_GOOD', 'USED_FAIR', 'USED'].includes(itemCondition) && <option value={itemCondition}>{itemCondition}</option>}
+                  {!['NEW', 'LIKE_NEW', 'USED_GOOD', 'USED_FAIR'].includes(itemCondition) && (
+                    <option value={itemCondition}>
+                      {itemCondition === 'USED' ? (lang === 'vi' ? 'Đã qua sử dụng' : 'Used') : itemCondition}
+                    </option>
+                  )}
                 </select>
               </label>
               {hasSubmittedStep2 && (!title || !title.trim()) && (
@@ -4664,16 +5318,27 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             </div>
 
 
-            {/* Thông tin đóng gói Lalamove với bộ chọn đơn vị thông minh (kg/g, cm/m) */}
-            <div className="p-4 bg-slate-50/70 border border-slate-200/90 rounded-2xl space-y-3 shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-gray-200/70 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="text-xs font-bold text-[#24263e]">
-                    Thông tin kiện hàng giao hàng
-                  </span>
+            {/* Tóm tắt Thông tin kiện hàng đã nhập ở Bước 1 + tùy chọn sửa nhanh */}
+            <div className="space-y-3">
+              <div className="p-3.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+                  <div className="text-xs min-w-0">
+                    <span className="font-bold text-[#24263e]">Thông tin kiện hàng (từ Bước 1): </span>
+                    <span className="text-slate-700 font-semibold">
+                      {typeof shippingWeight === 'number' && shippingWeight >= 1
+                        ? `${Number((shippingWeight / 1000).toFixed(3))} kg (${shippingWeight.toLocaleString('vi-VN')} g)`
+                        : 'Chưa có trọng lượng'}
+                      {' • '}
+                      {hasCompletePackageDimensions()
+                        ? `${shippingLength} × ${shippingWidth} × ${shippingHeight} cm`
+                        : 'Chưa đủ kích thước'}
+                      {' • '}
+                      {canDisassemble ? 'Tháo rời được' : 'Nguyên khối'}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={handleSyncShippingToDescription}
@@ -4690,524 +5355,16 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   >
                     ↑ Lấy từ mô tả
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsStep2ShippingExpanded((prev) => !prev)}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-[#24263e] border border-slate-300 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    {isStep2ShippingExpanded ? 'Thu gọn' : 'Chỉnh sửa'}
+                  </button>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                {/* Trọng lượng */}
-                {(() => {
-                  const isInvalid = Boolean(rawWeightInput.trim() && toBaseInteger(rawWeightInput, weightUnit === 'kg' ? 3 : 0) === null);
-                  return (
-                    <div className="space-y-1.5 flex flex-col justify-between">
-                      <div className="h-7 flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-600 uppercase">Trọng lượng *</label>
-                        <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => handleWeightUnitSwitch('kg')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${weightUnit === 'kg' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            kg
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleWeightUnitSwitch('g')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${weightUnit === 'g' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            g
-                          </button>
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder={weightUnit === 'kg' ? 'VD: 3.5' : 'VD: 3500'}
-                        value={rawWeightInput}
-                        onChange={(e) => handleWeightChange(e.target.value)}
-                        className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
-                          ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
-                          : 'border-gray-200 focus:border-[#c34c36]'
-                          }`}
-                      />
-                      <div className="h-5 flex items-center pl-1 text-[10px]">
-                        {isInvalid ? (
-                          <span className="font-bold text-rose-600 truncate">
-                            Cần nhập số hợp lệ (≥ 1 {weightUnit === 'kg' ? 'g: 0.001 kg' : 'g'})
-                          </span>
-                        ) : typeof shippingWeight === 'number' && shippingWeight >= 1 ? (
-                          <span className="font-bold text-emerald-600 truncate">
-                            = {shippingWeight.toLocaleString('vi-VN')} gram
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 truncate">Nhập cân nặng ({weightUnit})</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Chiều dài */}
-                {(() => {
-                  const isFormatInvalid = Boolean(rawLengthInput.trim() && toBaseInteger(rawLengthInput, dimensionUnit === 'm' ? 2 : 0) === null);
-                  const isInvalid = isFormatInvalid || isLengthLessThanWidth;
-                  return (
-                    <div className="space-y-1.5 flex flex-col justify-between">
-                      <div className="h-7 flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều dài *</label>
-                        <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('cm')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            cm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('m')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            m
-                          </button>
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder={dimensionUnit === 'm' ? 'VD: 0.3' : 'VD: 30'}
-                        value={rawLengthInput}
-                        onChange={(e) => handleDimensionChange('length', e.target.value)}
-                        className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
-                          ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
-                          : 'border-gray-200 focus:border-[#c34c36]'
-                          }`}
-                      />
-                      <div className="h-5 flex items-center pl-1 text-[10px]">
-                        {isFormatInvalid ? (
-                          <span className="font-bold text-rose-600 truncate">
-                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
-                          </span>
-                        ) : isLengthLessThanWidth ? (
-                          <span className="font-bold text-rose-600 truncate" title="Chiều dài phải lớn hơn hoặc bằng chiều rộng">
-                            Dài phải ≥ rộng
-                          </span>
-                        ) : typeof shippingLength === 'number' && shippingLength >= 1 ? (
-                          <span className="font-bold text-emerald-600 truncate">
-                            = {shippingLength} cm
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 truncate">Dài ({dimensionUnit})</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Chiều rộng */}
-                {(() => {
-                  const isFormatInvalid = Boolean(rawWidthInput.trim() && toBaseInteger(rawWidthInput, dimensionUnit === 'm' ? 2 : 0) === null);
-                  const isInvalid = isFormatInvalid || isLengthLessThanWidth;
-                  return (
-                    <div className="space-y-1.5 flex flex-col justify-between">
-                      <div className="h-7 flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều rộng *</label>
-                        <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('cm')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            cm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('m')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            m
-                          </button>
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder={dimensionUnit === 'm' ? 'VD: 0.25' : 'VD: 25'}
-                        value={rawWidthInput}
-                        onChange={(e) => handleDimensionChange('width', e.target.value)}
-                        className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
-                          ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
-                          : 'border-gray-200 focus:border-[#c34c36]'
-                          }`}
-                      />
-                      <div className="h-5 flex items-center pl-1 text-[10px]">
-                        {isFormatInvalid ? (
-                          <span className="font-bold text-rose-600 truncate">
-                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
-                          </span>
-                        ) : isLengthLessThanWidth ? (
-                          <span className="font-bold text-rose-600 truncate" title="Chiều rộng phải nhỏ hơn hoặc bằng chiều dài">
-                            Rộng phải ≤ dài
-                          </span>
-                        ) : typeof shippingWidth === 'number' && shippingWidth >= 1 ? (
-                          <span className="font-bold text-emerald-600 truncate">
-                            = {shippingWidth} cm
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 truncate">Rộng ({dimensionUnit})</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Chiều cao */}
-                {(() => {
-                  const isInvalid = Boolean(rawHeightInput.trim() && toBaseInteger(rawHeightInput, dimensionUnit === 'm' ? 2 : 0) === null);
-                  return (
-                    <div className="space-y-1.5 flex flex-col justify-between">
-                      <div className="h-7 flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-600 uppercase">Chiều cao *</label>
-                        <div className="flex items-center bg-gray-200/80 rounded-lg p-0.5 text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('cm')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'cm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            cm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDimensionUnitSwitch('m')}
-                            className={`px-2 py-0.5 rounded-md transition cursor-pointer ${dimensionUnit === 'm' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}`}
-                          >
-                            m
-                          </button>
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        placeholder={dimensionUnit === 'm' ? 'VD: 0.2' : 'VD: 20'}
-                        value={rawHeightInput}
-                        onChange={(e) => handleDimensionChange('height', e.target.value)}
-                        className={`w-full h-10 px-3.5 py-2 bg-white border rounded-xl text-xs font-bold text-[#24263e] focus:outline-none shadow-2xs transition ${isInvalid
-                          ? 'border-rose-400 bg-rose-50/20 text-rose-700 focus:border-rose-500'
-                          : 'border-gray-200 focus:border-[#c34c36]'
-                          }`}
-                      />
-                      <div className="h-5 flex items-center pl-1 text-[10px]">
-                        {isInvalid ? (
-                          <span className="font-bold text-rose-600 truncate">
-                            Cần nhập số hợp lệ (≥ 1 {dimensionUnit === 'm' ? 'cm: 0.01 m' : 'cm'})
-                          </span>
-                        ) : typeof shippingHeight === 'number' && shippingHeight >= 1 ? (
-                          <span className="font-bold text-emerald-600 truncate">
-                            = {shippingHeight} cm
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 truncate">Cao ({dimensionUnit})</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Lựa chọn Hàng có tháo được */}
-              <div className="pt-2.5 border-t border-slate-200/80">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/90 p-3.5 rounded-xl border border-slate-200/90 shadow-2xs">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#24263e]">
-                      <Wrench className="w-4 h-4 text-blue-600 shrink-0" />
-                      <span>Hàng có tháo được không? *</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Chọn <strong>"Có"</strong> nếu sản phẩm có thể tháo rời linh kiện (chân đế, khớp nối, tay cầm...) để đóng gói gọn hơn khi vận chuyển.
-                    </p>
-                  </div>
-
-                  {/* Bộ lựa chọn tick Có / Không */}
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleCanDisassembleChange(true)}
-                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer select-none ${canDisassemble
-                        ? 'bg-blue-50 border-blue-500 text-blue-800 shadow-xs ring-2 ring-blue-400/20'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                        }`}
-                    >
-                      <div
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition ${canDisassemble
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'border-slate-300 bg-white'
-                          }`}
-                      >
-                        {canDisassemble && <Check className="w-3 h-3 stroke-[3]" />}
-                      </div>
-                      <span>Có (Tháo rời được)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleCanDisassembleChange(false)}
-                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer select-none ${!canDisassemble
-                        ? 'bg-slate-100 border-slate-600 text-slate-900 shadow-xs ring-2 ring-slate-400/20'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                        }`}
-                    >
-                      <div
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition ${!canDisassemble
-                          ? 'bg-slate-700 border-slate-700 text-white'
-                          : 'border-slate-300 bg-white'
-                          }`}
-                      >
-                        {!canDisassemble && <Check className="w-3 h-3 stroke-[3]" />}
-                      </div>
-                      <span>Không (Nguyên khối)</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {isLengthLessThanWidth && (
-                <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-900 flex items-center gap-2 animate-fadeIn">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-semibold">
-                    Quy chuẩn kích thước: <strong>Chiều dài phải lớn hơn hoặc bằng chiều rộng</strong> (Dài: {shippingLength} cm &lt; Rộng: {shippingWidth} cm). Vui lòng điều chỉnh lại cho đúng.
-                  </span>
-                </div>
-              )}
-
-              {/* Trạng thái đối chiếu xe Lalamove (Luôn hiển thị kể cả khi bảng thu gọn) */}
-              <div className="pt-1">
-                {isLoadingPickup ? (
-                  <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
-                    <span>Đang kiểm tra tọa độ kho lấy hàng của người bán...</span>
-                  </div>
-                ) : !pickupCoords ? (
-                  <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>
-                        Chưa có tọa độ điểm lấy hàng: Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe Lalamove.
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRefreshVersion((v) => v + 1)}
-                      className="text-xs font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer self-end sm:self-auto"
-                    >
-                      Kiểm tra lại
-                    </button>
-                  </div>
-                ) : catalogState.status === 'loading' ? (
-                  <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
-                    <span>Đang tải danh mục xe Lalamove theo điểm lấy hàng...</span>
-                  </div>
-                ) : catalogState.status === 'error' ? (
-                  <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span>{catalogState.message || 'Lỗi kết nối danh mục xe Lalamove'}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRefreshVersion((v) => v + 1)}
-                      className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shrink-0 cursor-pointer transition self-end sm:self-auto"
-                    >
-                      Thử lại
-                    </button>
-                  </div>
-                ) : catalog && (!catalog.cities || catalog.cities.length === 0) ? (
-                  <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>Chưa có danh mục xe cho điểm lấy hàng này.</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRefreshVersion((v) => v + 1)}
-                      className="text-xs font-bold text-blue-700 hover:text-blue-900 underline shrink-0 cursor-pointer self-end sm:self-auto"
-                    >
-                      Tải lại
-                    </button>
-                  </div>
-                ) : catalog && city && (!city.vehicles || city.vehicles.length === 0) ? (
-                  <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>Chưa có thông số xe được xác minh cho khu vực này.</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRefreshVersion((v) => v + 1)}
-                      className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shrink-0 cursor-pointer transition self-end sm:self-auto"
-                    >
-                      Thử lại
-                    </button>
-                  </div>
-                ) : !parcelIsValid ? (
-                  <div className="p-3 bg-slate-100/90 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-center gap-2">
-                    <Info className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span>Vui lòng nhập đầy đủ cân nặng và kích thước để kiểm tra xe Lalamove phù hợp.</span>
-                  </div>
-                ) : fitting.length > 0 ? (
-                  <div className="p-3 bg-emerald-50/90 border border-emerald-300 rounded-xl text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>
-                        Có <strong className="font-extrabold text-emerald-800">{fitting.length}</strong> loại xe phù hợp về tải trọng và kích thước.
-                        {suggested ? ` (Gợi ý: ${suggested.description || formatLalamoveVehicle(suggested.serviceType).name})` : ''}
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 self-start sm:self-auto">
-                      Đạt thông số
-                    </span>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                    <span className="font-bold text-rose-700">
-                      Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Nút Xem / Thu gọn thông tin vận chuyển */}
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  aria-expanded={isVehicleInfoOpen}
-                  aria-controls="shipping-vehicle-catalogue"
-                  onClick={() => setIsVehicleInfoOpen((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition py-1 px-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 rounded-lg"
-                >
-                  <span>{isVehicleInfoOpen ? 'Thu gọn thông tin vận chuyển ▲' : 'Xem thông tin vận chuyển ▼'}</span>
-                  {isVehicleInfoOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </button>
-
-                {city && (
-                  <span className="text-[11px] text-slate-500">
-
-                  </span>
-                )}
-              </div>
-
-              {/* Bảng danh mục phương tiện Lalamove */}
-              {isVehicleInfoOpen && (
-                <div
-                  id="shipping-vehicle-catalogue"
-                  className="mt-2 p-3.5 bg-white border border-gray-200 rounded-xl space-y-3 shadow-xs animate-fadeIn"
-                >
-                  <div className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-200/70">
-                    <p className="font-medium">
-                      * Giữ kiện đứng (chiều cao luôn kiểm tra theo phương thẳng đứng); cho phép đổi chỗ chiều dài và rộng. Cân nặng nhập từ 1 g; tải xe tối đa theo thông số Lalamove.
-                    </p>
-                    <p className="mt-0.5 text-slate-400 italic">
-                      * Tuyến đường, cước phí và loại xe phục vụ thực tế sẽ được xác định ở bước báo giá khi đặt hàng.
-                    </p>
-                  </div>
-
-                  {!city || city.vehicles.length === 0 ? (
-                    <div className="text-center py-4 text-xs text-slate-500">
-                      Chưa có thông số phương tiện cho khu vực này.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {city.vehicles.map((v) => {
-                        const isFit = catalog ? fitsVehicle(parcel, v, catalog) : false;
-                        const isSuggested = suggested?.serviceType === v.serviceType;
-
-                        // Lý do không vừa nếu parcel hợp lệ
-                        const reasons: string[] = [];
-                        if (parcelIsValid && catalog) {
-                          if (parcel.weight < v.minWeightGram || parcel.weight > v.maxWeightGram) {
-                            reasons.push(
-                              `Vượt tải trọng (Kiện ${(parcel.weight / 1000).toLocaleString('vi-VN')} kg > ${(v.maxWeightGram / 1000).toLocaleString('vi-VN')} kg)`
-                            );
-                          }
-                          if (parcel.height > v.maxHeightCm) {
-                            reasons.push(`Vượt chiều cao (Kiện ${parcel.height} cm > ${v.maxHeightCm} cm)`);
-                          }
-                          const normalFits = parcel.length <= v.maxLengthCm && parcel.width <= v.maxWidthCm;
-                          const swappedFits = catalog.allowLengthWidthSwap && parcel.length <= v.maxWidthCm && parcel.width <= v.maxLengthCm;
-                          if (!normalFits && !swappedFits) {
-                            reasons.push(
-                              `Vượt kích thước Dài x Rộng (${parcel.length}×${parcel.width} cm > ${v.maxLengthCm}×${v.maxWidthCm} cm)`
-                            );
-                          }
-                        }
-
-                        return (
-                          <div
-                            key={`${city.locode}_${v.serviceType}`}
-                            className={`p-3 rounded-xl border transition ${isFit
-                              ? 'bg-emerald-50/70 border-emerald-300'
-                              : parcelIsValid
-                                ? 'bg-rose-50/30 border-rose-200'
-                                : 'bg-slate-50/50 border-gray-200'
-                              }`}
-                          >
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                {isFit ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-2xs">
-                                    <Check className="w-3.5 h-3.5" /> Phù hợp
-                                  </span>
-                                ) : parcelIsValid ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-300">
-                                    <X className="w-3.5 h-3.5" /> Không vừa
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">
-                                    Chờ thông số kiện
-                                  </span>
-                                )}
-
-                                <span className="font-bold text-xs text-[#24263e]">
-                                  {formatLalamoveVehicle(v.serviceType).name || v.description || v.serviceType}
-                                </span>
-
-                                {isSuggested && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                                    Gợi ý xe nhỏ nhất đủ tải
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-3 text-xs text-slate-700 flex-wrap">
-                                <div>
-                                  <span className="text-slate-400 text-[10px] font-semibold uppercase mr-1">Tải trọng:</span>
-                                  <span className="font-bold">
-                                    1 g – {v.maxWeightGram >= 1000 ? `${(v.maxWeightGram / 1000).toLocaleString('vi-VN')} kg` : `${v.maxWeightGram} g`}
-                                  </span>
-                                </div>
-                                <div className="hidden sm:inline text-slate-300">•</div>
-                                <div>
-                                  <span className="text-slate-400 text-[10px] font-semibold uppercase mr-1">Kích thước tối đa:</span>
-                                  <span className="font-bold">
-                                    {v.maxLengthCm} × {v.maxWidthCm} × {v.maxHeightCm} cm
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {!isFit && reasons.length > 0 && (
-                              <div className="mt-1.5 pt-1.5 border-t border-rose-200/60 text-[11px] text-rose-600 font-medium flex items-center gap-1">
-                                <span>Lý do:</span>
-                                <span>{reasons.join(' • ')}</span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+              {isStep2ShippingExpanded && renderShippingPackageSection({ showSyncButtons: false })}
             </div>
           </div>
 
@@ -6584,7 +6741,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         </div>
       )}
       {/* Custom Beautiful Confirmation Modal for Draft Deletion */}
-      {isConfirmDeleteOpen && (
+      {isConfirmDeleteOpen && canDeleteDraft && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 flex flex-col items-center text-center animate-scaleUp">
             <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4 ring-8 ring-rose-50/50 shadow-inner">

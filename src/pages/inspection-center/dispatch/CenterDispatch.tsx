@@ -1,6 +1,5 @@
 import {
   UserPlus,
-  Clock,
   Search,
   Calendar,
   Loader2,
@@ -168,14 +167,15 @@ export function CenterDispatch({
         </select>
       </div>
 
+      <div className="overflow-x-auto">
       <table aria-label="Hàng đợi điều phối kiểm định" role="table" className="block w-full text-left text-xs @[56rem]:table @[56rem]:table-fixed">
         <thead role="rowgroup" className="hidden border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-600 @[56rem]:table-header-group">
           <tr role="row">
-            <th scope="col" className="w-[5%] px-2 py-3 text-center">#</th>
+            <th scope="col" className="w-[4%] px-2 py-3 text-center">#</th>
             <th scope="col" className="w-[30%] px-4 py-3">Sản phẩm &amp; mã đơn</th>
-            <th scope="col" className="w-[14%] px-4 py-3">Hình thức &amp; phí</th>
-            <th scope="col" className="w-[16%] px-4 py-3">Kỹ thuật viên</th>
-            <th scope="col" className="w-[19%] px-4 py-3">Trạng thái</th>
+            <th scope="col" className="w-[15%] px-4 py-3">Hình thức &amp; phí</th>
+            <th scope="col" className="w-[15%] px-4 py-3">Kỹ thuật viên</th>
+            <th scope="col" className="w-[20%] px-4 py-3">Trạng thái</th>
             <th scope="col" className="w-[16%] px-4 py-3 text-center">Thao tác</th>
           </tr>
         </thead>
@@ -216,30 +216,24 @@ export function CenterDispatch({
               const waitingForDispatchInput = waitingSellerAppt || waitingHubReceipt;
               const waitingCenterApproval = stage === 'WAITING_CENTER_APPROVAL';
               const waitingSellerCounter = stage === 'WAITING_SELLER_APPROVAL';
-              const actionLabel = waitingHubReceipt
-                ? 'Chờ hàng đến trung tâm kiểm định'
-                : waitingSellerAppt
-                  ? 'Chờ hẹn lịch'
-                  : waitingCenterApproval
-                    ? (missedAppointment ? 'Hẹn lại với người bán' : 'Duyệt lịch hẹn')
-                    : waitingSellerCounter
-                      ? 'Xem phản hồi'
-                      : isInspectorLocked
-                        ? (isInspecting ? 'Đang kiểm định' : 'Đã khóa')
-                        : assigned
-                          ? 'Đổi KTV'
-                          : 'Giao task';
-              const ActionIcon = waitingForDispatchInput
-                ? Clock
-                : waitingCenterApproval
-                  ? CalendarCheck
-                  : waitingSellerCounter
-                    ? CalendarSync
-                    : isInspectorLocked
-                      ? Lock
-                      : assigned
-                        ? UserCheck
-                        : UserPlus;
+              const actionLabel = waitingCenterApproval
+                ? (missedAppointment ? 'Hẹn lại với người bán' : 'Duyệt lịch hẹn')
+                : waitingSellerCounter
+                  ? 'Xem phản hồi'
+                  : isInspectorLocked
+                    ? (isInspecting ? 'Đang kiểm định' : 'Đã khóa')
+                    : assigned
+                      ? 'Đổi KTV'
+                      : 'Giao task';
+              const ActionIcon = waitingCenterApproval
+                ? CalendarCheck
+                : waitingSellerCounter
+                  ? CalendarSync
+                  : isInspectorLocked
+                    ? Lock
+                    : assigned
+                      ? UserCheck
+                      : UserPlus;
               return (
                 <tr key={order.id} role="row" className="grid grid-cols-2 items-center gap-3 px-4 py-3 transition hover:bg-slate-50/70 @[56rem]:table-row @[56rem]:p-0">
                   <td role="cell" className="hidden px-2 py-3 text-center font-mono text-slate-500 @[56rem]:table-cell">{index + 1}</td>
@@ -322,9 +316,21 @@ export function CenterDispatch({
                     ) : renderStatusBadge(order)}
                   </td>
                   <td role="cell" className="min-w-0 text-right @[56rem]:px-4 @[56rem]:py-3 @[56rem]:text-center">
+                    {waitingForDispatchInput ? (
+                      <span
+                        className="inline-flex items-center justify-center text-xs font-medium text-slate-400 select-none"
+                        title={
+                          waitingSellerAppt
+                            ? 'Người bán chưa chọn lịch hẹn tại nhà. Bạn cần đợi người bán đặt lịch trước khi duyệt và phân công KTV.'
+                            : 'Đang chờ người bán gửi hàng đến trung tâm kiểm định.'
+                        }
+                      >
+                        —
+                      </span>
+                    ) : (
                     <button
                       type="button"
-                      disabled={waitingForDispatchInput || isInspectorLocked}
+                      disabled={isInspectorLocked}
                       onClick={() => {
                         if (isInspectorLocked) return;
                         if (waitingCenterApproval || waitingSellerCounter) {
@@ -333,33 +339,30 @@ export function CenterDispatch({
                           handleOpenAssign(order);
                         }
                       }}
-                      className={`inline-flex min-h-9 w-full max-w-[9.5rem] items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition ${waitingForDispatchInput
-                        ? 'border-amber-200 bg-amber-50 text-amber-800 cursor-not-allowed opacity-80'
-                        : isInspectorLocked
-                          ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-90'
-                          : waitingCenterApproval
-                            ? 'border-amber-500 bg-amber-600 text-white hover:bg-amber-700 cursor-pointer shadow-xs'
-                            : waitingSellerCounter
-                              ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 cursor-pointer shadow-xs'
-                              : assigned
-                                ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
-                                : 'border-[#c34c36] bg-[#c34c36] text-white hover:bg-[#a63f2d] cursor-pointer'
+                      className={`inline-flex min-h-9 w-full max-w-full sm:w-auto sm:min-w-[7.5rem] items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-normal text-center leading-tight transition ${isInspectorLocked
+                        ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed opacity-90'
+                        : waitingCenterApproval
+                          ? 'border-amber-500 bg-amber-600 text-white hover:bg-amber-700 cursor-pointer shadow-xs'
+                          : waitingSellerCounter
+                            ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 cursor-pointer shadow-xs'
+                            : assigned
+                              ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer'
+                              : 'border-[#c34c36] bg-[#c34c36] text-white hover:bg-[#a63f2d] cursor-pointer'
                         }`}
                       title={
-                        waitingSellerAppt
-                          ? 'Người bán chưa chọn lịch hẹn tại nhà. Bạn cần đợi người bán đặt lịch trước khi duyệt và phân công KTV.'
-                          : isInspectorLocked
-                            ? 'Kỹ thuật viên đã xác nhận đơn hoặc đang đo kiểm thiết bị. Quyền đổi KTV đã được khóa để tránh không nhất quán dữ liệu.'
-                            : waitingCenterApproval
-                              ? (missedAppointment ? 'Gửi lịch kiểm định mới cho người bán.' : 'Người bán đã đề xuất lịch hẹn. Bấm để duyệt, gửi lại lịch hoặc từ chối.')
-                              : waitingSellerCounter
-                                ? 'Trung tâm đã gửi đề xuất lịch mới. Bấm để xem lại hoặc điều chỉnh.'
-                                : undefined
+                        isInspectorLocked
+                          ? 'Kỹ thuật viên đã xác nhận đơn hoặc đang đo kiểm thiết bị. Quyền đổi KTV đã được khóa để tránh không nhất quán dữ liệu.'
+                          : waitingCenterApproval
+                            ? (missedAppointment ? 'Gửi lịch kiểm định mới cho người bán.' : 'Người bán đã đề xuất lịch hẹn. Bấm để duyệt, gửi lại lịch hoặc từ chối.')
+                            : waitingSellerCounter
+                              ? 'Trung tâm đã gửi đề xuất lịch mới. Bấm để xem lại hoặc điều chỉnh.'
+                              : undefined
                       }
                     >
                       <ActionIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                      <span className="whitespace-nowrap">{actionLabel}</span>
+                      <span>{actionLabel}</span>
                     </button>
+                    )}
                   </td>
                 </tr>
               );
@@ -367,6 +370,7 @@ export function CenterDispatch({
           )}
         </tbody>
       </table>
+      </div>
 
       <footer className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-xs tabular-nums text-slate-600 sm:px-5">
         Hiển thị {filteredOrders.length} / {dispatchOrders.length} đơn trong hàng đợi

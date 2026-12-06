@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SystemWalletTab } from '../components/admin/SystemWalletTab';
+import { SystemWalletLalamoveSettlePanel } from '../components/admin/SystemWalletLalamoveSettlePanel';
 import { systemWalletService } from '../services/systemWalletService';
 import type { SystemWalletTransaction } from '../types';
 import {
@@ -455,4 +456,59 @@ test('internal commission transfers from escrow held funds are flagged and forma
     createdAt: '2026-11-26T22:49:09Z',
   });
   assert.equal(isInternalCommissionTransfer(holdItem), false);
+});
+
+test('LALAMOVE_SETTLEMENT maps to CARRIER_PAYOUT with negative carrier shipping line and Lalamove trace metadata', () => {
+  const item = toSystemWalletHistoryItem({
+    id: 105,
+    entryId: '105-1',
+    orderId: 'order-llm-1',
+    type: 'LALAMOVE_SETTLEMENT',
+    fundCategory: 'CARRIER_PAYOUT',
+    totalDelta: 42_000,
+    deltaAction: 'MINUS',
+    heldDelta: 0,
+    shippingDelta: -42_000,
+    revenueDelta: 0,
+    heldBalanceAfter: 0,
+    shippingBalanceAfter: 100_000,
+    revenueBalanceAfter: 0,
+    carrierFee: 42_000,
+    lalamoveOrderCode: 'LLM-ORDER-105',
+    lalamovePaymentCode: 'LLM-PAY-105',
+    settlementReference: 'BILL-2026-12-105',
+    breakdownDescription: 'Quyết toán cước Lalamove 42000.00 đ (Mã CT: BILL-2026-12-105).',
+    createdAt: '2026-12-03T01:00:00Z',
+  });
+
+  assert.equal(item.fundCategory, 'CARRIER_PAYOUT');
+  assert.equal(item.typeLabel, 'Quyết toán Lalamove');
+  assert.equal(item.isShipping, true);
+  assert.equal(item.signedDelta, -42_000);
+  assert.equal(item.transaction.lalamoveOrderCode, 'LLM-ORDER-105');
+  assert.equal(item.transaction.settlementReference, 'BILL-2026-12-105');
+  const lines = getSystemWalletBreakdownLines(item);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].delta, -42_000);
+  assert.match(lines[0].formattedText, /42\.000/);
+
+  const html = renderToStaticMarkup(createElement(SystemWalletTab));
+  assert.match(html, /Quyết toán Lalamove/);
+  assert.match(html, /Quyết toán cước Lalamove/);
+  assert.equal(typeof systemWalletService.getPendingLalamoveSettlements, 'function');
+  assert.equal(typeof systemWalletService.settleLalamoveShipments, 'function');
+});
+
+test('SystemWalletLalamoveSettlePanel keeps settled history inside panel and puts settle action at top without inline bottom form', () => {
+  const html = renderToStaticMarkup(
+    createElement(SystemWalletLalamoveSettlePanel, {
+      shippingBalance: 12_519_400,
+      onSettled: () => {},
+    })
+  );
+  assert.match(html, /Chờ quyết toán/);
+  assert.match(html, /Lịch sử đã quyết toán/);
+  assert.match(html, /Xác nhận quyết toán &amp; Trừ quỹ cước/);
+  assert.doesNotMatch(html, /lalamove-settle-modal-title/);
+  assert.doesNotMatch(html, /Mã chứng từ \/ Hóa đơn Lalamove/);
 });

@@ -47,7 +47,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
   const vi = lang === 'vi';
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [requestId] = useState<string>(() => createReportRequestId());
+  const [requestId, setRequestId] = useState<string>(() => createReportRequestId());
 
   // Parse buyer address / delivery address if stored as JSON
   const parsedBuyerDelivery = useMemo(() => {
@@ -178,11 +178,13 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
         leg: 'BUYER_TO_SELLER',
       });
 
-      if (shipment.status === 'CANCELLED') {
+      if (shipment.status === 'CANCELLED' || shipment.status === 'FAILED') {
+        setRequestId(createReportRequestId());
         setErrorMsg(
-          vi
+          shipment.lastError ||
+          (vi
             ? 'Hãng vận chuyển tạm thời chưa nhận chuyến hoàn này. Vui lòng thử lại sau ít phút.'
-            : 'The carrier could not accept this return shipment. Please try again in a few moments.'
+            : 'The carrier could not accept this return shipment. Please try again in a few moments.')
         );
         setIsSubmitting(false);
         return;

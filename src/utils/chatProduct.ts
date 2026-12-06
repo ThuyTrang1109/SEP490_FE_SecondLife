@@ -1,6 +1,7 @@
 import type { Listing } from '../types';
 import type { ChatRoomDto, SystemOfferPayload } from '../services/chatService';
 import { isPostRequiringInspection } from './listingInspection';
+import { isNegotiationExpired, isValidUUID } from './negotiationHelper';
 
 export type ChatProductListing = Omit<Listing, 'priceVnd'> & {
   priceVnd: number | null;
@@ -10,6 +11,15 @@ export const CHAT_PRODUCT_PLACEHOLDER = '/product-placeholder.svg';
 
 export function normalizeChatPostStatus(status?: string | null): string {
   return status?.trim().toUpperCase() || 'UNKNOWN';
+}
+
+export function resolveChatPostStatus(roomStatus?: string | null, detailStatus?: string | null): string {
+  const status = normalizeChatPostStatus(roomStatus);
+  // Post detail also reports Hub returns that are tracked separately from the room's post status.
+  if ((status === 'ACTIVE' || status === 'RESERVED') && normalizeChatPostStatus(detailStatus) === 'RETURNING') {
+    return 'RETURNING';
+  }
+  return status;
 }
 
 export function getChatPostStatusBadge(status?: string | null, lang: 'vi' | 'en' = 'vi'): {
@@ -28,6 +38,12 @@ export function getChatPostStatusBadge(status?: string | null, lang: 'vi' | 'en'
     case 'PAYMENT_PENDING':
       return {
         label: lang === 'vi' ? 'Chờ thanh toán' : 'Payment pending',
+        className: 'bg-amber-50 text-amber-800 border-amber-300',
+        isClosed: true,
+      };
+    case 'RETURNING':
+      return {
+        label: lang === 'vi' ? 'Đang hoàn hàng về người bán' : 'Returning to seller',
         className: 'bg-amber-50 text-amber-800 border-amber-300',
         isClosed: true,
       };
@@ -136,6 +152,6 @@ export function getChatProductActions(
 }
 
 export function canBuyChatOffer(postStatus: string | null | undefined, offer: Omit<SystemOfferPayload, 'type'>): boolean {
-  return offer.status === 'ACCEPTED' && Boolean(offer.negotiationId)
+  return offer.status === 'ACCEPTED' && isValidUUID(offer.negotiationId) && !isNegotiationExpired(offer)
     && getChatProductActions(postStatus, offer.price, offer.negotiationId).canBuy;
 }

@@ -69,6 +69,11 @@ import { getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../utils/sellerHighValueInspection';
 import { shippingService, type ShippingParcel } from '../services/shippingService';
 import { getPostReturnStatus } from '../utils/orderUtils';
+import {
+  resolveSellerReservedListingBadge,
+  type SellerInspectionSnapshot,
+  type SellerOrderSnapshot,
+} from '../utils/listingReservationStatus';
 import { userReportService, type SellerOrderDisputeDto } from '../services/userReportService';
 
 interface SellerDashboardViewProps {
@@ -119,7 +124,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'active' | 'pending' | 'draft' | 'rejected' | 'reserved' | 'sold'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
-  const [draftToDelete, setDraftToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [draftToDelete, setDraftToDelete] = useState<{ id: string; title: string; kind?: 'draft' | 'pending_inspection' } | null>(null);
   const [deletingDraftId, setDeletingDraftId] = useState<string | null>(null);
   const [toastNotice, setToastNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [sellerDisputes, setSellerDisputes] = useState<SellerOrderDisputeDto[]>([]);
@@ -133,6 +138,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const [inspectionRefresh, setInspectionRefresh] = useState(0);
   const sellerId = currentUser?.id;
   const inspectionByPost = inspectionFeed?.sellerId === sellerId ? inspectionFeed?.byPost : undefined;
+  const isWaitingInitialInspectionFeed = Boolean(sellerId) && inspectionByPost === undefined;
   const resultInspection = resultListing ? inspectionByPost?.get(resultListing.id) : undefined;
 
   useEffect(() => {
@@ -143,7 +149,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
         .then((byPost) => {
           if (!controller.signal.aborted) setInspectionFeed({ sellerId, byPost });
         })
-        .catch(() => { });
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setInspectionFeed((prev) => (prev?.sellerId === sellerId ? prev : { sellerId, byPost: new Map() }));
+          }
+        });
     }, 0);
     return () => {
       window.clearTimeout(timer);
@@ -159,16 +169,35 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const executeDeleteDraft = async () => {
     if (!draftToDelete) return;
     const postId = draftToDelete.id;
+    const isPendingCancel = draftToDelete.kind === 'pending_inspection';
     try {
       setDeletingDraftId(postId);
-      await postService.deleteDraft(postId);
-      setMyServerPosts((prev) => prev.filter((p) => p.id !== postId));
-      onDeleteListing?.(postId);
-      showToastNotice('success', lang === 'vi' ? 'Đã xóa bản nháp thành công!' : 'Draft deleted successfully!');
+      if (isPendingCancel) {
+        await postService.cancelPendingInspection(postId);
+        setMyServerPosts((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, backendStatus: 'CANCELLED', status: 'cancelled' as any } : p))
+        );
+        showToastNotice(
+          'success',
+          lang === 'vi'
+            ? 'Đã hủy tin chờ kiểm định! Bạn có thể đăng lại sản phẩm mà không bị báo trùng.'
+            : 'Pending inspection post cancelled! You can re-list without duplicate conflicts.'
+        );
+        setInspectionRefresh((previous) => previous + 1);
+      } else {
+        await postService.deleteDraft(postId);
+        setMyServerPosts((prev) => prev.filter((p) => p.id !== postId));
+        onDeleteListing?.(postId);
+        showToastNotice('success', lang === 'vi' ? 'Đã xóa bản nháp thành công!' : 'Draft deleted successfully!');
+      }
       setDraftToDelete(null);
       fetchSellerData();
     } catch (err: any) {
-      const msg = err?.message || (lang === 'vi' ? 'Không thể xóa bản nháp' : 'Failed to delete draft');
+      const msg =
+        err?.message ||
+        (isPendingCancel
+          ? (lang === 'vi' ? 'Không thể hủy tin chờ kiểm định' : 'Failed to cancel pending inspection post')
+          : (lang === 'vi' ? 'Không thể xóa bản nháp' : 'Failed to delete draft'));
       showToastNotice('error', msg);
     } finally {
       setDeletingDraftId(null);
@@ -181,6 +210,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const [accountHolder, setAccountHolder] = useState(currentUser?.bankAccount?.accountHolder || currentUser?.name || '');
   const [sellerWalletBalance, setSellerWalletBalance] = useState<number | null>(null);
   const [sellerEscrowHeldBalance, setSellerEscrowHeldBalance] = useState<number | null>(null);
+  const [sellerOrdersByPost, setSellerOrdersByPost] = useState<Record<string, SellerOrderSnapshot>>({});
+  const [sellerInspectionsByPost, setSellerInspectionsByPost] = useState<Record<string, SellerInspectionSnapshot>>({});
   const [payoutSuccessMsg, setPayoutSuccessMsg] = useState<string | null>(null);
   const [isSellerReviewsOpen, setIsSellerReviewsOpen] = useState(false);
 
@@ -553,10 +584,42 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             })
             .reduce((sum: number, o: any) => sum + Number(o.finalPrice || o.amount || 0), 0);
           setSellerEscrowHeldBalance(heldTotal);
+          const ordersByPost: Record<string, SellerOrderSnapshot> = {};
+          for (const o of allSellerOrders) {
+            const postId = String(o?.postId || o?.post?.id || '');
+            if (!postId) continue;
+            const prev = ordersByPost[postId];
+            if (!prev || getSortablePostTimestamp(o as any) >= getSortablePostTimestamp(prev as any)) {
+              ordersByPost[postId] = {
+                postId,
+                status: o.status,
+                escrowStatus: o.escrowStatus,
+                createdAt: o.createdAt,
+                updatedAt: o.updatedAt,
+              };
+            }
+          }
+          setSellerOrdersByPost(ordersByPost);
         } catch {
           // keep fallback value
         }
       })();
+
+      inspectorService.getMySellerOrders(0, 50)
+        .then((res) => {
+          const items = (res as any)?.items || (res as any)?.content || [];
+          const inspMap: Record<string, SellerInspectionSnapshot> = {};
+          for (const insp of items) {
+            const postId = String(insp?.postId || '');
+            if (!postId) continue;
+            const prev = inspMap[postId];
+            if (!prev || getSortablePostTimestamp(insp as any) >= getSortablePostTimestamp(prev as any)) {
+              inspMap[postId] = insp;
+            }
+          }
+          setSellerInspectionsByPost(inspMap);
+        })
+        .catch(() => { });
 
       reputationService.getMyReputation()
         .then((rep) => {
@@ -614,7 +677,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
           const loc = extractWardAndCity(sellerAddr);
 
           const isDraft = p.status === 'DRAFT';
-          const returnStatus = p.status === 'ACTIVE' ? null : getPostReturnStatus(p, orders, sellerDisputes);
+          const returnStatus = ['ACTIVE', 'RESERVED', 'PAYMENT_PENDING'].includes(p.status)
+            ? null
+            : getPostReturnStatus(p, orders, sellerDisputes);
           const isReturning = p.status === 'RETURNING' || Boolean(returnStatus?.isReturning);
           const isReturned = p.status === 'RETURNED' || (!isReturning && Boolean(returnStatus?.isReturned));
           const isSold = !isReturning && !isReturned && String(p.status || '').toUpperCase() === 'SOLD';
@@ -870,17 +935,23 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     return false;
   }, [inspectionByPost, highValueThreshold]);
 
-  // Tin đăng thông thường và bản nháp (loại bỏ hoàn toàn các đơn giá trị cao)
+  // Tin đăng thông thường và bản nháp (loại bỏ hoàn toàn các đơn giá trị cao và tin đã hủy)
   const normalListings = React.useMemo(() => {
-    return combinedListings.filter((l) => !isHighValueListing(l));
+    return combinedListings.filter((l) => l.backendStatus !== 'CANCELLED' && !isHighValueListing(l));
   }, [combinedListings, isHighValueListing]);
 
   // Danh sách sản phẩm kiểm định giá trị cao
   const highValueListings = React.useMemo(() => {
     const list: Listing[] = [];
     const seenIds = new Set<string>();
+    const cancelledIds = new Set<string>();
 
     for (const l of combinedListings) {
+      if (l.backendStatus === 'CANCELLED') {
+        cancelledIds.add(l.id);
+        seenIds.add(l.id);
+        continue;
+      }
       if (isHighValueListing(l)) {
         list.push(l);
         seenIds.add(l.id);
@@ -889,7 +960,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
     if (inspectionByPost) {
       inspectionByPost.forEach((insp, pId) => {
-        if (!seenIds.has(pId)) {
+        if (!seenIds.has(pId) && !cancelledIds.has(pId)) {
           list.push({
             id: pId,
             categoryId: (insp as any).categoryId || 'home_appliances',
@@ -1156,7 +1227,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       } else if (item.status === 'active' || item.backendStatus === 'ACTIVE') {
         label = vi ? '● Đang bán' : '● Active';
       } else if (item.backendStatus === 'RESERVED' || item.backendStatus === 'PAYMENT_PENDING') {
-        label = vi ? '● Đã cọc ký quỹ' : '● Escrow Deposited';
+        const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => o.listingId === item.id || (o as any).postId === item.id) as SellerOrderSnapshot | undefined);
+        const inspSnap = sellerInspectionsByPost[item.id] ?? insp;
+        label = `● ${resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap).label}`;
       } else if (item.backendStatus === 'RETURNING') {
         label = vi ? '● Đang hoàn trả' : '● Returning';
       } else if (item.backendStatus === 'RETURNED') {
@@ -1178,6 +1251,16 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       return {
         label: vi ? '● Không đạt tiêu chuẩn' : '● Inspection Failed',
         colorClass: 'bg-rose-600 text-white shadow-2xs',
+      };
+    }
+
+    const inspStatus = String(insp?.status || '').toUpperCase();
+    if (inspStatus === 'PAYMENT_EXPIRED' || inspStatus === 'CANCELLED') {
+      return {
+        label: inspStatus === 'PAYMENT_EXPIRED'
+          ? (vi ? '● Hết hạn thanh toán' : '● Payment Expired')
+          : (vi ? '● Đã hủy kiểm định' : '● Inspection Cancelled'),
+        colorClass: 'bg-slate-200 text-slate-800 shadow-2xs',
       };
     }
 
@@ -1203,7 +1286,6 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     }
 
     // 4. Kiểm định tại Trung tâm / Hub (AT_CENTER)
-    const inspStatus = String(insp?.status || '').toUpperCase();
     const isUnpaid = !insp || inspStatus === 'PENDING' || inspStatus === 'WAITING_FEE_PAYMENT';
 
     if (isUnpaid) {
@@ -1799,7 +1881,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                     <span>{tab.label}</span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                       }`}>
-                      {tab.count}
+                      {isWaitingInitialInspectionFeed ? '…' : tab.count}
                     </span>
                   </button>
                 );
@@ -1807,7 +1889,14 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             </div>
           </div>
 
-          {filteredHighValueListings.length === 0 ? (
+          {isWaitingInitialInspectionFeed ? (
+            <div className="text-center py-12 bg-[#faf8f5] rounded-2xl border border-dashed border-amber-200 space-y-3">
+              <Loader2 className="w-8 h-8 text-amber-600 animate-spin mx-auto" />
+              <p className="text-sm font-bold text-[#24263e]">
+                {lang === 'vi' ? 'Đang tải trạng thái kiểm định từ hệ thống...' : 'Loading inspection status from server...'}
+              </p>
+            </div>
+          ) : filteredHighValueListings.length === 0 ? (
             <div className="text-center py-12 bg-[#faf8f5] rounded-2xl border border-dashed border-gray-200 space-y-3">
               <ShieldCheck className="w-10 h-10 text-amber-500 mx-auto" />
               <p className="text-sm font-bold text-[#24263e]">
@@ -1824,6 +1913,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
               {paginatedHighValueListings.map((item) => {
                 const stage = getHighValueItemStage(item);
                 const insp = getItemInspectionOrder(item);
+                const inspStatus = String(insp?.status || '').toUpperCase();
+                const isClosedPreListing = item.backendStatus === 'PENDING_INSPECTION' && (inspStatus === 'PAYMENT_EXPIRED' || inspStatus === 'CANCELLED');
                 const appointmentStage = getPreListingHomeAppointmentStage(insp);
                 const canPublish = item.backendStatus === 'READY_TO_PUBLISH';
                 const canTrackInspection = item.backendStatus === 'PENDING_INSPECTION' || canPublish
@@ -1937,7 +2028,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                             ? (lang === 'vi' ? 'Theo dõi quy trình hoàn tất & lên sàn' : 'Track Publish')
                             : stage === 'failed'
                               ? (lang === 'vi' ? 'Xem biên bản không đạt & thủ tục hoàn hàng' : 'Return Process')
-                              : (lang === 'vi' ? 'Tiếp tục quy trình nộp phí / đặt lịch kiểm định' : 'Resume Inspection')
+                              : isClosedPreListing
+                                ? (lang === 'vi' ? 'Tạo lại yêu cầu kiểm định mới cho sản phẩm' : 'Re-inspect')
+                                : (lang === 'vi' ? 'Tiếp tục quy trình nộp phí / đặt lịch kiểm định' : 'Resume Inspection')
                         }
                       >
                         {stage === 'failed' ? (
@@ -1950,9 +2043,23 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                             ? (lang === 'vi' ? 'Theo dõi tiến trình' : 'Track Publish')
                             : stage === 'failed'
                               ? (lang === 'vi' ? 'Thủ tục hoàn hàng' : 'Return Process')
-                              : (lang === 'vi' ? 'Tiếp tục kiểm định' : 'Resume Inspection')}
+                              : isClosedPreListing
+                                ? (lang === 'vi' ? 'Kiểm định lại' : 'Re-inspect')
+                                : (lang === 'vi' ? 'Tiếp tục kiểm định' : 'Resume Inspection')}
                         </span>
                       </button>}
+
+                      {isClosedPreListing && (
+                        <button
+                          type="button"
+                          onClick={() => setDraftToDelete({ id: item.id, title: item.title, kind: 'pending_inspection' })}
+                          className="h-9 px-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shadow-2xs shrink-0"
+                          title={lang === 'vi' ? 'Hủy tin chờ kiểm định này để đăng lại tin mới không bị báo trùng' : 'Cancel pending inspection listing'}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{lang === 'vi' ? 'Hủy tin' : 'Cancel'}</span>
+                        </button>
+                      )}
 
                       {hasPreListingInspectionResult(insp) && (
                         <button
@@ -2181,6 +2288,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   inspectionByPost?.get(item.id),
                   orders,
                 );
+                const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => o.listingId === item.id || (o as any).postId === item.id) as SellerOrderSnapshot | undefined);
+                const inspSnap = sellerInspectionsByPost[item.id] ?? inspectionByPost?.get(item.id);
+                const reservedBadge = resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap);
                 const detailListing = sellerInspectionState.passed
                   ? {
                       ...item,
@@ -2215,7 +2325,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                                     ? 'bg-slate-700 text-white'
                                     : item.status === 'active'
                                       ? 'bg-[#24263e] text-white'
-                                      : 'bg-[#c34c36] text-white'
+                                      : reservedBadge.colorClass
                           }`}>
                           {item.backendStatus === 'REJECTED'
                             ? (lang === 'vi' ? 'Bị từ chối' : 'Rejected')
@@ -2233,7 +2343,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                                         ? (lang === 'vi' ? 'Đã bán' : 'Sold')
                                         : item.status === 'active'
                                           ? (lang === 'vi' ? 'Đang bán' : 'Active')
-                                          : (lang === 'vi' ? 'Đã cọc ký quỹ' : 'Escrow Deposited')}
+                                          : reservedBadge.label}
                         </span>
                         {sellerInspectionState.passed && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-2xs">
@@ -2677,13 +2787,19 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             </div>
 
             <h3 className="text-lg font-black text-slate-900 mb-2">
-              {lang === 'vi' ? 'Xác nhận xóa bản nháp' : 'Confirm Draft Deletion'}
+              {draftToDelete.kind === 'pending_inspection'
+                ? (lang === 'vi' ? 'Xác nhận hủy tin chờ kiểm định' : 'Confirm Listing Cancellation')
+                : (lang === 'vi' ? 'Xác nhận xóa bản nháp' : 'Confirm Draft Deletion')}
             </h3>
 
             <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-              {lang === 'vi'
-                ? `Bạn có chắc chắn muốn xóa bản nháp "${draftToDelete.title || 'bài đăng'}" không? Thao tác này sẽ xóa vĩnh viễn dữ liệu và không thể hoàn tác.`
-                : `Are you sure you want to delete draft "${draftToDelete.title || 'post'}"? This action is permanent and cannot be undone.`}
+              {draftToDelete.kind === 'pending_inspection'
+                ? (lang === 'vi'
+                  ? `Bạn có chắc muốn hủy tin "${draftToDelete.title || 'bài đăng'}" không? Sau khi hủy, bạn có thể đăng lại sản phẩm mới mà không bị báo trùng.`
+                  : `Are you sure you want to cancel "${draftToDelete.title || 'post'}"? You will be able to re-list without duplicate detection.`)
+                : (lang === 'vi'
+                  ? `Bạn có chắc chắn muốn xóa bản nháp "${draftToDelete.title || 'bài đăng'}" không? Thao tác này sẽ xóa vĩnh viễn dữ liệu và không thể hoàn tác.`
+                  : `Are you sure you want to delete draft "${draftToDelete.title || 'post'}"? This action is permanent and cannot be undone.`)}
             </p>
 
             <div className="grid grid-cols-2 gap-3 w-full">
@@ -2707,7 +2823,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 ) : (
                   <Trash2 className="w-4 h-4 text-white" />
                 )}
-                <span>{lang === 'vi' ? 'Xóa vĩnh viễn' : 'Delete Draft'}</span>
+                <span>
+                  {draftToDelete.kind === 'pending_inspection'
+                    ? (lang === 'vi' ? 'Xác nhận hủy tin' : 'Confirm Cancel')
+                    : (lang === 'vi' ? 'Xóa vĩnh viễn' : 'Delete Draft')}
+                </span>
               </button>
             </div>
           </div>

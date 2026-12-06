@@ -330,8 +330,23 @@ export const isInspectionReturningToSeller = (order: any): boolean => {
 
   const isPreListingCompleted = order.inspectionScope === 'PRE_LISTING' && status === 'COMPLETED';
 
+  const hasPhysicalHubMovement = Boolean(
+    order.conditionScore != null ||
+    order.feeSettledAt ||
+    order.shippingDeliveredAt ||
+    order.inspectedAt ||
+    order.hubReceivedAt ||
+    (Array.isArray(order.shipments) &&
+      order.shipments.some(
+        (s: any) =>
+          s &&
+          s.leg === 'SELLER_TO_CENTER' &&
+          !['CANCELLED', 'CANCELED', 'FAILED', 'EXPIRED'].includes(String(s.status || '').toUpperCase())
+      ))
+  );
+
   return isBuyerRejected || isInspectionFailed || isPreListingCompleted
-    || ['CANCELLED', 'CANCELED', 'REJECTED'].includes(status);
+    || (['CANCELLED', 'CANCELED', 'REJECTED'].includes(status) && hasPhysicalHubMovement);
 };
 
 export interface PostReturnStatus {
@@ -425,7 +440,10 @@ export const getPostReturnStatus = (
     }
   }
 
-  const checkList = collectListingOrders(additionalOrders);
+  const checkList = [...collectListingOrders(additionalOrders)].sort(
+    (a, b) => getSortableOrderTimestamp(b) - getSortableOrderTimestamp(a)
+  );
+  let hasNewerActiveOrder = false;
 
   for (const ord of checkList) {
     if (!ord) continue;
@@ -463,18 +481,24 @@ export const getPostReturnStatus = (
           ord.sellerReturnConfirmedAt ||
           ord.receiptConfirmedAt
         );
-        return {
-          isReturning: !isCompleted,
-          isReturned: isCompleted,
-          orderId: ord.id,
-          reportId: ret.reportId,
-        };
+        if (!isCompleted || !hasNewerActiveOrder) {
+          return {
+            isReturning: !isCompleted,
+            isReturned: isCompleted,
+            orderId: ord.id,
+            reportId: ret.reportId,
+          };
+        }
+        continue;
       }
 
       const shipment = latestReturnShipment(ord, ord.shipments);
       if (shipment) {
         const isDelivered = isReturnShipmentDelivered(shipment);
-        return { isReturning: !isDelivered, isReturned: isDelivered, orderId: ord.id };
+        if (!isDelivered || !hasNewerActiveOrder) {
+          return { isReturning: !isDelivered, isReturned: isDelivered, orderId: ord.id };
+        }
+        continue;
       }
 
       if (isInspectionReturningToSeller(ord)) {
@@ -483,12 +507,29 @@ export const getPostReturnStatus = (
 
       if (isAtHomeInspection(ord) && !ord.shippingDeliveredAt) continue;
 
-      // 2d. Đơn hoàn tiền sau khi giao (REFUNDED, REFUNDED_TO_BUYER, RETURNED)
+      // 2d. Đơn hoàn tiền sau khi giao (REFUNDED, REFUNDED_TO_BUYER, RETURNED) — chỉ coi là hoàn trả nếu hàng đã từng giao đi
       const esc = String(ord.escrowStatus || '').toUpperCase();
       const bStat = String(ord.backendStatus || ord.status || '').toUpperCase();
-      if (esc === 'REFUNDED' || esc === 'REFUNDED_TO_BUYER' || bStat === 'RETURNED' || (bStat === 'REFUNDED' && ord.shippingDeliveredAt)) {
+      const hasShippedToBuyerOrHub = Boolean(
+        ord.shippingDeliveredAt ||
+        (Array.isArray(ord.shipments) &&
+          ord.shipments.some(
+            (s: any) => s && !['CANCELLED', 'CANCELED', 'FAILED', 'EXPIRED'].includes(String(s.status || '').toUpperCase())
+          ))
+      );
+      if (bStat === 'RETURNED' || ((esc === 'REFUNDED' || esc === 'REFUNDED_TO_BUYER' || bStat === 'REFUNDED') && hasShippedToBuyerOrHub)) {
         const isDelivered = Boolean(ord.sellerReturnConfirmedAt || ord.returnDeliveredAt || ord.receiptConfirmedAt);
-        return { isReturning: !isDelivered, isReturned: isDelivered, orderId: ord.id };
+        if (!isDelivered || !hasNewerActiveOrder) {
+          return { isReturning: !isDelivered, isReturned: isDelivered, orderId: ord.id };
+        }
+        continue;
+      }
+
+      const isTerminalCancelled =
+        ['CANCELLED', 'CANCELED', 'EXPIRED', 'PAYMENT_EXPIRED', 'REJECTED', 'FAILED', 'REFUNDED', 'REFUNDED_TO_BUYER'].includes(bStat) ||
+        ['REFUNDED', 'REFUNDED_TO_BUYER', 'CANCELLED'].includes(esc);
+      if (!isTerminalCancelled) {
+        hasNewerActiveOrder = true;
       }
     }
   }

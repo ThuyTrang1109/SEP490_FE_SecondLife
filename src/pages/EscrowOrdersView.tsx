@@ -1634,7 +1634,9 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
                 ...currentReturn,
                 shipmentId: effectiveReturnShipment?.shipmentId || currentReturn.shipmentId,
                 shipmentStatus: effectiveReturnShipment?.status || currentReturn.shipmentStatus,
+                providerStatus: effectiveReturnShipment?.providerStatus ?? currentReturn.providerStatus,
                 orderCode: effectiveReturnShipment?.orderCode ?? currentReturn.orderCode,
+                canRebook: effectiveReturnShipment?.canRebook ?? currentReturn.canRebook,
               } : undefined,
             };
             const payoutData = getOrderFinanceLookup(ord)
@@ -1668,7 +1670,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
                 savedAppointment={savedAppointment}
                 ordShipment={ordShipment}
                 buyerInspectionStage={buyerInspectionStage}
-                onBookOrderReturn={canCreateApprovedOrderReturn(ord, currentUser?.id) ? () => promptOrderReturn(ord) : undefined}
+                onBookOrderReturn={canCreateApprovedOrderReturn(cardOrder, currentUser?.id) ? () => promptOrderReturn(cardOrder) : undefined}
                 onTrackReturnShipment={() => {
                   setTrackingOrder(cardOrder);
                   setTrackingShipmentId(cardOrder.orderReturn?.shipmentId || effectiveReturnShipment?.shipmentId || undefined);
@@ -1925,6 +1927,13 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
           }}
           onDirectShipmentChanged={(shipment) => applyDirectShipment(trackingOrder.id, shipment)}
           onInboundShipmentLoaded={isOrderSeller(trackingOrder) ? saveSellerInboundShipment : undefined}
+          onRebookReturnShipment={!isOrderSeller(trackingOrder) && trackingOrder.orderReturn?.reportId && !trackingOrder.orderReturn.refundedAt
+            ? (targetOrder) => {
+                setTrackingOrder(null);
+                setTrackingShipmentId(undefined);
+                promptOrderReturn(targetOrder);
+              }
+            : undefined}
           initialShipmentId={trackingShipmentId}
         />
       )}

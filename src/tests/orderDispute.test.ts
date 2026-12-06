@@ -7,7 +7,9 @@ import { OrderStatusBadge } from '../components/orders/OrderStatusBadge';
 import { orderFeedItemToRaw } from '../services/orderFeedService';
 import { mapEscrowOrder } from '../utils/mapEscrowOrder';
 import type { EscrowOrder, ShipmentBackend } from '../types';
-import { canOpenOrderDispute, canCreateApprovedOrderReturn, getApprovedReturnLabel, formatDisputeReason, formatDisputeStatus, formatDisputeDateTime, getOrderEscrowHoldNotice, getSellerDisputeResponseState, isOrderDisputed, isOrderEscrowOnHold } from '../utils/orders/orderDispute';
+import { canOpenOrderDispute, canCreateApprovedOrderReturn, getApprovedReturnLabel, formatDisputeReason, formatDisputeStatus, formatDisputeDateTime, getOrderEscrowHoldNotice, getSellerDisputeResponseState, isOrderDisputed, isOrderEscrowOnHold, isRebookableOrderReturn } from '../utils/orders/orderDispute';
+import { canBuyerRebookReturnShipment } from '../utils/lalamoveTracking';
+import { OrderReturnPanel } from '../components/orders/OrderReturnPanel';
 import { resolveAppRoute } from '../app/router/paths';
 
 const delivery = Date.parse('2026-11-22T03:00:00Z');
@@ -102,6 +104,36 @@ test('approved order return replaces the dispute label and allows only the buyer
   assert.match(getApprovedReturnLabel(shipment, 'vi'), /Chờ hoàn tiền/);
   assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: shipment }, 'buyer'), false);
   assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: { ...shipment, shipmentStatus: 'CANCELLED' } }, 'buyer'), true);
+  assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: { ...shipment, shipmentStatus: 'FAILED' } }, 'buyer'), false);
+  assert.equal(getApprovedReturnLabel({ ...shipment, shipmentStatus: 'FAILED' }, 'vi'), 'Vận đơn hoàn cần đối soát');
+  const rejectedReturn = { ...shipment, shipmentStatus: 'FAILED', providerStatus: 'REJECTED', canRebook: true };
+  assert.equal(isRebookableOrderReturn(rejectedReturn), true);
+  assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: rejectedReturn }, 'buyer'), true);
+  assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: rejectedReturn }, 'seller'), false);
+  assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: { ...rejectedReturn, canRebook: false } }, 'buyer'), false);
+  assert.match(getApprovedReturnLabel(rejectedReturn, 'vi'), /Lalamove từ chối vận đơn hoàn · Chờ tạo lại/);
+  assert.match(getApprovedReturnLabel({ ...rejectedReturn, providerStatus: 'EXPIRED' }, 'vi'), /hết hạn tìm tài xế · Chờ tạo lại/);
+  const panelHtml = renderToStaticMarkup(createElement(OrderReturnPanel, {
+    orderReturn: rejectedReturn,
+    lang: 'vi',
+    onBook: () => {},
+    onTrack: () => {},
+  }));
+  assert.match(panelHtml, /Tạo lại vận đơn hoàn/);
+  const failedReturnShipment = {
+    shipmentId: 'ret-1',
+    orderId: order.id,
+    leg: 'BUYER_TO_SELLER',
+    orderCode: '3643549994520924393',
+    status: 'FAILED',
+    providerStatus: 'REJECTED',
+    expectedDeliveryTime: null,
+    deliveredAt: null,
+  };
+  assert.equal(canBuyerRebookReturnShipment(failedReturnShipment, [failedReturnShipment], []), true);
+  assert.equal(canBuyerRebookReturnShipment(failedReturnShipment, [failedReturnShipment], [{
+    id: 'ev-1', shipmentId: 'ret-1', type: 'WEBHOOK', status: 'PICKED_UP', occurredAt: '2026-12-06T08:00:00Z', reason: null,
+  }]), false);
   assert.equal(getApprovedReturnLabel({ ...shipment, refundedAt: '2026-11-22T05:00:00Z' }, 'vi'), 'Đã hoàn tiền');
 });
 

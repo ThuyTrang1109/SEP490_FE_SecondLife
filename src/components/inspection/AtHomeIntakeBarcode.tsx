@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { Barcode, Copy, Check, CheckCircle2, ShieldCheck, QrCode, AlertCircle, Clock } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import JsBarcode from 'jsbarcode';
+import { Barcode, Copy, Check, CheckCircle2, ShieldCheck, QrCode, Clock } from 'lucide-react';
 import { ScannableQRCode } from '../common/ScannableQRCode';
 import { canInspectorCheckIn } from '../../utils/inspectionAppointmentTime';
 
@@ -41,8 +42,8 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
   format = 'barcode',
 }) => {
   const [copied, setCopied] = useState(false);
+  const barcodeSvgRef = useRef<SVGSVGElement>(null);
   const intakeCode = useMemo(() => getAtHomeIntakeCode(orderId), [orderId]);
-  const bars = useMemo(() => format === 'barcode' ? generateBarcodeBars(intakeCode) : [], [format, intakeCode]);
   const isQr = format === 'qr';
 
   const isTimeExpired = useMemo(() => {
@@ -51,6 +52,23 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
     if (!appointmentTime) return false;
     return canInspectorCheckIn(appointmentTime).expired === true;
   }, [isArrived, isExpired, appointmentTime]);
+
+  useEffect(() => {
+    if (isQr || isTimeExpired || isArrived || !barcodeSvgRef.current) return;
+    try {
+      JsBarcode(barcodeSvgRef.current, intakeCode, {
+        format: 'CODE128',
+        lineColor: '#0f172a',
+        background: '#ffffff',
+        width: 2,
+        height: 52,
+        margin: 10,
+        displayValue: false,
+      });
+    } catch (err) {
+      console.warn('JsBarcode render error:', err);
+    }
+  }, [intakeCode, isQr, isTimeExpired, isArrived]);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -124,10 +142,13 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
         {isQr ? (
           <ScannableQRCode value={orderId} size={128} className="mx-auto" allowRemoteFallback={false} />
         ) : (
-          <div className="h-10 w-full max-w-[260px] mx-auto flex items-center justify-center gap-[2.5px] overflow-hidden px-1">
-            {bars.map((width, i) => (
-              <div key={i} className="h-full bg-slate-900" style={{ width: `${width}px` }} />
-            ))}
+          <div className="w-full flex items-center justify-center overflow-x-auto">
+            <svg
+              ref={barcodeSvgRef}
+              role="img"
+              aria-label={`Barcode ${intakeCode}`}
+              className="max-w-full h-14"
+            />
           </div>
         )}
         <span className="font-mono text-xs text-slate-800 font-black tracking-[0.25em] block select-all">

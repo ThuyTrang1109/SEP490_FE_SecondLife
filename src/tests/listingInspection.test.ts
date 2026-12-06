@@ -5,6 +5,8 @@ import {
   isListingInspectionPassed,
   resolveSellerListingInspectionState,
   getListingInspectionBadgeText,
+  formatRelativeInspectionAge,
+  getListingInspectionRecency,
 } from '../utils/listingInspection';
 
 test('isOrderInspectionVerdictPassed detects passed inspections correctly', () => {
@@ -124,4 +126,65 @@ test('getListingInspectionBadgeText formats AT_HOME, AT_CENTER, and generic insp
   assert.equal(getListingInspectionBadgeText('AT_CENTER', 'vi'), 'Đã đạt kiểm định tại Hub');
   assert.equal(getListingInspectionBadgeText(undefined, 'vi'), 'Đã đạt kiểm định');
   assert.equal(getListingInspectionBadgeText('AT_HOME', 'en', true), 'Home Inspected');
+});
+
+test('formatRelativeInspectionAge formats days, weeks, and months accurately in Vietnamese', () => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const now = Date.parse('2026-12-05T10:00:00Z');
+  assert.equal(formatRelativeInspectionAge(now - 3600_000, 'vi', now), 'Hôm nay');
+  assert.equal(formatRelativeInspectionAge(now - dayMs, 'vi', now), '1 ngày trước');
+  assert.equal(formatRelativeInspectionAge(now - 7 * dayMs, 'vi', now), '1 tuần trước');
+  assert.equal(formatRelativeInspectionAge(now - 31 * dayMs, 'vi', now), '1 tháng trước');
+  assert.equal(formatRelativeInspectionAge(now - 61 * dayMs, 'vi', now), '2 tháng trước');
+});
+
+test('getListingInspectionRecency enforces 60-day re-inspection window', () => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const now = Date.parse('2026-12-05T10:00:00Z');
+
+  // Within 60 days (1 day ago) -> blocked, within cooldown
+  const withinCooldown = getListingInspectionRecency(
+    {
+      isInspected: true,
+      inspectedAt: new Date(now - dayMs).toISOString(),
+      status: 'active',
+    },
+    'vi',
+    now,
+  );
+  assert.equal(withinCooldown.isInspected, true);
+  assert.equal(withinCooldown.isWithinCooldown, true);
+  assert.equal(withinCooldown.canRequestReinspection, false);
+  assert.equal(withinCooldown.remainingDays, 59);
+  assert.equal(withinCooldown.relativeLabel, '1 ngày trước');
+  assert.match(withinCooldown.summaryText, /vào ngày 4 tháng 12 \(1 ngày trước\)/);
+
+  // Over 60 days (61 days ago) and unsold -> eligible for re-inspection with confirm text
+  const eligible = getListingInspectionRecency(
+    {
+      isInspected: true,
+      inspectedAt: new Date(now - 61 * dayMs).toISOString(),
+      status: 'active',
+    },
+    'vi',
+    now,
+  );
+  assert.equal(eligible.isInspected, true);
+  assert.equal(eligible.isWithinCooldown, false);
+  assert.equal(eligible.canRequestReinspection, true);
+  assert.equal(eligible.relativeLabel, '2 tháng trước');
+  assert.match(eligible.confirmReinspectionMessage, /bạn có thật sự muốn tái kiểm định/i);
+
+  // Over 60 days but SOLD -> cannot request re-inspection
+  const sold = getListingInspectionRecency(
+    {
+      isInspected: true,
+      inspectedAt: new Date(now - 65 * dayMs).toISOString(),
+      backendStatus: 'SOLD',
+    },
+    'vi',
+    now,
+  );
+  assert.equal(sold.isWithinCooldown, false);
+  assert.equal(sold.canRequestReinspection, false);
 });

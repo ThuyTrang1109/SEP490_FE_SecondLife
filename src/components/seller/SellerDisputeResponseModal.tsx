@@ -506,7 +506,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800 block text-xs">
-                  {isBuyer ? 'Nội dung bổ sung' : 'Nội dung giải trình và quá trình đóng gói'} <span className="text-rose-500">*</span>:
+                  {isBuyer ? 'Nội dung bổ sung' : 'Nội dung giải trình:'} <span className="text-rose-500">*</span>:
                 </label>
                 <textarea
                   rows={4}

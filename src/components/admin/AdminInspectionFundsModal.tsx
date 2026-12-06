@@ -642,9 +642,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                       </div>
                     )}
 
-                  <p className="text-[10px] text-slate-400 italic">
-                    * Các khoản hoàn trong quyết toán là tổng theo từng bên, có thể gồm nhiều khoản ngoài dự phòng cước hoàn.
-                  </p>
+
                 </div>
               ) : (
                 <div className="p-3 text-center text-slate-400 text-xs italic bg-slate-50 rounded-lg">

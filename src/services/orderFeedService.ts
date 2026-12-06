@@ -50,15 +50,45 @@ export function hasPreListingInspectionResult(inspection?: InspectionOrderDto): 
     ['PASSED', 'COMPLETED', 'FAILED', 'REJECTED'].includes(inspection.status);
 }
 
+const getPreListingOrderRank = (status?: string | null): number => {
+  const normalized = String(status || '').trim().toUpperCase();
+  if (normalized === 'PAYMENT_EXPIRED' || normalized === 'CANCELLED') return 0;
+  if (normalized === 'FAILED' || normalized === 'REJECTED' || normalized === 'INSPECTION_FAILED') return 1;
+  if (normalized === 'PENDING' || normalized === 'WAITING_FEE_PAYMENT' || normalized === 'PENDING_PAYMENT') return 2;
+  return 3;
+};
+
+const getOrderTimestampMs = (order?: InspectionOrderDto | null): number => {
+  if (!order) return 0;
+  const raw = (order as any).createdAt || (order as any).updatedAt;
+  const ms = raw ? new Date(raw).getTime() : 0;
+  return Number.isFinite(ms) ? ms : 0;
+};
+
+export function pickPreferredPreListingOrder(
+  existing: InspectionOrderDto | null | undefined,
+  candidate: InspectionOrderDto | null | undefined
+): InspectionOrderDto | null {
+  if (!existing) return candidate ?? null;
+  if (!candidate) return existing;
+  const rankDiff = getPreListingOrderRank(candidate.status) - getPreListingOrderRank(existing.status);
+  if (rankDiff > 0) return candidate;
+  if (rankDiff < 0) return existing;
+  return getOrderTimestampMs(candidate) >= getOrderTimestampMs(existing) ? candidate : existing;
+}
+
 export async function getSellerPreListingInspections(signal: AbortSignal) {
   const latestByPost = new Map<string, InspectionOrderDto>();
   for (let page = 0; !signal.aborted; page++) {
     const feed = await getOrderFeed({ filter: 'pre_listing', perspective: 'seller', q: '', page }, undefined, signal);
-    // The feed is ordered by newest first, including attempts that are still in progress.
+    // Prefer active/paid attempts over expired or cancelled ones even when timestamps overlap.
     for (const row of feed.items) {
       const inspection = getPreListingInspection(row);
-      if (inspection?.postId && !latestByPost.has(inspection.postId)) {
-        latestByPost.set(inspection.postId, inspection);
+      if (inspection?.postId) {
+        const preferred = pickPreferredPreListingOrder(latestByPost.get(inspection.postId), inspection);
+        if (preferred) {
+          latestByPost.set(inspection.postId, preferred);
+        }
       }
     }
     if (feed.page !== page || page + 1 >= feed.totalPages) break;

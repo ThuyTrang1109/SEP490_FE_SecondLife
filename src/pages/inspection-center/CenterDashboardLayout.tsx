@@ -409,7 +409,7 @@ export function CenterDashboardLayout({
                 className="px-3.5 py-1.5 rounded-lg bg-[#c34c36] hover:bg-[#a63f2d] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>+ cấp tài khoản KTV mới</span>
+                <span>Cấp tài khoản KTV mới</span>
               </button>}
             </div>
           </div>

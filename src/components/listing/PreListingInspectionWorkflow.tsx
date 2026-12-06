@@ -42,6 +42,15 @@ import { INSPECTION_SHIFT_HOURS, isInspectionTimeInShift } from '../../utils/ins
 import { getPreListingHomeAppointmentStage, getPreListingHomeIntakeStage } from '../../utils/inspectionTaskStatus';
 import { formatInspectionFailureReason } from '../../utils/inspectionPurchase';
 import { notificationWsClient } from '../../services/notificationWsClient';
+import { getSellerPreListingInspections, pickPreferredPreListingOrder } from '../../services/orderFeedService';
+
+function isSameMinuteSlot(dateStr: string, timeStr: string, isoTarget?: string | null): boolean {
+  if (!dateStr || !timeStr || !isoTarget) return false;
+  const candidate = new Date(`${dateStr}T${timeStr}:00`);
+  const target = new Date(isoTarget);
+  if (isNaN(candidate.getTime()) || isNaN(target.getTime())) return false;
+  return Math.floor(candidate.getTime() / 60000) === Math.floor(target.getTime() / 60000);
+}
 
 function formatDateTime(isoString?: string | null): string {
   if (!isoString) return '';
@@ -397,6 +406,8 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
   const [isRefreshing, setIsRefreshing] = useState(false);
   const progressRequest = useRef<AbortController | null>(null);
   const quoteRequest = useRef<AbortController | null>(null);
+  const restartingRequest = useRef(false);
+  const skipInitialOrderLookup = useRef(false);
   const onPostActivatedRef = useRef(onPostActivated);
 
   useEffect(() => {
@@ -436,28 +447,44 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
         setPostRejectionReason(postDetail.rejectionReason);
       }
 
-      // 2. Find latest PRE_LISTING inspection order for this post
+      // 2. Find latest active/preferred PRE_LISTING inspection order for this post
       let targetOrder: InspectionOrderDto | null = null;
-      if (initialInspectionOrderId) {
+      if (initialInspectionOrderId && !skipInitialOrderLookup.current) {
         targetOrder = await inspectorService.getOrderById(initialInspectionOrderId, {
           signal, bypassCache: true,
         }).catch(() => null);
         if (signal.aborted) return;
       }
+      skipInitialOrderLookup.current = false;
 
-      if (!targetOrder) {
-        const sellerOrdersRes = await inspectorService.getMySellerOrders(0, 50).catch(() => null);
+      const initialStatus = String(targetOrder?.status || '').toUpperCase();
+      if (!targetOrder || initialStatus === 'PAYMENT_EXPIRED' || initialStatus === 'CANCELLED') {
+        const [feedByPost, sellerOrdersRes] = await Promise.all([
+          getSellerPreListingInspections(signal).catch(() => null),
+          inspectorService.getMySellerOrders(0, 50).catch(() => null),
+        ]);
         if (signal.aborted) return;
+
+        targetOrder = pickPreferredPreListingOrder(targetOrder, feedByPost?.get(postId));
+
         const allOrders: InspectionOrderDto[] =
           (sellerOrdersRes as any)?.content ||
           (sellerOrdersRes as any)?.items ||
           (sellerOrdersRes as any)?.data ||
           (Array.isArray(sellerOrdersRes) ? sellerOrdersRes : []);
 
-        targetOrder = allOrders.find(
-          (o) => (o.postId === postId || (o as any).listingId === postId || (o as any).listing?.id === postId) &&
-            ((o.inspectionScope || '').toUpperCase() === 'PRE_LISTING' || (o as any).type === 'PRE_LISTING')
-        ) || null;
+        for (const candidate of allOrders) {
+          const samePost =
+            candidate.postId === postId ||
+            (candidate as any).listingId === postId ||
+            (candidate as any).listing?.id === postId;
+          const isPreListing =
+            (candidate.inspectionScope || '').toUpperCase() === 'PRE_LISTING' ||
+            (candidate as any).type === 'PRE_LISTING';
+          if (samePost && isPreListing) {
+            targetOrder = pickPreferredPreListingOrder(targetOrder, candidate);
+          }
+        }
 
         if (!targetOrder) {
           try {
@@ -465,9 +492,11 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
             if (raw) {
               const list = JSON.parse(raw);
               if (Array.isArray(list)) {
-                targetOrder = list.find(
-                  (o: any) => (o.postId === postId || o.listingId === postId || o.listing?.id === postId)
-                ) || null;
+                for (const candidate of list) {
+                  if (candidate.postId === postId || candidate.listingId === postId || candidate.listing?.id === postId) {
+                    targetOrder = pickPreferredPreListingOrder(targetOrder, candidate);
+                  }
+                }
               }
             }
           } catch { }
@@ -475,12 +504,20 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
       }
 
       if (targetOrder) {
-        setOrder(targetOrder);
-        if (targetOrder.orderType) {
-          setOrderType(targetOrder.orderType as any);
-        }
-        if (targetOrder.orderType !== 'AT_HOME') {
-          await loadOrderShipments(targetOrder.id);
+        const st = (targetOrder.status || '').toUpperCase();
+        const ignoreExpiredOnRestart =
+          restartingRequest.current &&
+          (st === 'CANCELLED' || st === 'PAYMENT_EXPIRED') &&
+          !isPostActive &&
+          !readyToPublish;
+        if (!ignoreExpiredOnRestart) {
+          setOrder(targetOrder);
+          if (targetOrder.orderType) {
+            setOrderType(targetOrder.orderType as any);
+          }
+          if (targetOrder.orderType !== 'AT_HOME') {
+            await loadOrderShipments(targetOrder.id);
+          }
         }
       }
 
@@ -500,9 +537,15 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
         // Determine step from order status
         const st = (targetOrder.status || '').toUpperCase();
         if (st === 'WAITING_FEE_PAYMENT' || st === 'PENDING_PAYMENT') {
+          restartingRequest.current = false;
           setCurrentStep('PAY_FEE');
         } else if (st === 'CANCELLED' || st === 'PAYMENT_EXPIRED') {
-          setCurrentStep('REQUEST_CLOSED');
+          if (restartingRequest.current) {
+            setOrder(null);
+            setCurrentStep('SELECT_METHOD');
+          } else {
+            setCurrentStep('REQUEST_CLOSED');
+          }
         } else if (st === 'FAILED' || st === 'REJECTED' || st === 'INSPECTION_FAILED') {
           setCurrentStep('INSPECTION_FAILED');
         } else if (targetOrder.orderType === 'AT_HOME') {
@@ -623,6 +666,14 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
     } catch (err: any) {
       if (signal.aborted) return;
       console.warn('Failed to fetch pre-listing quote:', err);
+      const errMsg = String(err?.message || '').toLowerCase();
+      if (err?.status === 409 && (errMsg.includes('thanh toán') || errMsg.includes('tiếp nhận') || errMsg.includes('paid'))) {
+        restartingRequest.current = false;
+        skipInitialOrderLookup.current = true;
+        setQuoteError(null);
+        void checkCurrentProgress();
+        return;
+      }
       setQuoteError(
         err?.message ||
         (lang === 'vi'
@@ -635,7 +686,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
         setIsLoadingQuote(false);
       }
     }
-  }, [postId, lang]);
+  }, [postId, lang, checkCurrentProgress]);
 
   // Start after mount so StrictMode cleanup can cancel the initial request.
   useEffect(() => {
@@ -721,6 +772,17 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
     } as EscrowOrder;
   }, [order, postId, postTitle, postPrice, confirmedCenterAddress, quotedCenterName, quotedCenter?.id]);
 
+  const handleRestartPreListing = () => {
+    restartingRequest.current = true;
+    setOrder(null);
+    setQuoteData(null);
+    setQuoteError(null);
+    setConfirmError(null);
+    setPaymentError(null);
+    setSellerConsentZin(false);
+    setCurrentStep('SELECT_METHOD');
+  };
+
   // ---------------------------------------------------------------------------
   // 3. Confirm Quote Logic
   // ---------------------------------------------------------------------------
@@ -746,6 +808,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
         quoteId: quoteData.quoteId,
         sellerConsentZin: true
       });
+      restartingRequest.current = false;
       setOrder(confirmedOrder);
       setCurrentStep('PAY_FEE');
     } catch (err: any) {
@@ -894,6 +957,25 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
     if (scheduledDate.getTime() <= Date.now()) {
       setSchedulingError(lang === 'vi' ? 'Lịch hẹn kiểm định phải ở thời điểm tương lai.' : 'Appointment must be in the future.');
       return;
+    }
+
+    if (isRescheduling || order.appointmentStatus === 'COUNTERED_BY_CENTER') {
+      if (isSameMinuteSlot(appointmentDate, appointmentTime, order.counterScheduledAt)) {
+        setSchedulingError(
+          lang === 'vi'
+            ? 'Thời gian bạn chọn trùng với lịch Trung tâm vừa đề xuất. Nếu đồng ý lịch này, hãy bấm "Quay lại đề xuất" rồi chọn "Đồng ý lịch này".'
+            : 'Selected time matches the center\'s counter-proposal. Go back and accept it instead.'
+        );
+        return;
+      }
+      if (isSameMinuteSlot(appointmentDate, appointmentTime, order.appointmentScheduledAt)) {
+        setSchedulingError(
+          lang === 'vi'
+            ? 'Vui lòng chọn thời gian khác với lịch hẹn bạn đã đề xuất trước đó.'
+            : 'Please pick a different time from your previous appointment proposal.'
+        );
+        return;
+      }
     }
 
     void saveHomeAppointment(
@@ -1404,20 +1486,40 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 <div className="grid grid-cols-4 gap-1.5">
                   {(appointmentShift === 'MORNING' ? MORNING_SLOTS : AFTERNOON_SLOTS).map((slot) => {
                     const isSelected = appointmentTime === slot;
+                    const isCounterBlocked = (isRescheduling || order?.appointmentStatus === 'COUNTERED_BY_CENTER')
+                      && isSameMinuteSlot(appointmentDate, slot, order?.counterScheduledAt);
+                    const isOldProposalBlocked = (isRescheduling || order?.appointmentStatus === 'COUNTERED_BY_CENTER')
+                      && isSameMinuteSlot(appointmentDate, slot, order?.appointmentScheduledAt);
+                    const isBlockedSlot = isCounterBlocked || isOldProposalBlocked;
                     return (
                       <button
                         key={slot}
                         type="button"
+                        disabled={isBlockedSlot}
+                        title={
+                          isCounterBlocked
+                            ? (lang === 'vi' ? 'Trùng lịch Trung tâm đề xuất — hãy bấm "Đồng ý lịch này" nếu phù hợp' : 'Matches center counter-proposal')
+                            : isOldProposalBlocked
+                              ? (lang === 'vi' ? 'Trùng lịch bạn đã đề xuất trước đó' : 'Matches previous proposal')
+                              : undefined
+                        }
                         onClick={() => {
                           setAppointmentTime(slot);
                           setSchedulingError(null);
                         }}
-                        className={`py-2 px-1.5 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${isSelected
-                            ? 'bg-[#c34c36] text-white border-[#c34c36] shadow-xs'
-                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+                        className={`py-2 px-1.5 rounded-xl text-xs font-bold border transition text-center ${isBlockedSlot
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                          : isSelected
+                            ? 'bg-[#c34c36] text-white border-[#c34c36] shadow-xs cursor-pointer'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 cursor-pointer'
                           }`}
                       >
-                        {slot}
+                        <span>{slot}</span>
+                        {isBlockedSlot && (
+                          <span className="block text-[9px] font-semibold no-underline">
+                            {isCounterBlocked ? 'Lịch TT' : 'Lịch cũ'}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -1523,6 +1625,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 onAccept={handleAcceptCounter}
                 onReschedule={() => {
                   setAppointmentDate('');
+                  setAppointmentTime('');
                   setSchedulingError(null);
                   setIsEditingCounter(true);
                 }}
@@ -1769,8 +1872,17 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
         {/* STEP 5: INSPECTION FAILED                                          */}
         {/* =================================================================== */}
         {currentStep === 'REQUEST_CLOSED' && (
-          <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-950">
-            {order?.status === 'PAYMENT_EXPIRED' ? 'Yêu cầu đã hết hạn thanh toán.' : 'Yêu cầu kiểm định đã hủy.'}
+          <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2 text-amber-950">
+            <div className="text-sm font-bold">
+              {order?.status === 'PAYMENT_EXPIRED'
+                ? (lang === 'vi' ? 'Yêu cầu đã hết hạn thanh toán.' : 'Payment expired.')
+                : (lang === 'vi' ? '' : 'Inspection request canceled.')}
+            </div>
+            <p className="text-xs text-amber-800 leading-relaxed">
+              {lang === 'vi'
+                ? 'Bạn có thể tạo lại yêu cầu kiểm định mới ngay trên tin đăng này mà không cần đăng lại bài mới.'
+                : 'You can start a new inspection request for this listing without re-creating the post.'}
+            </p>
           </div>
         )}
 
@@ -2086,16 +2198,25 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
             <>
               <span className="text-[11px] text-slate-500 italic">
                 {order?.status === 'PAYMENT_EXPIRED'
-                  ? (lang === 'vi' ? 'Yêu cầu đã hết hạn thanh toán.' : 'Payment expired.')
+                  ? (lang === 'vi' ? '' : 'Payment expired.')
                   : (lang === 'vi' ? 'Yêu cầu kiểm định đã hủy.' : 'Request canceled.')}
               </span>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-black text-white text-xs font-bold transition cursor-pointer shrink-0"
-              >
-                {lang === 'vi' ? 'Đóng' : 'Close'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer"
+                >
+                  {lang === 'vi' ? 'Đóng' : 'Close'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRestartPreListing}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+                >
+                  {lang === 'vi' ? 'Thực hiện lại' : 'Re - request '}
+                </button>
+              </div>
             </>
           )}
         </div>

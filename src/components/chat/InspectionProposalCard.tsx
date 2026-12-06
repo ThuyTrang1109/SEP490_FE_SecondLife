@@ -1027,7 +1027,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
           <div className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-100 text-[10px] space-y-1">
             <div className="flex justify-between">
               <span className="text-slate-500 font-medium">Giai đoạn 1 (Thu trước):</span>
-              <span className="font-bold text-slate-800">Buyer nộp trước {formatFee(buyerAmount)}</span>
+              <span className="font-bold text-slate-800">Người mua nộp trước {formatFee(buyerAmount)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500 font-medium">Giai đoạn 2 (Sau khi máy ĐẠT):</span>
@@ -1785,56 +1785,34 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               </div>
             ) : isPurchaseAccepted ? (
               !isAtHome && (
-              <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-950 space-y-1.5 animate-fadeIn">
-                <div className="font-bold flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-emerald-800">
-                    <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>
-                      {isSeller
-                        ? (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
-                        : (lang === 'vi' ? 'Chặng 2: Đã duyệt mua • Chờ trung tâm kiểm định giao hàng' : 'Leg 2: Purchase Confirmed • Hub Delivering')}
-                    </span>
+                <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-950 space-y-1.5 animate-fadeIn">
+                  <div className="font-bold flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-emerald-800">
+                      <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        {isSeller
+                          ? (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
+                          : (lang === 'vi' ? 'Chặng 2: Đã duyệt mua • Chờ trung tâm kiểm định giao hàng' : 'Leg 2: Purchase Confirmed • Hub Delivering')}
+                      </span>
+                    </div>
+                    {buyerShipment?.orderCode && (
+                      <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-300">
+                        #{buyerShipment.orderCode}
+                      </span>
+                    )}
                   </div>
-                  {buyerShipment?.orderCode && (
-                    <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-300">
-                      #{buyerShipment.orderCode}
-                    </span>
-                  )}
+                  <p className="text-[11px] text-emerald-800 leading-relaxed">
+                    {isSeller
+                      ? (lang === 'vi'
+                        ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và Người mua đã đồng ý mua tiếp. Trung tâm kiểm định đang xử lý giao hàng đến người mua; tiền hàng sẽ được giải ngân về ví của bạn khi người mua nhận hàng.'
+                        : 'Product passed inspection and buyer confirmed purchase. Hub is dispatching to buyer; funds will be released upon delivery.')
+                      : (lang === 'vi'
+                        ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và bạn đã xác nhận mua tiếp. Trung tâm kiểm định đang đóng gói và chuẩn bị bàn giao đơn vị vận chuyển phát đến bạn.'
+                        : 'Product passed inspection and you confirmed purchase. Hub is preparing dispatch to your address.')}
+                  </p>
                 </div>
-                <p className="text-[11px] text-emerald-800 leading-relaxed">
-                  {isSeller
-                    ? (lang === 'vi'
-                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và Người mua đã đồng ý mua tiếp. Trung tâm kiểm định đang xử lý giao hàng đến người mua; tiền hàng sẽ được giải ngân về ví của bạn khi người mua nhận hàng.'
-                      : 'Product passed inspection and buyer confirmed purchase. Hub is dispatching to buyer; funds will be released upon delivery.')
-                    : (lang === 'vi'
-                      ? 'Thiết bị đã kiểm định ĐẠT CHUẨN và bạn đã xác nhận mua tiếp. Trung tâm kiểm định đang đóng gói và chuẩn bị bàn giao đơn vị vận chuyển phát đến bạn.'
-                      : 'Product passed inspection and you confirmed purchase. Hub is preparing dispatch to your address.')}
-                </p>
-              </div>
               )
-            ) : (
-              <div className="p-3 bg-amber-50/90 border border-amber-200 rounded-xl text-xs text-amber-950 space-y-1.5 animate-fadeIn">
-                <div className="font-bold flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-amber-900">
-                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>
-                      {isSeller
-                        ? (lang === 'vi' ? 'Kiểm định ĐẠT • Chờ người mua quyết định' : 'Inspection Passed • Awaiting Buyer Decision')
-                        : (lang === 'vi' ? 'Kiểm định ĐẠT • Vui lòng quyết định mua hàng' : 'Inspection Passed • Please make purchase decision')}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-[11px] text-amber-800 leading-relaxed">
-                  {isSeller
-                    ? (lang === 'vi'
-                      ? 'Kỹ thuật viên trung tâm kiểm định đã kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
-                      : 'Hub inspector confirmed the item PASSED quality standards with tamper seal. Awaiting buyer to review report and decide on purchase.')
-                    : (lang === 'vi'
-                      ? 'Thiết bị đã được KTV kiểm định ĐẠT chuẩn và dán tem niêm phong. Bạn hãy xem biên bản thẩm định và đưa ra quyết định mua hàng tiếp tục.'
-                      : 'Item PASSED inspection standards with tamper seal. Please review report and decide on purchase.')}
-                </p>
-              </div>
-            )}
+            ) : null}
           </div>
         )}
         {isFailed && (

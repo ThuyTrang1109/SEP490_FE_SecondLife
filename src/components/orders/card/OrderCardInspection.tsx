@@ -104,7 +104,15 @@ export function OrderCardInspection({
                 String((ord as any).inspectionStatus || '').toUpperCase() === 'DELIVERING_TO_BUYER' ||
                 String((ord as any).inspectionOrder?.status || '').toUpperCase() === 'DELIVERING_TO_BUYER'
               );
-              const isInspPassed = Boolean(
+              const isInspFailed = Boolean(
+                ord.escrowStatus === 'INSPECTION_FAILED' ||
+                (ord as any).backendStatus === 'FAILED' ||
+                ord.status === 'FAILED' ||
+                (ord as any).inspectionStatus === 'FAILED' ||
+                ord.inspectionReport?.status === 'FAILED' ||
+                ord.inspectionReport?.verdict === 'FAIL'
+              );
+              const isInspPassed = !isInspFailed && Boolean(
                 isPurchaseAccepted ||
                 ord.escrowStatus === 'INSPECTION_PASSED' ||
                 (ord as any).backendStatus === 'PASSED' ||
@@ -112,12 +120,6 @@ export function OrderCardInspection({
                 (ord as any).inspectionStatus === 'PASSED' ||
                 Boolean(ord.tamperSealId) ||
                 Boolean(ord.finalPaymentPaidAt)
-              );
-              const isInspFailed = Boolean(
-                ord.escrowStatus === 'INSPECTION_FAILED' ||
-                (ord as any).backendStatus === 'FAILED' ||
-                ord.status === 'FAILED' ||
-                (ord as any).inspectionStatus === 'FAILED'
               );
               const deliveryStage = isPurchaseAccepted ? getAtHomeDeliveryStage(ord) : 'awaiting_shipment';
               const isCompletedOrReleased = Boolean(
@@ -323,7 +325,7 @@ export function OrderCardInspection({
                             className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                            <span>Đồng Ý Lịch Này</span>
+                            <span>Đồng ý lịch này</span>
                           </button>
                           <button
                             type="button"
@@ -587,7 +589,7 @@ export function OrderCardInspection({
                                 : (lang === 'vi' ? 'Người mua từ chối mua • Chờ trung tâm hoàn hàng' : 'Buyer Declined • Pending Return'))
                             : isInspPassed
                               ? (isPendingDecision
-                                ? (lang === 'vi' ? 'Đã kiểm định ĐẠT chuẩn • Chờ người mua quyết định' : 'Passed • Awaiting Buyer Decision')
+                                ? (lang === 'vi' ? '' : 'Passed • Awaiting Buyer Decision')
                                 : isLeg2Delivered
                                   ? (lang === 'vi' ? 'Chặng 2: Đã giao thành công người mua' : 'Delivered to Buyer')
                                   : isLeg2InTransit

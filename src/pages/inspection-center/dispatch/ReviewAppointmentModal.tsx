@@ -507,29 +507,6 @@ export function ReviewAppointmentModal({ reviewApptOrder, appointments }: Props)
                             );
                           })}
                         </div>
-                        {/* Fine-tune custom time picker */}
-                        <div className="pt-0.5 flex items-center justify-between text-[11px]">
-                          <div className="flex items-center gap-1.5">
-                            <label htmlFor="reviewCounterTimeInput" className="text-slate-500 font-medium">Hoặc chỉnh giờ chi tiết:</label>
-                            <input
-                              id="reviewCounterTimeInput"
-                              type="time"
-                              min={shiftHours.min}
-                              max={shiftHours.max}
-                              value={counterTime}
-                              aria-invalid={!isCounterTimeValid}
-                              aria-describedby={isCounterTimeValid ? undefined : 'reviewCounterTimeError'}
-                              onChange={(e) => {
-                                setCounterTime(e.target.value);
-                                setCounterError(null);
-                              }}
-                              className="px-2 py-0.5 rounded-lg border border-amber-300 aria-invalid:border-rose-600 text-xs font-mono font-bold text-slate-800 focus:ring-1 focus:ring-amber-500 outline-hidden bg-white cursor-pointer"
-                            />
-                          </div>
-                          <span className="text-[10px] text-slate-400">
-                            ({shiftHours.min}–{shiftHours.max})
-                          </span>
-                        </div>
                         {!isCounterTimeValid && (
                           <p id="reviewCounterTimeError" role="alert" className="text-[11px] font-medium text-rose-700">
                             Vui lòng chọn giờ trong ca đã chọn ({shiftHours.min}–{shiftHours.max}).

@@ -64,3 +64,24 @@ test('unpaid inspection breakdown hides the redundant Phase 2 unpaid product pri
   assert.doesNotMatch(html, /Giá sản phẩm · Chưa thanh toán|Chưa thanh toán \(Giai đoạn 2\)/);
   assert.match(html, /Phí kiểm định cơ sở:/);
 });
+
+test('cancelled inspection order hides all fee and money breakdown rows below', () => {
+  const cancelledInspection: NonNullable<OrderFeedItem['inspection']> = {
+    id: 'insp-cancelled', postId: 'post', sellerId: 'seller', buyerId: 'buyer',
+    orderType: 'AT_CENTER', status: 'CANCELLED',
+    shippingFee: 340_000, returnShippingReserveFee: 374_000, inspectionFee: 15_000,
+    buyerFeePercent: 100, note: 'Người bán từ chối kiểm định',
+  };
+  const data = orderFeedItemToRaw({
+    order: null, inspection: cancelledInspection, buyerName: null, sellerName: null, postImageUrl: null,
+    categoryId: null, itemId: null, itemCondition: null,
+  });
+  const html = renderToStaticMarkup(createElement(OrderFeeBreakdown, {
+    order: mapEscrowOrder(data, { currentListings: [], currentRole: 'seller', authoritative: true }),
+    detailInspectionDto: cancelledInspection as any,
+    detailShipments: [],
+    getInspectionFeeSplit: () => 'BUYER_100' as const,
+    lang: 'vi',
+  }));
+  assert.equal(html, '');
+});

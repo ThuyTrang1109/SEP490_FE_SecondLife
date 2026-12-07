@@ -808,9 +808,9 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
       {/* 4. Modal Chi Tiết Đơn Hàng (Order Detail Modal) */}
       {isDetailModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
             {/* Modal Header */}
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+            <div className="shrink-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
               <div className="flex items-center gap-3">
                 <span className="p-2 bg-[#24263e] text-white rounded-xl">
                   <Package className="w-5 h-5" />
@@ -852,7 +852,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 space-y-6 text-xs text-slate-700">
+            <div className="flex-1 overflow-y-auto modal-scrollbar p-6 space-y-6 text-xs text-slate-700">
               {/* Timeline Progress */}
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <h4 className="font-bold text-slate-800 mb-3 text-[11px] uppercase tracking-wider">
@@ -1097,13 +1097,10 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="border-t border-slate-200 px-6 py-3.5 bg-slate-50 flex items-center justify-between rounded-b-2xl">
-              <span className="text-xs text-slate-500 font-mono">
-                ID: {selectedOrder.id}
-              </span>
+            <div className="shrink-0 border-t border-slate-200 px-6 py-3.5 bg-slate-50 flex items-center justify-end">
               <button
                 onClick={() => setIsDetailModalOpen(false)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs transition"
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs transition cursor-pointer"
               >
                 Đóng
               </button>

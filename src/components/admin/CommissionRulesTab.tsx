@@ -486,7 +486,7 @@ export const CommissionRulesTab: React.FC = () => {
                           <button
                             onClick={() => handleOpenDetailModal(rule.id)}
                             className="p-1.5 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
-                            title="Xem chi tiết chính sách (GET /commission-rules/{id})"
+                            title="Xem chi tiết chính sách"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -818,7 +818,6 @@ export const CommissionRulesTab: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900">Chi tiết chính sách hoa hồng</h3>
-                  <p className="text-[11px] text-slate-400 font-mono">Endpoint: GET /api/v1/admin/commission-rules/{detailRule?.id || '...'}</p>
                 </div>
               </div>
               <button
@@ -935,7 +934,7 @@ export const CommissionRulesTab: React.FC = () => {
                     Bổ sung snapshot hoa hồng đơn cũ
                   </h4>
                   <p className="text-[11px] text-slate-500">
-                    POST /api/v1/admin/orders/{'{orderId}'}/commission-snapshot
+                    Chụp lại chính sách hoa hồng cho đơn hàng chưa có snapshot
                   </p>
                 </div>
               </div>

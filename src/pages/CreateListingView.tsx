@@ -199,7 +199,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   // Step 4: Định giá AI (1 credit VALUATION) & Chọn giá bán
   // Step 5: Xem lại & Gửi đăng
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [isStep2ShippingExpanded, setIsStep2ShippingExpanded] = useState(false);
 
   // Toast State
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -897,23 +896,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       handleCanDisassembleChange(true);
     }
     return changed;
-  };
-
-  const handleSyncShippingFromDescription = () => {
-    const baseDescription = stripShippingBlockFromDescription(description);
-    const answersText = Object.values(questionAnswers || {}).filter(Boolean).join('\n');
-    const combinedText = `${answersText}\n${baseDescription}`.trim();
-    if (!combinedText) {
-      showToast(lang === 'vi' ? 'Mô tả sản phẩm đang trống, chưa có thông số để đồng bộ.' : 'Description is empty.');
-      return;
-    }
-    const specs = extractShippingSpecsFromText(combinedText);
-    const updatedAny = applyParsedSpecsToShipping(specs);
-    showToast(
-      updatedAny
-        ? (lang === 'vi' ? 'Đã đồng bộ trọng lượng / kích thước từ mô tả sản phẩm!' : 'Synced package dimensions from description!')
-        : (lang === 'vi' ? 'Không tìm thấy thông số trọng lượng / kích thước (VD: 5 kg, 40 x 30 x 20 cm) trong mô tả.' : 'No weight/dimensions found in description.')
-    );
   };
 
   const handleSyncShippingToDescription = () => {
@@ -3010,42 +2992,27 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       return;
     }
     if (isLengthLessThanWidth) {
-      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? 'Kích thước kiện hàng không hợp lệ: Chiều dài phải lớn hơn hoặc bằng chiều rộng (Dài ≥ Rộng).'
           : 'Invalid package dimensions: Length must be greater than or equal to width.'
       );
-      setTimeout(() => {
-        const el = document.querySelector('input[placeholder*="VD: 30"]') || document.querySelector('input[inputmode="decimal"]');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 60);
       return;
     }
     if (!parcelIsValid) {
-      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? `Vui lòng nhập đầy đủ và hợp lệ trọng lượng kiện hàng (≥ 1 g) và kích thước (≥ ${catalog?.minDimensionCm || 1} cm).`
           : `Please enter valid package weight (>= 1g) and dimensions (>= ${catalog?.minDimensionCm || 1} cm).`
       );
-      setTimeout(() => {
-        const el = document.querySelector('input[inputmode="decimal"]');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 60);
       return;
     }
     if (fitting.length === 0) {
-      setIsStep2ShippingExpanded(true);
       showToast(
         lang === 'vi'
           ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
           : 'No Lalamove vehicle fits this package at pickup location.'
       );
-      setTimeout(() => {
-        const el = document.querySelector('input[inputmode="decimal"]');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 60);
       return;
     }
 
@@ -3615,7 +3582,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
   const hasPhotoServiceError = photoUploadIssues.some((issue) => issue.serviceError);
 
-  const renderShippingPackageSection = ({ showSyncButtons = false }: { showSyncButtons?: boolean } = {}) => (
+  const renderShippingPackageSection = () => (
     <div className="p-4 bg-slate-50/70 border border-slate-200/90 rounded-2xl space-y-3 shadow-2xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-gray-200/70 pb-2.5">
         <div className="flex items-center gap-2">
@@ -3624,30 +3591,9 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             Thông tin kiện hàng giao hàng *
           </span>
         </div>
-        {showSyncButtons ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleSyncShippingToDescription}
-              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
-              title="Đồng bộ trọng lượng & kích thước xuống Mô tả chi tiết sản phẩm"
-            >
-              ↓ Đồng bộ vào mô tả
-            </button>
-            <button
-              type="button"
-              onClick={handleSyncShippingFromDescription}
-              className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold transition cursor-pointer"
-              title="Đọc trọng lượng & kích thước từ Mô tả chi tiết sản phẩm"
-            >
-              ↑ Lấy từ mô tả
-            </button>
-          </div>
-        ) : (
-          <span className="text-[11px] text-slate-500 font-medium">
-            {lang === 'vi' ? 'Truyền cho AI tạo mô tả chuẩn & tính xe Lalamove' : 'Passed to AI description & Lalamove check'}
-          </span>
-        )}
+        <span className="text-[11px] text-slate-500 font-medium">
+          {lang === 'vi' ? 'Truyền cho AI tạo mô tả chuẩn & tính xe Lalamove' : 'Passed to AI description & Lalamove check'}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -4015,7 +3961,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 Có <strong className="font-extrabold text-emerald-800">{fitting.length}</strong> loại xe phù hợp về tải trọng và kích thước.
-                {suggested ? ` (Gợi ý: ${suggested.description || formatLalamoveVehicle(suggested.serviceType).name})` : ''}
               </span>
             </div>
             <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 self-start sm:self-auto">
@@ -4709,7 +4654,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
           {/* Thông tin kiện hàng giao hàng (Bước 1 — truyền cho AI & kiểm tra xe Lalamove từ đầu) */}
           <div id="shipping-package-section">
-            {renderShippingPackageSection({ showSyncButtons: false })}
+            {renderShippingPackageSection()}
           </div>
 
           {/* Photo Checklist 3-6 Photos */}
@@ -5318,53 +5263,35 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             </div>
 
 
-            {/* Tóm tắt Thông tin kiện hàng đã nhập ở Bước 1 + tùy chọn sửa nhanh */}
-            <div className="space-y-3">
-              <div className="p-3.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
-                  <div className="text-xs min-w-0">
-                    <span className="font-bold text-[#24263e]">Thông tin kiện hàng (từ Bước 1): </span>
-                    <span className="text-slate-700 font-semibold">
-                      {typeof shippingWeight === 'number' && shippingWeight >= 1
-                        ? `${Number((shippingWeight / 1000).toFixed(3))} kg (${shippingWeight.toLocaleString('vi-VN')} g)`
-                        : 'Chưa có trọng lượng'}
-                      {' • '}
-                      {hasCompletePackageDimensions()
-                        ? `${shippingLength} × ${shippingWidth} × ${shippingHeight} cm`
-                        : 'Chưa đủ kích thước'}
-                      {' • '}
-                      {canDisassemble ? 'Tháo rời được' : 'Nguyên khối'}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleSyncShippingToDescription}
-                    className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
-                    title="Đồng bộ trọng lượng & kích thước xuống Mô tả chi tiết sản phẩm"
-                  >
-                    ↓ Đồng bộ vào mô tả
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSyncShippingFromDescription}
-                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold transition cursor-pointer"
-                    title="Đọc trọng lượng & kích thước từ Mô tả chi tiết sản phẩm"
-                  >
-                    ↑ Lấy từ mô tả
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsStep2ShippingExpanded((prev) => !prev)}
-                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-[#24263e] border border-slate-300 text-[11px] font-bold transition cursor-pointer"
-                  >
-                    {isStep2ShippingExpanded ? 'Thu gọn' : 'Chỉnh sửa'}
-                  </button>
+            {/* Tóm tắt Thông tin kiện hàng đã nhập ở Bước 1 (chỉ đọc, không cho chỉnh sửa ở Bước 2) */}
+            <div className="p-3.5 bg-slate-50/80 border border-slate-200/90 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <Truck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+                <div className="text-xs min-w-0">
+                  <span className="font-bold text-[#24263e]">Thông tin kiện hàng (từ Bước 1): </span>
+                  <span className="text-slate-700 font-semibold">
+                    {typeof shippingWeight === 'number' && shippingWeight >= 1
+                      ? `${Number((shippingWeight / 1000).toFixed(3))} kg (${shippingWeight.toLocaleString('vi-VN')} g)`
+                      : 'Chưa có trọng lượng'}
+                    {' • '}
+                    {hasCompletePackageDimensions()
+                      ? `${shippingLength} × ${shippingWidth} × ${shippingHeight} cm`
+                      : 'Chưa đủ kích thước'}
+                    {' • '}
+                    {canDisassemble ? 'Tháo rời được' : 'Nguyên khối'}
+                  </span>
                 </div>
               </div>
-              {isStep2ShippingExpanded && renderShippingPackageSection({ showSyncButtons: false })}
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSyncShippingToDescription}
+                  className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition cursor-pointer"
+                  title="Đồng bộ trọng lượng & kích thước xuống Mô tả chi tiết sản phẩm"
+                >
+                  ↓ Đồng bộ vào mô tả
+                </button>
+              </div>
             </div>
           </div>
 

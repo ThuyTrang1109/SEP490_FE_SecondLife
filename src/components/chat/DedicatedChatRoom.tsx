@@ -332,10 +332,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   }, [isBuyer, room.postId, listing.id, routeLocation, openInspectionProposal]);
   const [inspectionOrders, setInspectionOrders] = useState<ReadonlyMap<string, InspectionOrderDto | null>>(new Map());
   const [loadingInspectionOrder, setLoadingInspectionOrder] = useState(true);
-  const [bannerCancelOrder, setBannerCancelOrder] = useState<InspectionOrderDto | null>(null);
-  const [bannerCancelLoading, setBannerCancelLoading] = useState(false);
-  const [bannerCancelReason, setBannerCancelReason] = useState('');
-  const [bannerCancelError, setBannerCancelError] = useState<string | null>(null);
   const { postId, buyerId } = room;
   const inspectionReader = useMemo(() => createChatInspectionReader(
     (orderId) => inspectorService.getOrder(orderId, { bypassCache: true }),
@@ -1411,49 +1407,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     }
   };
 
-  // Buyer cancel inspection request from top header banner
-  const handleConfirmBannerCancel = async () => {
-    if (!bannerCancelOrder) return;
-    setBannerCancelLoading(true);
-    setBannerCancelError(null);
-    try {
-      const reasonText = bannerCancelReason.trim() || (lang === 'vi' ? 'Người mua chủ động hủy yêu cầu kiểm định' : 'Buyer cancelled inspection request');
-      const res = await inspectorService.buyerRespondRequest(bannerCancelOrder.id, {
-        action: 'REJECT',
-        note: reasonText,
-      });
-
-      const updatedRes: InspectionOrderDto = {
-        ...res,
-        status: res?.status || 'CANCELLED',
-        note: res?.note || `Người mua từ chối đề xuất: ${reasonText}`,
-      };
-
-      try {
-        localStorage.setItem(`order_cancelled_${bannerCancelOrder.id}`, 'true');
-        localStorage.setItem(`order_cancellation_info_${bannerCancelOrder.id}`, JSON.stringify({
-          reasonCode: 'BUYER_REQUESTED',
-          reason: reasonText,
-        }));
-        window.dispatchEvent(new CustomEvent('secondlife_order_cancelled', { detail: { orderId: bannerCancelOrder.id } }));
-        window.dispatchEvent(new CustomEvent('secondlife_inspection_updated', { detail: { orderId: bannerCancelOrder.id } }));
-      } catch { }
-
-      setBannerCancelOrder(null);
-      setBannerCancelError(null);
-      await handleInspectionOrderUpdated(updatedRes);
-    } catch (err: any) {
-      console.warn('Failed to cancel inspection request from banner:', err);
-      setBannerCancelError(
-        err?.response?.data?.message ||
-        err?.message ||
-        (lang === 'vi' ? 'Không thể hủy yêu cầu kiểm định. Vui lòng thử lại.' : 'Failed to cancel inspection request. Please try again.')
-      );
-    } finally {
-      setBannerCancelLoading(false);
-    }
-  };
-
   // Handle updates when Seller or Buyer interacts with proposal card
   const handleInspectionOrderUpdated = async (updated: InspectionOrderDto) => {
     inspectionReader.accept(updated);
@@ -1731,25 +1684,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         {/* Right Action for Order Banner */}
         <div className="shrink-0 flex items-center gap-2">
           {hasActiveInspection && !isReturningToSeller && currentInspectionOrder ? (
-            <>
-              {isBuyer && currentInspectionOrder.status === 'WAITING_SELLER_APPROVAL'
-                && !currentInspectionOrder.note?.toLowerCase().includes('đề xuất lại')
-                && !currentInspectionOrder.note?.toLowerCase().includes('counter')
-                && !currentInspectionOrder.note?.toLowerCase().includes('thương lượng') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBannerCancelOrder(currentInspectionOrder);
-                      setBannerCancelReason('');
-                      setBannerCancelError(null);
-                    }}
-                    className="px-2.5 py-1.5 sm:px-3 sm:py-2 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1 transition cursor-pointer active:scale-95"
-                    title={lang === 'vi' ? 'Hủy yêu cầu kiểm định' : 'Cancel inspection request'}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span className="whitespace-nowrap">{lang === 'vi' ? 'Hủy yêu cầu' : 'Cancel'}</span>
-                  </button>
-                )}
               <button
                 type="button"
                 onClick={() => navigatePath(paths.decision(currentRole, currentInspectionOrder.id))}
@@ -1761,7 +1695,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                   {lang === 'vi' ? 'Xem đơn kiểm định' : 'View Inspection'}
                 </span>
               </button>
-            </>
           ) : isBuyer ? (
             canBuyFromHeader ? (
               <button
@@ -2321,60 +2254,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         initialData={inspectionPrefillData}
         onSubmitSuccess={handleProposalSubmitSuccess}
       />}
-
-      {/* 7. CANCEL INSPECTION REQUEST MODAL FROM BANNER */}
-      {bannerCancelOrder && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-4 shadow-xl border border-slate-200 space-y-3 animate-scaleIn">
-            <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
-              <XCircle className="w-4 h-4 text-rose-600" />
-              <span>{lang === 'vi' ? 'Xác nhận hủy đề xuất kiểm định' : 'Cancel Inspection Proposal'}</span>
-            </h4>
-            <p className="text-xs text-slate-600 leading-snug">
-              {lang === 'vi'
-                ? 'Bạn có chắc chắn muốn hủy yêu cầu kiểm định này không? Đề xuất sẽ kết thúc và tiền ký quỹ (nếu có) sẽ được bảo toàn nguyên vẹn.'
-                : 'Are you sure you want to cancel this inspection proposal?'}
-            </p>
-            <textarea
-              value={bannerCancelReason}
-              onChange={(e) => {
-                setBannerCancelReason(e.target.value);
-                if (bannerCancelError) setBannerCancelError(null);
-              }}
-              placeholder={lang === 'vi' ? 'Nhập lý do hủy (tùy chọn)...' : 'Enter cancellation reason (optional)...'}
-              rows={3}
-              className="w-full p-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 bg-slate-50"
-            />
-            {bannerCancelError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-1.5">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <span>{bannerCancelError}</span>
-              </div>
-            )}
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setBannerCancelOrder(null);
-                  setBannerCancelError(null);
-                }}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
-              >
-                {lang === 'vi' ? 'Giữ lại' : 'Keep'}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmBannerCancel}
-                disabled={bannerCancelLoading}
-                className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1 disabled:opacity-50"
-              >
-                {bannerCancelLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                <span>{lang === 'vi' ? 'Xác nhận hủy yêu cầu' : 'Confirm Cancel'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

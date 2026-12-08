@@ -76,7 +76,7 @@ export function CenterOrderStatusBadge({ order, buyerShipments, currentUser, den
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap shadow-2xs">
         <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-        <span>Từ chối / fail</span>
+        <span>Từ chối</span>
       </span>
     );
   }

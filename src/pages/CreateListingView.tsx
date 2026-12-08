@@ -731,6 +731,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   const stripShippingBlockFromDescription = (text: string) =>
     (text || '').replace(/\n*\*\*Thông số kiện hàng giao hàng:\*\*[\s\S]*?(?=\n\n\*\*|$)/g, '').trim();
 
+  const hasPackageWeight = () => typeof shippingWeight === 'number' && shippingWeight >= 1;
+
   const hasCompletePackageDimensions = () =>
     typeof shippingLength === 'number' &&
     shippingLength >= 1 &&
@@ -739,13 +741,63 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     typeof shippingHeight === 'number' &&
     shippingHeight >= 1;
 
-  /** Remove vague "- Kích thước: ..." AI/Q&A bullets when exact Dài × Rộng × Cao dimensions exist. */
+  const isRedundantShippingLabel = (rawLabel: string) => {
+    const label = (rawLabel || '').replace(/\*\*/g, '').trim();
+    if (!label) return false;
+    if (
+      hasPackageWeight() &&
+      /^(?:trọng\s*lượng|cân\s*nặng|khối\s*lượng)(?:\s+(?:kiện\s*hàng|giao\s*hàng|đóng\s*gói|sản\s*phẩm|thực\s*tế))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    if (
+      hasCompletePackageDimensions() &&
+      /^(?:kích\s*thước)(?:\s+(?:kiện\s*hàng|giao\s*hàng|đóng\s*gói|sản\s*phẩm|thực\s*tế|tổng\s*thể|chi\s*tiết))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    if (
+      (hasCompletePackageDimensions() || (typeof shippingLength === 'number' && shippingLength >= 1)) &&
+      /^chiều\s*dài(?:\s+(?:kiện\s*hàng|sản\s*phẩm|thực\s*tế))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    if (
+      (hasCompletePackageDimensions() || (typeof shippingWidth === 'number' && shippingWidth >= 1)) &&
+      /^chiều\s*rộng(?:\s+(?:kiện\s*hàng|sản\s*phẩm|thực\s*tế))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    if (
+      (hasCompletePackageDimensions() || (typeof shippingHeight === 'number' && shippingHeight >= 1)) &&
+      /^chiều\s*cao(?:\s+(?:kiện\s*hàng|sản\s*phẩm|thực\s*tế))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    const hasAnyShippingSpec =
+      hasPackageWeight() ||
+      (typeof shippingLength === 'number' && shippingLength >= 1) ||
+      (typeof shippingWidth === 'number' && shippingWidth >= 1) ||
+      (typeof shippingHeight === 'number' && shippingHeight >= 1);
+    if (
+      hasAnyShippingSpec &&
+      /^(?:đóng\s*gói(?:\s*\/\s*tháo\s*rời)?|tháo\s*rời|khả\s*năng\s*tháo\s*rời)(?:\s+(?:kiện\s*hàng|giao\s*hàng|linh\s*kiện))*\s*$/i.test(label)
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  /** Remove redundant AI/Q&A shipping bullets when canonical package specs exist. */
   const stripConflictingSizeBullets = (text: string) => {
-    if (!hasCompletePackageDimensions()) return text;
-    return (text || '')
-      .replace(/^[ \t]*(?:[-*•]\s*)?(?:\*\*)?Kích thước(?:\*\*)?\s*:[^\n]*\n?/gim, '')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+    const filtered = (text || '')
+      .split('\n')
+      .filter((line) => {
+        const match = line.match(/^[ \t]*(?:[-*•]\s*)?(?:\*\*)?([^:\n]+?)(?:\*\*)?\s*:/);
+        return !match || !isRedundantShippingLabel(match[1]);
+      })
+      .join('\n');
+    return filtered.replace(/\n{3,}/g, '\n\n').trim();
   };
 
   const upsertShippingBlockInDescription = (text: string) => {
@@ -1818,7 +1870,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         naturalLabel = naturalLabel.replace(/^(\d+[\.\)]\s*|\*\*)/, '').replace(/\s+(?:là\s+bao\s+nhiêu|khoảng\s+bao\s+nhiêu|bao\s+nhiêu|như\s+thế\s+nào)[^?]*\??$/i, '').replace(/(\*\*|\?)\s*$/, '').trim();
       }
 
-      if (hasCompletePackageDimensions() && /^kích\s*thước$/i.test(naturalLabel)) {
+      if (isRedundantShippingLabel(naturalLabel)) {
         return;
       }
 

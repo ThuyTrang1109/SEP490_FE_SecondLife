@@ -1139,9 +1139,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                 <span className="flex items-center gap-1">
                   <Building2 className="w-3.5 h-3.5 text-purple-600" />
                   <span>Đã thanh toán cho trung tâm kiểm định</span>
-                  <span className="px-1 py-0.2 rounded text-[8px] font-extrabold bg-purple-100 text-purple-800">
-                    Chi trả TTKĐ
-                  </span>
+
                 </span>
               </div>
               <div className="text-base sm:text-lg font-black text-purple-900 font-mono">

@@ -1,3 +1,4 @@
+import { observeResourceChanges } from '../../services/observeResourceChanges';
 import { Coins as UiCoins } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { getNegotiationStep, isValidUUID, isSellerOfferId, isNegotiationExpired } from '../../utils/negotiationHelper';
@@ -219,11 +220,10 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   useEffect(() => {
     const postId = listing.id;
-    const canCheckForHubReturn = roomPostStatus === 'ACTIVE' || roomPostStatus === 'RESERVED';
-    if (!postId || (!isBuyer && !canCheckForHubReturn)) return;
+    const canCheckAvailability = ['ACTIVE', 'RESERVED', 'INACTIVE'].includes(roomPostStatus);
+    if (!postId || (!isBuyer && !canCheckAvailability)) return;
 
     let cancelled = false;
-    let timer: number | undefined;
     const refresh = async () => {
       const detail = await postService.getListingDetail(postId, true);
       if (cancelled) return;
@@ -237,16 +237,15 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           inspectionMethod: detail.inspectionMethod,
         });
       }
-      // A Hub return reported only in post detail can clear without changing the room status.
-      if (canCheckForHubReturn && (!detail || normalizeChatPostStatus(detail.status) === 'RETURNING')) {
-        timer = window.setTimeout(refresh, 12000);
-      }
     };
     void refresh();
+    const stop = canCheckAvailability
+      ? observeResourceChanges(['LISTING'], () => void refresh(), 12000)
+      : undefined;
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      stop?.();
     };
   }, [isBuyer, listing.id, roomPostStatus]);
 
@@ -264,9 +263,10 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   );
 
   const openInspectionProposal = useCallback(async (location?: string) => {
+    if (postStatus === 'INACTIVE') return;
     let latestRecency = chatInspectionRecency;
-    if (listing?.id && (!chatListingMeta && !(listing.isInspected === true && listing.inspectedAt))) {
-      const detail = await postService.getListingDetail(listing.id).catch(() => null);
+    if (listing?.id) {
+      const detail = await postService.getListingDetail(listing.id, true);
       if (detail) {
         setChatListingMeta({
           postId: listing.id,
@@ -276,6 +276,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           inspectedAt: detail.inspectedAt,
           inspectionMethod: detail.inspectionMethod,
         });
+        if (detail.status === 'INACTIVE') return;
         latestRecency = getListingInspectionRecency(
           {
             ...listing,
@@ -323,7 +324,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       (matchesInspectionChatDraft(previous, listing.id, effectiveUserId || '') ? previous : null));
     setShowInspectionProposalModal(true);
     setShowOfferForm(false);
-  }, [initialInspectionDraft, listing, effectiveUserId, chatInspectionRecency, chatListingMeta, lang, roomPostStatus]);
+  }, [initialInspectionDraft, listing, effectiveUserId, chatInspectionRecency, lang, roomPostStatus, postStatus]);
 
   useEffect(() => {
     if (!isBuyer || room.postId !== listing.id || !isInspectionProposalForPost(routeLocation, listing.id)) return;
@@ -1067,7 +1068,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   // Send Offer (Buyer or Seller)
   const handleSendOffer = async () => {
-    if (!offerInput || offerInput <= 0 || isSendingOfferRef.current) return;
+    if (isListingClosed || !offerInput || offerInput <= 0 || isSendingOfferRef.current) return;
 
     if (listing.priceVnd > 0 && offerInput >= listing.priceVnd) {
       setOfferError(
@@ -1660,21 +1661,12 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                       {formatVND(listing.priceVnd)}
                     </span>
                   ) : null}
-                  {hasActiveInspection && !isReturningToSeller ? (
-                    <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded border border-blue-200 flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3 text-blue-600" />
-                      <span>{lang === 'vi' ? 'Đang kiểm định' : 'Under inspection'}</span>
-                    </span>
-                  ) : postStatusBadge?.isClosed ? (
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${postStatusBadge.className}`}>
-                      {postStatusBadge.label}
-                    </span>
-                  ) : !listing.priceVnd || listing.priceVnd <= 0 ? (
+                  {(!listing.priceVnd || listing.priceVnd <= 0) && (
                     <span className="text-slate-400 font-medium italic text-xs flex items-center gap-1">
                       <Loader2 className="w-3 h-3 animate-spin inline" />
                       <span>{lang === 'vi' ? 'Đang cập nhật giá...' : 'Loading price...'}</span>
                     </span>
-                  ) : null}
+                  )}
                 </div>
               )}
             </div>
@@ -2242,7 +2234,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       </div>
 
       {/* 6. INSPECTION PROPOSAL MODAL FOR BUYER */}
-      {showInspectionProposalModal && <InspectionProposalModal
+      {postStatus !== 'INACTIVE' && showInspectionProposalModal && <InspectionProposalModal
         key={inspectionPrefillData?.savedAt ?? listing.id}
         isOpen
         onClose={() => setShowInspectionProposalModal(false)}

@@ -442,7 +442,7 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                                   </span>
                                   {s.providerStatus && (
                                     <span className="text-[10px] text-slate-400">
-                                      (NVC: {resolveProviderStatusLabel(s.providerStatus)})
+
                                     </span>
                                   )}
                                 </div>
@@ -688,11 +688,6 @@ export const AdminInspectionFundsView: React.FC<AdminInspectionFundsViewProps> =
                               <span className="font-mono text-slate-700">
                                 {s.orderCode || 'Chưa có mã'}
                               </span>
-                              {s.providerStatus && (
-                                <span className="block text-[10px] text-slate-400">
-                                  NVC: {resolveProviderStatusLabel(s.providerStatus)}
-                                </span>
-                              )}
                             </td>
                             <td className="p-2.5">
                               <span

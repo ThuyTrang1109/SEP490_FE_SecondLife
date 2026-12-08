@@ -21,7 +21,7 @@ export type ItemCategory =
   | 'Khác'
   | string;
 
-export type ListingStatus = 'active' | 'pending' | 'reserved' | 'sold' | 'draft' | 'RESERVED' | 'rejected' | 'pending_inspection';
+export type ListingStatus = 'active' | 'inactive' | 'pending' | 'reserved' | 'sold' | 'draft' | 'RESERVED' | 'rejected' | 'pending_inspection';
 
 export interface PhotoChecklist {
   front: string;

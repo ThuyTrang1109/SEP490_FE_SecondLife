@@ -18,6 +18,7 @@ import { resolveListingCategory, resolveOrderListing } from '../../utils/catalog
 import { resolveInspectionCenter } from '../../utils/orderUtils';
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
 import { getInspectionTaskStage } from '../../utils/inspectionTaskStatus';
+import { formatConditionGrade } from '../../utils/translations';
 
 type InspectionCertificateOrder = Pick<EscrowOrder, 'id'> & Partial<Pick<EscrowOrder,
   | 'buyerName' | 'buyerAddress' | 'buyerPhone' | 'sellerName' | 'deliveryAddress'
@@ -273,18 +274,24 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
 
   const checklistItems = React.useMemo(() => {
     if (Array.isArray(realChecklistResults) && realChecklistResults.length > 0) {
-      return realChecklistResults.map((item: any, idx: number) => {
-        const itemPassed = item.status === 'pass' || item.isPassed === true || item.passed === true;
-        return {
-          id: item.id || item.rawId || item.itemId || `chk-${idx}`,
-          title: item.title || item.itemTitle || item.name || `Tiêu chuẩn kiểm định #${idx + 1}`,
-          category: item.category || resolveListingCategory(order.listing),
-          standard: item.testedValue
-            ? `Đánh giá của kiểm tra viên: ${item.testedValue}`
-            : (item.inspectorNote || item.description || item.notes || (itemPassed ? 'Đạt quy chuẩn kỹ thuật phòng kiểm định' : 'Không đạt tiêu chuẩn kiểm định kỹ thuật')),
-          status: itemPassed ? 'PASSED' : 'FAILED',
-        };
-      });
+      return realChecklistResults
+        .filter((item: any) => {
+          if (item.status === 'pass' || item.status === 'fail') return true;
+          if (item.status === 'pending') return false;
+          return typeof item.isPassed === 'boolean' || typeof item.passed === 'boolean';
+        })
+        .map((item: any, idx: number) => {
+          const itemPassed = item.status === 'pass' || item.isPassed === true || item.passed === true;
+          return {
+            id: item.id || item.rawId || item.itemId || `chk-${idx}`,
+            title: item.title || item.itemTitle || item.name || `Tiêu chuẩn kiểm định #${idx + 1}`,
+            category: item.category || resolveListingCategory(order.listing),
+            standard: item.testedValue
+              ? `Đánh giá của kiểm tra viên: ${item.testedValue}`
+              : (item.inspectorNote || item.description || item.notes || (itemPassed ? 'Đạt quy chuẩn kỹ thuật phòng kiểm định' : 'Không đạt tiêu chuẩn kiểm định kỹ thuật')),
+            status: itemPassed ? 'PASSED' : 'FAILED',
+          };
+        });
     }
 
     // TUYỆT ĐỐI BỎ HOÀN TOÀN MOCK DATA 4 HẠNG MỤC TỰ SINH (cosmetic, board_power, safety, accessories)
@@ -634,7 +641,7 @@ export const DigitalInspectionCertificateModal: React.FC<DigitalInspectionCertif
                       </span>
                       {grade && (
                         <span className="text-[11px] print:text-[8.5px] font-bold text-slate-700">
-                          Hạng <strong className="text-slate-900">{grade}</strong>
+                          Hạng <strong className="text-slate-900">{formatConditionGrade(grade, 'vi')}</strong>
                         </span>
                       )}
                     </div>

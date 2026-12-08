@@ -628,8 +628,13 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
 
   // 3. Seller or Buyer Reject
   const handleConfirmReject = async () => {
-    if (!rejectReason.trim()) {
-      setActionError(lang === 'vi' ? 'Vui lòng nhập lý do từ chối.' : 'Please enter rejection reason.');
+    const trimmedReason = rejectReason.trim();
+    if (trimmedReason.length < 10) {
+      setActionError(lang === 'vi' ? 'Lý do từ chối phải có tối thiểu 10 ký tự.' : 'Rejection reason must be at least 10 characters.');
+      return;
+    }
+    if (trimmedReason.length > 100) {
+      setActionError(lang === 'vi' ? 'Lý do từ chối không được vượt quá 100 ký tự.' : 'Rejection reason must be at most 100 characters.');
       return;
     }
 
@@ -1600,7 +1605,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               </div>
               <p className="text-[11px] text-teal-800 leading-relaxed">
                 {isSeller
-                  ? (lang === 'vi' ? 'Hai bên đã hoàn tất nộp phí. Vui lòng đóng gói và tạo đơn vận chuyển Lalamove để giao máy đến trung tâm kiểm định kiểm định.' : 'Waiting for shipment to the inspection center.')
+                  ? (lang === 'vi' ? 'Hai bên đã hoàn tất nộp phí. Vui lòng đóng gói và tạo vận đơn để bên giao hàng giao sản đến trung tâm kiểm định.' : 'Waiting for shipment to the inspection center.')
                   : (lang === 'vi' ? 'Đang chờ người bán đóng gói và tạo đơn vận chuyển đến trung tâm kiểm định.' : 'Waiting for seller to pack and create shipment to Hub.')}
               </p>
 
@@ -1791,7 +1796,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                       <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
                         {isSeller
-                          ? (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
+                          ? (lang === 'vi' ? 'Chặng 2: Trung tâm kiểm định giao người mua' : 'Leg 2: Hub to Buyer (Purchase Confirmed)')
                           : (lang === 'vi' ? 'Chặng 2: Đã duyệt mua • Chờ trung tâm kiểm định giao hàng' : 'Leg 2: Purchase Confirmed • Hub Delivering')}
                       </span>
                     </div>
@@ -1884,17 +1889,42 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                   ? 'Vui lòng cung cấp lý do bạn từ chối đề xuất này để thông báo cho đối phương:'
                   : 'Please state the reason for rejecting this proposal:'}
               </p>
-              <textarea
-                value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
-                placeholder={lang === 'vi' ? 'Nhập lý do từ chối...' : 'Enter rejection reason...'}
-                rows={3}
-                className="w-full p-2.5 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-rose-500 bg-slate-50"
-              />
+              <div className="space-y-1.5">
+                <textarea
+                  value={rejectReason}
+                  maxLength={100}
+                  onChange={(e) => {
+                    setRejectReason(e.target.value);
+                    if (actionError) setActionError(null);
+                  }}
+                  placeholder={lang === 'vi' ? 'Nhập lý do từ chối (10 - 100 ký tự)...' : 'Enter rejection reason (10 - 100 characters)...'}
+                  rows={3}
+                  className={`w-full p-2.5 border rounded-xl text-xs text-slate-800 outline-none bg-slate-50 ${rejectReason.trim().length > 0 && (rejectReason.trim().length < 10 || rejectReason.trim().length > 100)
+                    ? 'border-rose-400 focus:border-rose-500'
+                    : 'border-slate-200 focus:border-rose-500'
+                    }`}
+                />
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className={rejectReason.trim().length > 0 && rejectReason.trim().length < 10 ? 'text-rose-600 font-semibold' : 'text-slate-400'}>
+                    {lang === 'vi' ? 'Tối thiểu 10 ký tự' : 'Minimum 10 characters'}
+                  </span>
+                  <span className={`font-mono font-bold ${rejectReason.trim().length > 100 ? 'text-rose-600' : 'text-slate-500'}`}>
+                    {rejectReason.trim().length}/100
+                  </span>
+                </div>
+                {actionError && (
+                  <p role="alert" className="text-[11px] font-semibold text-rose-600">
+                    {actionError}
+                  </p>
+                )}
+              </div>
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowRejectModal(false)}
+                  onClick={() => {
+                    setShowRejectModal(false);
+                    setActionError(null);
+                  }}
                   className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Hủy
@@ -1902,8 +1932,8 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmReject}
-                  disabled={actionLoading || !rejectReason.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                  disabled={actionLoading || rejectReason.trim().length < 10 || rejectReason.trim().length > 100}
+                  className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                   <span>Xác nhận từ chối</span>

@@ -1011,41 +1011,41 @@ export function OrderDeliveryJourney({
                             : isModalCancelled && !isModalInspPassed
                               ? 'Chặng 2: Không giao hàng'
                               : isModalPendingDecision
-                                ? 'Chặng 2: Trung tâm kiểm định giao người mua (Chờ quyết định)'
+                                ? 'Chặng 2: Trung tâm kiểm định giao người mua'
                                 : isModalAccepted
-                                  ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đã duyệt mua)'
+                                  ? 'Chặng 2: Trung tâm kiểm định giao người mua '
                                   : isModalInspPassed
                                     ? 'Chặng 2: Trung tâm kiểm định giao người mua (Đạt Chuẩn)'
                                     : t.leg2}
                       </span>
                     </span>
                     {(modalLeg2Shipment?.orderCode || (!isModalPendingDecision && !isModalRejected)) && (
-                    <span className="text-xs font-mono font-bold text-[#24263e]">
-                      {modalLeg2Shipment?.orderCode ? (
-                        <span className={isModalInspFailed || isModalRejected ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold'}>
-                          Lalamove #{modalLeg2Shipment.orderCode}
-                        </span>
-                      ) : (
-                        <span className={`text-[11px] font-sans font-medium px-2 py-0.5 rounded border ${isModalInspFailed || isModalRejected || (isModalCancelled && !isModalInspPassed)
-                          ? 'text-rose-700 bg-rose-100 border-rose-200'
-                          : isModalAccepted
-                            ? 'text-emerald-700 bg-emerald-100 border-emerald-300 font-bold'
-                            : isModalInspPassed
-                              ? 'text-emerald-700 bg-emerald-100 border-emerald-200'
-                              : 'text-slate-500 bg-slate-100 border-slate-200'
-                          }`}>
-                          {isModalInspFailed
-                            ? 'Đơn kiểm định không đạt'
-                            : (isModalCancelled && !isModalInspPassed)
-                              ? 'Đã hủy đơn • Không giao hàng'
-                              : isModalAccepted
-                                ? 'Đã duyệt mua • Đang chuẩn bị giao'
-                                : isModalInspPassed
-                                  ? 'Đang điều phối giao'
-                                  : 'Chờ hoàn tất chặng 1 & kiểm định'}
-                        </span>
-                      )}
-                    </span>
+                      <span className="text-xs font-mono font-bold text-[#24263e]">
+                        {modalLeg2Shipment?.orderCode ? (
+                          <span className={isModalInspFailed || isModalRejected ? 'text-rose-700 font-bold' : 'text-emerald-700 font-bold'}>
+                            Lalamove #{modalLeg2Shipment.orderCode}
+                          </span>
+                        ) : (
+                          <span className={`text-[11px] font-sans font-medium px-2 py-0.5 rounded border ${isModalInspFailed || isModalRejected || (isModalCancelled && !isModalInspPassed)
+                            ? 'text-rose-700 bg-rose-100 border-rose-200'
+                            : isModalAccepted
+                              ? 'text-emerald-700 bg-emerald-100 border-emerald-300 font-bold'
+                              : isModalInspPassed
+                                ? 'text-emerald-700 bg-emerald-100 border-emerald-200'
+                                : 'text-slate-500 bg-slate-100 border-slate-200'
+                            }`}>
+                            {isModalInspFailed
+                              ? 'Đơn kiểm định không đạt'
+                              : (isModalCancelled && !isModalInspPassed)
+                                ? 'Đã hủy đơn • Không giao hàng'
+                                : isModalAccepted
+                                  ? 'Đã duyệt mua • Đang chuẩn bị giao'
+                                  : isModalInspPassed
+                                    ? 'Đang điều phối giao'
+                                    : 'Chờ hoàn tất chặng 1 & kiểm định'}
+                          </span>
+                        )}
+                      </span>
                     )}
                   </div>
 

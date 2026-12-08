@@ -113,6 +113,8 @@ test('formatOrderCancellationReason cleans composite notes for outer order cards
   const withTagsOnly = '[Bao bì: Rách mép] [Phụ kiện: Thiếu cáp] Hàng không đạt yêu cầu';
   assert.equal(formatOrderCancellationReason(withTagsOnly, 'vi'), 'Hàng không đạt yêu cầu');
 
+  assert.equal(formatOrderCancellationReason('[Bao bì: Nguyên vẹn 100%]', 'vi'), '');
+
   const standardRejection = 'Người mua từ chối mua tiếp sau kiểm định. Lý do: Tìm được máy khác giá tốt hơn';
   assert.equal(formatOrderCancellationReason(standardRejection, 'vi'), 'Tìm được máy khác giá tốt hơn');
 

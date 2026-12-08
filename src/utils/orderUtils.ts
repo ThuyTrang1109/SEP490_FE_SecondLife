@@ -502,7 +502,10 @@ export const getPostReturnStatus = (
       }
 
       if (isInspectionReturningToSeller(ord)) {
-        return { isReturning: true, isReturned: false, orderId: ord.id };
+        if (!hasNewerActiveOrder) {
+          return { isReturning: true, isReturned: false, orderId: ord.id };
+        }
+        continue;
       }
 
       if (isAtHomeInspection(ord) && !ord.shippingDeliveredAt) continue;

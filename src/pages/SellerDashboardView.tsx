@@ -57,8 +57,8 @@ import {
 } from '../utils/listingInspection';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { PreListingInspectionWorkflow } from '../components/listing/PreListingInspectionWorkflow';
+import { SellerListingAvailabilityMenu } from '../components/listing/SellerListingAvailabilityMenu';
 import { SellerListingEditActions } from '../components/listing/SellerListingEditActions';
-import { ListingShippingPackageModal } from '../components/listing/ListingShippingPackageModal';
 import { DigitalInspectionCertificateModal } from '../components/modals/DigitalInspectionCertificateModal';
 import { getSellerPreListingInspections, hasPreListingInspectionResult } from '../services/orderFeedService';
 import { inspectorService, type InspectionOrderDto } from '../services/inspectorService';
@@ -67,9 +67,10 @@ import { getPreListingHomeAppointmentStage } from '../utils/inspectionTaskStatus
 import { formatInspectionFailureReason } from '../utils/inspectionPurchase';
 import { getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../utils/sellerHighValueInspection';
-import { shippingService, type ShippingParcel } from '../services/shippingService';
+import { shippingService } from '../services/shippingService';
 import { getPostReturnStatus } from '../utils/orderUtils';
 import {
+  resolveEffectiveSellerListingStatus,
   resolveSellerReservedListingBadge,
   type SellerInspectionSnapshot,
   type SellerOrderSnapshot,
@@ -121,7 +122,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   currentUser,
   onDeleteListing,
 }) => {
-  const [filterStatus, setFilterStatus] = useState<'ALL' | 'active' | 'pending' | 'draft' | 'rejected' | 'reserved' | 'sold'>('ALL');
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'active' | 'inactive' | 'pending' | 'draft' | 'rejected' | 'reserved' | 'sold'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [draftToDelete, setDraftToDelete] = useState<{ id: string; title: string; kind?: 'draft' | 'pending_inspection' } | null>(null);
@@ -240,19 +241,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
   // Real Backend Posts State
   const [myServerPosts, setMyServerPosts] = useState<Listing[]>([]);
-  const [editingPackagePost, setEditingPackagePost] = useState<Listing | null>(null);
-
-  const handlePackageSaved = (postId: string, parcel: ShippingParcel) => {
-    setMyServerPosts((posts) => posts.map((post) => post.id === postId ? {
-      ...post,
-      shippingWeight: parcel.weight,
-      shippingLength: parcel.length,
-      shippingWidth: parcel.width,
-      shippingHeight: parcel.height,
-    } : post));
-    setEditingPackagePost(null);
-    showToastNotice('success', lang === 'vi' ? 'Đã cập nhật thông tin kiện hàng.' : 'Shipping package updated.');
-  };
+  const availabilityRequest = React.useRef(false);
+  const [changingAvailability, setChangingAvailability] = useState(false);
   const [isLoadingPosts, setIsLoadingPosts] = useState(false);
 
   // Reclassify Item Modal State (chọn lại loại thiết bị khi danh mục tách item)
@@ -591,11 +581,13 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             const prev = ordersByPost[postId];
             if (!prev || getSortablePostTimestamp(o as any) >= getSortablePostTimestamp(prev as any)) {
               ordersByPost[postId] = {
+                id: o.id,
                 postId,
                 status: o.status,
                 escrowStatus: o.escrowStatus,
                 createdAt: o.createdAt,
                 updatedAt: o.updatedAt,
+                orderReturn: (o as any).orderReturn ?? null,
               };
             }
           }
@@ -677,7 +669,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
           const loc = extractWardAndCity(sellerAddr);
 
           const isDraft = p.status === 'DRAFT';
-          const returnStatus = ['ACTIVE', 'RESERVED', 'PAYMENT_PENDING'].includes(p.status)
+          const returnStatus = ['ACTIVE', 'INACTIVE', 'RESERVED', 'PAYMENT_PENDING'].includes(p.status)
             ? null
             : getPostReturnStatus(p, orders, sellerDisputes);
           const isReturning = p.status === 'RETURNING' || Boolean(returnStatus?.isReturning);
@@ -721,7 +713,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             sellerRating: Number(p.sellerRating ?? 0),
             sellerCompletedOrders: 0,
             sellerVerified: true,
-            status: isAwaitingInspectionPublication ? 'pending_inspection'
+            status: p.status === 'INACTIVE' ? 'inactive'
+              : isAwaitingInspectionPublication ? 'pending_inspection'
               : isReturning ? 'reserved'
                 : isReturned ? 'draft'
                   : isSold ? 'sold'
@@ -736,6 +729,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             createdAt: p.createdAt || p.createdDate || p.created_at || p.publishedAt || p.updatedAt || new Date().toISOString(),
             isInspectionGuaranteed: true,
             requiresInspection: isPostRequiringInspection(p),
+            inspectedAt: p.inspectedAt,
             isInspected: typeof p.isInspected === 'boolean' ? p.isInspected : undefined,
             inspectionMethod: p.inspectionMethod || p.orderType || undefined,
             photos: {
@@ -779,6 +773,39 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   useEffect(() => {
     fetchSellerData();
   }, [fetchSellerData]);
+
+  const handleListingAvailability = async (item: Listing, paused: boolean) => {
+    if (availabilityRequest.current) return;
+    availabilityRequest.current = true;
+    setChangingAvailability(true);
+    const vi = lang === 'vi';
+    const action = paused ? (vi ? 'Tạm ngừng bán' : 'Pause listing') : (vi ? 'Mở bán lại' : 'Resume listing');
+    try {
+      if (paused && !await dialogService.confirm(
+        vi ? 'Tin sẽ được ẩn khỏi Sàn đồ cũ cho đến khi bạn mở bán lại.'
+          : 'The listing will be hidden from the marketplace until you resume it.',
+        { title: action, confirmText: action, cancelText: vi ? 'Hủy' : 'Cancel' },
+      )) return;
+
+      const updated = await postService.setListingPaused(item.id, paused);
+      setMyServerPosts((posts) => posts.map((post) => post.id === item.id ? {
+        ...post,
+        backendStatus: updated.status,
+        status: updated.status === 'INACTIVE' ? 'inactive' : 'active',
+        sellerActions: updated.sellerActions,
+      } : post));
+      window.dispatchEvent(new CustomEvent('secondlife_resource_changed', {
+        detail: { resourceType: 'LISTING', resourceId: item.id },
+      }));
+      showToastNotice('success', paused ? (vi ? 'Đã tạm ngừng bán.' : 'Listing paused.') : (vi ? 'Đã mở bán lại.' : 'Listing resumed.'));
+    } catch (error) {
+      showToastNotice('error', error instanceof Error ? error.message : (vi ? 'Không thể đổi trạng thái tin đăng.' : 'Could not change listing availability.'));
+      void fetchSellerData();
+    } finally {
+      availabilityRequest.current = false;
+      setChangingAvailability(false);
+    }
+  };
 
   useEffect(() => {
     if (!sellerId) return;
@@ -867,7 +894,26 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
         list.push(item);
       }
     }
-    // Only show listings that belong to the active seller.
+    // Only show listings that belong to the active seller, overriding stale RETURNING
+    // status when a newer active/delivered/completed order or passed inspection exists.
+    const latestPropOrderByPost = new Map<string, SellerOrderSnapshot>();
+    for (const o of orders || []) {
+      const pid = String(o?.listingId || (o as any)?.postId || '').trim();
+      if (!pid || (o as any)?.__isInspection) continue;
+      const prev = latestPropOrderByPost.get(pid);
+      if (!prev || getSortablePostTimestamp(o as any) >= getSortablePostTimestamp(prev as any)) {
+        latestPropOrderByPost.set(pid, {
+          id: o.id,
+          postId: pid,
+          status: (o as any).backendStatus || o.status,
+          escrowStatus: o.escrowStatus,
+          createdAt: o.createdAt,
+          updatedAt: o.updatedAt,
+          orderReturn: (o as any).orderReturn ?? null,
+        });
+      }
+    }
+
     return list
       .filter(item => {
         const isMine =
@@ -875,6 +921,19 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
           Boolean(currentUser?.name && item.sellerName?.trim().toLowerCase() === currentUser.name.trim().toLowerCase()) ||
           item.sellerId === 'me';
         return isMine;
+      })
+      .map((item) => {
+        const orderSnap = sellerOrdersByPost[item.id] ?? latestPropOrderByPost.get(item.id);
+        const inspSnap = sellerInspectionsByPost[item.id] ?? inspectionByPost?.get(item.id);
+        const resolved = resolveEffectiveSellerListingStatus(
+          item.id,
+          item.status,
+          item.backendStatus,
+          orderSnap,
+          inspSnap,
+          sellerDisputes,
+        );
+        return resolved ? { ...item, status: resolved.status as Listing['status'], backendStatus: resolved.backendStatus } : item;
       })
       .sort((a, b) => {
         const timeA = getSortablePostTimestamp(a);
@@ -886,6 +945,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     listings,
     currentUser?.id,
     currentUser?.name,
+    orders,
+    sellerOrdersByPost,
+    sellerInspectionsByPost,
+    inspectionByPost,
+    sellerDisputes,
   ]);
 
   // Đơn hoàn thành thực tế của người bán (đồng bộ từ myReputation.goodTransactions hoặc currentUser)
@@ -1004,7 +1068,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     return list;
   }, [combinedListings, inspectionByPost, lang, currentUser]);
 
-  const [highValueFilter, setHighValueFilter] = useState<'ALL' | 'pending_payment' | 'inspecting' | 'passed' | 'failed'>('ALL');
+  const [highValueFilter, setHighValueFilter] = useState<'ALL' | 'inactive' | 'pending_payment' | 'inspecting' | 'passed' | 'failed'>('ALL');
 
   const getItemInspectionOrder = React.useCallback((item: Listing): InspectionOrderDto | undefined => {
     return inspectionByPost?.get(item.id);
@@ -1065,6 +1129,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     const list = normalListings.filter((l) => {
       if (!matchesSearchQuery(l)) return false;
       if (filterStatus === 'ALL') return true;
+      if (filterStatus === 'inactive') return l.backendStatus === 'INACTIVE';
       if (filterStatus === 'draft') {
         return l.backendStatus === 'DRAFT' || l.status === 'draft' || l.backendStatus === 'RETURNED';
       }
@@ -1093,6 +1158,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     const list = highValueListings.filter((l) => {
       if (!matchesSearchQuery(l)) return false;
       if (highValueFilter === 'ALL') return true;
+      if (highValueFilter === 'inactive') return l.backendStatus === 'INACTIVE';
       return getHighValueItemStage(l) === highValueFilter;
     });
 
@@ -1105,6 +1171,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
 
   const highValueFilterTabs = React.useMemo(() => [
     { key: 'ALL' as const, label: lang === 'vi' ? 'Tất cả' : 'All', count: highValueListings.length },
+    { key: 'inactive' as const, label: lang === 'vi' ? 'Tạm ngừng bán' : 'Paused', count: highValueListings.filter(l => l.backendStatus === 'INACTIVE').length },
     { key: 'pending_payment' as const, label: lang === 'vi' ? 'Chờ nộp phí & đặt lịch' : 'Awaiting Fee / Schedule', count: highValueListings.filter(l => getHighValueItemStage(l) === 'pending_payment').length },
     { key: 'inspecting' as const, label: lang === 'vi' ? 'Đang xử lý kiểm định' : 'Inspection in progress', count: highValueListings.filter(l => getHighValueItemStage(l) === 'inspecting').length },
     { key: 'passed' as const, label: lang === 'vi' ? 'Đã đạt kiểm định' : 'Passed Inspection', count: highValueListings.filter(l => getHighValueItemStage(l) === 'passed').length },
@@ -1219,6 +1286,10 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     const canPublish = item.backendStatus === 'READY_TO_PUBLISH';
     const vi = lang === 'vi';
 
+    if (item.backendStatus === 'INACTIVE') {
+      return { label: vi ? '● Tạm ngừng bán' : '● Paused', colorClass: 'bg-slate-100 text-slate-700', isPassed: stage === 'passed' };
+    }
+
     // 1. Kiểm định đạt chuẩn
     if (stage === 'passed') {
       let label = vi ? '● Đã kiểm định' : '● Inspected';
@@ -1227,9 +1298,12 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       } else if (item.status === 'active' || item.backendStatus === 'ACTIVE') {
         label = vi ? '● Đang bán' : '● Active';
       } else if (item.backendStatus === 'RESERVED' || item.backendStatus === 'PAYMENT_PENDING') {
-        const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => o.listingId === item.id || (o as any).postId === item.id) as SellerOrderSnapshot | undefined);
+        const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => !(o as any).__isInspection && (o.listingId === item.id || (o as any).postId === item.id)) as SellerOrderSnapshot | undefined);
         const inspSnap = sellerInspectionsByPost[item.id] ?? insp;
-        label = `● ${resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap).label}`;
+        const resolvedReserved = resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap);
+        if (resolvedReserved.label !== 'Đang kiểm định' && resolvedReserved.label !== 'Under Inspection') {
+          label = `● ${resolvedReserved.label}`;
+        }
       } else if (item.backendStatus === 'RETURNING') {
         label = vi ? '● Đang hoàn trả' : '● Returning';
       } else if (item.backendStatus === 'RETURNED') {
@@ -2072,11 +2146,16 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                         </button>
                       )}
 
+                      <SellerListingAvailabilityMenu
+                        status={item.backendStatus}
+                        lang={lang}
+                        busy={changingAvailability}
+                        onChange={(paused) => void handleListingAvailability(item, paused)}
+                      />
                       <SellerListingEditActions
                         actions={item.sellerActions}
                         lang={lang}
                         onEdit={() => onCreateListing(item)}
-                        onUpdateShippingPackage={() => setEditingPackagePost(item)}
                         onReclassify={() => handleOpenReclassifyModal(item)}
                       />
                     </div>
@@ -2222,11 +2301,12 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto scrollbar-none">
-              {(['ALL', 'active', 'pending', 'draft', 'reserved', 'sold', 'rejected'] as const).map((st) => {
+              {(['ALL', 'active', 'inactive', 'pending', 'draft', 'reserved', 'sold', 'rejected'] as const).map((st) => {
                 const isActive = filterStatus === st;
                 const count = normalListings.filter(item => {
                   if (!matchesSearchQuery(item)) return false;
                   if (st === 'ALL') return true;
+                  if (st === 'inactive') return item.backendStatus === 'INACTIVE';
                   if (st === 'active') return (item.backendStatus === 'ACTIVE' || item.status === 'active') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED';
                   if (st === 'pending') return isPendingNormalListing(item);
                   if (st === 'draft') return item.backendStatus === 'DRAFT' || item.status === 'draft' || item.backendStatus === 'RETURNED';
@@ -2235,7 +2315,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   if (st === 'rejected') return item.backendStatus === 'REJECTED' || item.status === 'rejected';
                   return true;
                 }).length;
-                const label = st === 'ALL'
+                const label = st === 'inactive' ? (lang === 'vi' ? 'Tạm ngừng bán' : 'Paused') : st === 'ALL'
                   ? (lang === 'vi' ? 'Tất cả' : 'All')
                   : st === 'active'
                     ? (lang === 'vi' ? 'Đang bán' : 'Active')
@@ -2288,9 +2368,42 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   inspectionByPost?.get(item.id),
                   orders,
                 );
-                const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => o.listingId === item.id || (o as any).postId === item.id) as SellerOrderSnapshot | undefined);
+                const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => !(o as any).__isInspection && (o.listingId === item.id || (o as any).postId === item.id)) as SellerOrderSnapshot | undefined);
                 const inspSnap = sellerInspectionsByPost[item.id] ?? inspectionByPost?.get(item.id);
                 const reservedBadge = resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap);
+                const primaryBadge = (() => {
+                  if (item.backendStatus === 'INACTIVE') {
+                    return { label: lang === 'vi' ? 'Tạm ngừng bán' : 'Paused', colorClass: 'bg-slate-100 text-slate-700' };
+                  }
+                  if (item.backendStatus === 'REJECTED') {
+                    return { label: lang === 'vi' ? 'Bị từ chối' : 'Rejected', colorClass: 'bg-rose-600 text-white' };
+                  }
+                  if (item.backendStatus === 'PENDING_INSPECTION' || item.status === 'pending_inspection') {
+                    return { label: lang === 'vi' ? 'Chờ kiểm định' : 'Pending Inspection', colorClass: 'bg-amber-500 text-white' };
+                  }
+                  if (isPendingNormalListing(item)) {
+                    return { label: lang === 'vi' ? 'Chờ duyệt' : 'Pending Review', colorClass: 'bg-amber-500 text-white' };
+                  }
+                  if (item.backendStatus === 'RETURNING') {
+                    return { label: lang === 'vi' ? 'Đang hoàn trả' : 'Returning', colorClass: 'bg-amber-600 text-white' };
+                  }
+                  if (item.backendStatus === 'RETURNED') {
+                    return { label: lang === 'vi' ? 'Đã hoàn trả' : 'Returned', colorClass: 'bg-purple-600 text-white' };
+                  }
+                  if (item.backendStatus === 'DRAFT' || item.status === 'draft') {
+                    return { label: lang === 'vi' ? 'Bản nháp' : 'Draft', colorClass: 'bg-slate-500 text-white' };
+                  }
+                  if (item.status === 'sold' || item.backendStatus === 'SOLD') {
+                    return { label: lang === 'vi' ? 'Đã bán' : 'Sold', colorClass: 'bg-slate-700 text-white' };
+                  }
+                  if (item.status === 'active') {
+                    return { label: lang === 'vi' ? 'Đang bán' : 'Active', colorClass: 'bg-[#24263e] text-white' };
+                  }
+                  return reservedBadge;
+                })();
+                const hideInspectingBadgeBecausePassed =
+                  sellerInspectionState.passed &&
+                  (primaryBadge.label === 'Đang kiểm định' || primaryBadge.label === 'Under Inspection');
                 const detailListing = sellerInspectionState.passed
                   ? {
                       ...item,
@@ -2311,40 +2424,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                     />
                     <div className="space-y-1.5 overflow-hidden flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ${item.backendStatus === 'REJECTED'
-                          ? 'bg-rose-600 text-white'
-                          : isPendingNormalListing(item)
-                            ? 'bg-amber-500 text-white'
-                            : item.backendStatus === 'RETURNING'
-                              ? 'bg-amber-600 text-white'
-                              : item.backendStatus === 'RETURNED'
-                                ? 'bg-purple-600 text-white'
-                                : item.backendStatus === 'DRAFT' || item.status === 'draft'
-                                  ? 'bg-slate-500 text-white'
-                                  : item.status === 'sold' || item.backendStatus === 'SOLD'
-                                    ? 'bg-slate-700 text-white'
-                                    : item.status === 'active'
-                                      ? 'bg-[#24263e] text-white'
-                                      : reservedBadge.colorClass
-                          }`}>
-                          {item.backendStatus === 'REJECTED'
-                            ? (lang === 'vi' ? 'Bị từ chối' : 'Rejected')
-                            : item.backendStatus === 'PENDING_INSPECTION' || item.status === 'pending_inspection'
-                              ? (lang === 'vi' ? 'Chờ kiểm định' : 'Pending Inspection')
-                              : isPendingNormalListing(item)
-                                ? (lang === 'vi' ? 'Chờ duyệt' : 'Pending Review')
-                                : item.backendStatus === 'RETURNING'
-                                  ? (lang === 'vi' ? 'Đang hoàn trả' : 'Returning')
-                                  : item.backendStatus === 'RETURNED'
-                                    ? (lang === 'vi' ? 'Đã hoàn trả' : 'Returned')
-                                    : item.backendStatus === 'DRAFT' || item.status === 'draft'
-                                      ? (lang === 'vi' ? 'Bản nháp' : 'Draft')
-                                      : item.status === 'sold' || item.backendStatus === 'SOLD'
-                                        ? (lang === 'vi' ? 'Đã bán' : 'Sold')
-                                        : item.status === 'active'
-                                          ? (lang === 'vi' ? 'Đang bán' : 'Active')
-                                          : reservedBadge.label}
-                        </span>
+                        {!hideInspectingBadgeBecausePassed && (
+                          <span className={`inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ${primaryBadge.colorClass}`}>
+                            {primaryBadge.label}
+                          </span>
+                        )}
                         {sellerInspectionState.passed && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white shadow-2xs">
                             <ShieldCheck className="w-3 h-3 text-emerald-100" />
@@ -2407,11 +2491,16 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                         <span>{lang === 'vi' ? 'Xem kết quả' : 'Result'}</span>
                       </button>
                     )}
+                    <SellerListingAvailabilityMenu
+                      status={item.backendStatus}
+                      lang={lang}
+                      busy={changingAvailability}
+                      onChange={(paused) => void handleListingAvailability(item, paused)}
+                    />
                     <SellerListingEditActions
                       actions={item.sellerActions}
                       lang={lang}
                       onEdit={() => onCreateListing(item)}
-                      onUpdateShippingPackage={() => setEditingPackagePost(item)}
                       onReclassify={() => handleOpenReclassifyModal(item)}
                     />
                     {item.backendStatus === 'DRAFT' && item.sellerActions?.editContent && (
@@ -2510,17 +2599,6 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
           setTimeout(() => setPayoutSuccessMsg(null), 5000);
         }}
       />
-
-      {editingPackagePost && (
-        <ListingShippingPackageModal
-          key={editingPackagePost.id}
-          postId={editingPackagePost.id}
-          title={editingPackagePost.title}
-          lang={lang}
-          onClose={() => setEditingPackagePost(null)}
-          onSaved={(parcel) => handlePackageSaved(editingPackagePost.id, parcel)}
-        />
-      )}
 
       {/* Modal Chọn lại loại thiết bị (Reclassify Item Modal) */}
       {reclassifyingPost && (

@@ -1487,7 +1487,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 {isPassed && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                    <span>KẾT QUẢ: ĐẠT CHUẨN (PASSED)</span>
+                    <span>KẾT QUẢ: ĐẠT CHUẨN</span>
                   </span>
                 )}
                 {isOrderCompleted ? (
@@ -1519,7 +1519,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                 {isFailed && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold flex items-center gap-1">
                     <XCircle className="w-3 h-3 text-rose-600" />
-                    <span>KẾT QUẢ: KHÔNG ĐẠT (FAILED)</span>
+                    <span>KẾT QUẢ: KHÔNG ĐẠT</span>
                   </span>
                 )}
                 {isInspecting && (
@@ -1634,9 +1634,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-200/70 text-amber-900">
-                LALAMOVE RETURN
-              </span>
+
             </div>
 
             <LalamoveProgress currentStep={getHubReturnProgress(returnShipment, lang).step} completeCurrentStep={returnShipment.status === 'DELIVERED'} />
@@ -1877,7 +1875,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
               <div className="space-y-1 sm:space-y-1.5">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-bold border border-white/30">
                   <XCircle className="w-3.5 h-3.5 text-rose-200" />
-                  <span>{isUserSeller ? 'Kênh người bán • Kiểm định không đạt (FAILED)' : 'Kết Quả: Không Đạt (FAILED)'}</span>
+                  <span>{isUserSeller ? 'Kênh người bán • Kiểm định không đạt' : 'Kết Quả: Không Đạt'}</span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold tracking-tight">
                   Sản phẩm kiểm định không đạt tiêu chuẩn kỹ thuật
@@ -2022,8 +2020,8 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                           ? 'Tài xế đã giao kiện hàng thành công tới người mua'
                           : 'Kiện hàng đã được giao thành công tới bạn')
                         : isUserSeller
-                          ? 'Người mua đã thanh toán GĐ 2 và xác nhận mua sản phẩm'
-                          : 'Bạn đã thanh toán GĐ 2 và xác nhận mua sản phẩm'}
+                          ? 'Người mua đã thanh toán giai đoạn 2 và xác nhận mua sản phẩm'
+                          : 'Bạn đã thanh toán giai đoạn 2 và xác nhận mua sản phẩm'}
                   </h2>
                   <p className="text-xs text-emerald-50/90 leading-relaxed max-w-2xl">
                     {isOrderCompleted
@@ -2442,58 +2440,6 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                     <span className="text-[10px] text-slate-500 font-medium">Mã đơn: #{effectiveOrderId.slice(0, 8).toUpperCase()}</span>
                   </div>
                 </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide border ${isBuyerPurchaseRejected
-                    ? 'bg-rose-100 text-rose-800 border-rose-300'
-                    : isCancelled
-                      ? 'bg-rose-100 text-rose-800 border-rose-300'
-                      : isInboundCancelled || isInboundFailed
-                        ? 'bg-rose-100 text-rose-800 border-rose-300 font-bold'
-                        : isWaitingSellerApproval
-                          ? 'bg-blue-100 text-blue-800 border-blue-300'
-                          : isWaitingBuyerApproval
-                            ? 'bg-purple-100 text-purple-800 border-purple-300'
-                            : isWaitingFeePayment
-                              ? 'bg-amber-100 text-amber-900 border-amber-300 animate-pulse'
-                              : isPassed
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                : isFailed
-                                  ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                  : isInspecting
-                                    ? 'bg-blue-100 text-blue-800 border-blue-300'
-                                    : isInboundDelivered
-                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                      : isShippingToCenter
-                                        ? 'bg-cyan-100 text-cyan-800 border-cyan-300'
-                                        : 'bg-teal-100 text-teal-900 border-teal-300'
-                    }`}
-                >
-                  {isBuyerPurchaseRejected
-                    ? (isUserSeller ? 'Người mua từ chối mua' : 'Bạn đã từ chối mua')
-                    : isCancelled
-                      ? 'Đã hủy / từ chối'
-                      : isWaitingSellerApproval
-                        ? 'Chờ người bán duyệt'
-                        : isWaitingBuyerApproval
-                          ? 'Chờ người mua duyệt lại'
-                          : isWaitingFeePayment
-                            ? 'Chờ nạp phí kiểm định'
-                            : isPassed
-                              ? 'Đã đạt chuẩn'
-                              : isFailed
-                                ? 'Không đạt'
-                                : isInspecting
-                                  ? 'Đang kiểm định'
-                                  : isInboundDelivered
-                                    ? 'Đã đến trung tâm kiểm định'
-                                    : isInboundCancelled
-                                      ? 'Vận đơn đến trung tâm kiểm định đã hủy'
-                                      : isInboundFailed
-                                        ? 'Vận đơn đến trung tâm kiểm định thất bại'
-                                        : isShippingToCenter
-                                          ? 'Đang giao đến trung tâm kiểm định'
-                                          : feePaymentLabel}
-                </span>
               </div>
 
               {/* Center Details */}
@@ -2698,7 +2644,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             : 'bg-rose-100 text-rose-800 border border-rose-300'
                             }`}>
-                            {isVerdictPassed ? 'ĐẠT CHUẨN (PASS)' : 'TỪ CHỐI (FAILED)'}
+                            {isVerdictPassed ? 'ĐẠT CHUẨN' : 'KHÔNG ĐẠT'}
                           </span>
                         )}
                       </div>

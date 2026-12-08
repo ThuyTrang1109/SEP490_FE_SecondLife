@@ -148,7 +148,7 @@ export function formatOrderCancellationReason(
     }
   }
 
-  return cleanReason || String(rawReason).trim();
+  return cleanReason;
 }
 
 export interface ParsedInspectorVerdict {

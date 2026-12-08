@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { getPreListingHomeAppointmentStage } from '../utils/inspectionTaskStatus';
 import { getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../utils/sellerHighValueInspection';
-import { resolveSellerReservedListingBadge } from '../utils/listingReservationStatus';
+import {
+  resolveEffectiveSellerListingStatus,
+  resolveSellerReservedListingBadge,
+} from '../utils/listingReservationStatus';
 import { pickPreferredPreListingOrder } from '../services/orderFeedService';
 
 test('1. High-value detector identifies items exceeding threshold, pending inspection, or in inspection feed', () => {
@@ -237,4 +240,53 @@ test('6. pickPreferredPreListingOrder prefers active paid order over PAYMENT_EXP
 
   assert.equal(pickPreferredPreListingOrder(expired, paid)?.id, 'ord-paid');
   assert.equal(pickPreferredPreListingOrder(paid, expired)?.id, 'ord-paid');
+});
+
+test('7. resolveEffectiveSellerListingStatus overrides stale RETURNING when newer active/delivered/completed order exists', () => {
+  // Stale RETURNING from older failed/cancelled Hub inspection, while newest order is DELIVERED
+  assert.deepEqual(
+    resolveEffectiveSellerListingStatus(
+      'post-5',
+      'reserved',
+      'RETURNING',
+      { id: 'ord-new', postId: 'post-5', status: 'DELIVERED', escrowStatus: 'HELD' },
+      { postId: 'post-5', status: 'PASSED', finalPaymentPaidAt: '2026-12-07T12:00:00Z' },
+    ),
+    { status: 'reserved', backendStatus: 'RESERVED' }
+  );
+
+  // Completed order -> SOLD
+  assert.deepEqual(
+    resolveEffectiveSellerListingStatus(
+      'post-5',
+      'reserved',
+      'RETURNING',
+      { id: 'ord-new', postId: 'post-5', status: 'COMPLETED', escrowStatus: 'RELEASED' },
+    ),
+    { status: 'sold', backendStatus: 'SOLD' }
+  );
+
+  // Active dispute RETURN_AND_REFUND on the order keeps RETURNING
+  assert.equal(
+    resolveEffectiveSellerListingStatus(
+      'post-5',
+      'reserved',
+      'RETURNING',
+      { id: 'ord-new', postId: 'post-5', status: 'DELIVERED', escrowStatus: 'FROZEN' },
+      null,
+      [{ id: 'disp-1', postId: 'post-5', orderId: 'ord-new', resolutionAction: 'RETURN_AND_REFUND', refundedAt: null }],
+    ),
+    null
+  );
+
+  // Badge on DELIVERED order with PASSED inspection shows Delivered awaiting confirmation instead of Under Inspection
+  assert.equal(
+    resolveSellerReservedListingBadge(
+      'RESERVED',
+      'vi',
+      { id: 'ord-new', postId: 'post-5', status: 'DELIVERED', escrowStatus: 'HELD' },
+      { postId: 'post-5', status: 'PASSED', finalPaymentPaidAt: '2026-12-07T12:00:00Z' },
+    ).label,
+    'Đã giao • Chờ xác nhận'
+  );
 });

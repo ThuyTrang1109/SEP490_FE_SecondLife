@@ -366,9 +366,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           setSelectedAddressId(def?.id || null);
         }
       } else if (Array.isArray(backendList) && backendList.length === 0 && savedAddresses.length > 0) {
-        shippingService.syncDeliveryAddresses(savedAddresses).catch(() => {});
+        shippingService.syncDeliveryAddresses(savedAddresses).catch(() => { });
       }
-    }).catch(() => {});
+    }).catch(() => { });
   }, [currentUser?.id]);
 
   const activeAddress = useMemo(() => {
@@ -520,7 +520,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       localStorage.setItem(addressStorageKey, JSON.stringify(updatedList));
     } catch { }
 
-    shippingService.syncDeliveryAddresses(updatedList).catch(() => {});
+    shippingService.syncDeliveryAddresses(updatedList).catch(() => { });
 
     setIsAddressFormOpen(false);
     setIsAddressModalOpen(false);
@@ -537,7 +537,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     try {
       localStorage.setItem(addressStorageKey, JSON.stringify(remaining));
     } catch { }
-    shippingService.syncDeliveryAddresses(remaining).catch(() => {});
+    shippingService.syncDeliveryAddresses(remaining).catch(() => { });
     if (selectedAddressId === idToDelete) {
       setSelectedAddressId(remaining[0].id);
     }
@@ -545,20 +545,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const quoteDebounceTimerRef = useRef<any>(null);
 
   const [hydratedInspectedMeta, setHydratedInspectedMeta] = useState<{
+    status?: string;
     isInspected?: boolean | null;
     inspectedAt?: string | null;
     inspectionMethod?: string | null;
   } | null>(null);
 
   useEffect(() => {
-    if (!listing?.id || (listing.isInspected === true && listing.inspectedAt)) {
-      setHydratedInspectedMeta(null);
-      return;
-    }
+    setHydratedInspectedMeta(null);
+    if (!listing?.id) return;
     let cancelled = false;
-    void postService.getListingDetail(listing.id).then((detail) => {
+    void postService.getListingDetail(listing.id, true).then((detail) => {
       if (cancelled || !detail) return;
       setHydratedInspectedMeta({
+        status: detail.status,
         isInspected: detail.isInspected,
         inspectedAt: detail.inspectedAt,
         inspectionMethod: detail.inspectionMethod,
@@ -567,7 +567,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [listing?.id, listing?.isInspected, listing?.inspectedAt]);
+  }, [listing?.id]);
+
+  const isListingPaused = (hydratedInspectedMeta?.status || listing.backendStatus || listing.status)?.toUpperCase() === 'INACTIVE';
+  const pausedMessage = lang === 'vi' ? 'Sản phẩm đang tạm ngừng bán' : 'This listing is paused';
 
   const effectiveInspectionTarget = useMemo(() => ({
     ...listing,
@@ -1605,6 +1608,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleConfirmOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isListingPaused) return;
     if (deliveryOption === 'INSPECTION') {
       handleNavigateToChat();
       return;
@@ -2666,9 +2670,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </div>
 
                         <div className="flex items-start gap-2.5 pt-0.5">
-                          <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${
-                            isAlreadyPreInspected ? 'bg-emerald-500' : 'bg-emerald-600'
-                          }`}>
+                          <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${isAlreadyPreInspected ? 'bg-emerald-500' : 'bg-emerald-600'
+                            }`}>
                             <ShieldCheck className="w-4 h-4" />
                           </div>
                           <div>
@@ -2886,10 +2889,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         <label className="text-[11px] font-extrabold text-[#24263e] uppercase tracking-wide flex items-center gap-1.5 flex-wrap">
                           <Building2 className="w-3.5 h-3.5 text-[#c34c36]" />
                           <span>{lang === 'vi' ? '1. Trung tâm kiểm định tiếp nhận' : '1. Assigned Inspection Hub'}</span>
-                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-xs">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            {lang === 'vi' ? 'Hệ thống trung tâm kiểm định chính thức' : 'Official Verified Hubs'}
-                          </span>
+
                         </label>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-300">
@@ -3141,7 +3141,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                 </div>
                                 <div className="flex justify-between items-center">
                                   <span className="flex items-center gap-1">
-                                    <span>• {lang === 'vi' ? 'Phụ phí di chuyển KTV đến tận nhà' : 'Technician travel fee'}:</span>
+                                    <span>• {lang === 'vi' ? 'Phụ phí di chuyển kỹ thuật viên đến tận nhà' : 'Technician travel fee'}:</span>
                                     <span className="text-[9px] bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded font-semibold">
                                       {lang === 'vi' ? `Khứ hồi (${atHomeTravelDistance.toFixed(1)} km)` : `Round-trip (${atHomeTravelDistance.toFixed(1)} km)`}
                                     </span>
@@ -4016,7 +4016,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-600 flex items-center gap-1">
-                              <span>• {lang === 'vi' ? 'Cước Lalamove giao trung tâm kiểm định:' : 'Lalamove to Hub:'}</span>
+                              <span>• {lang === 'vi' ? 'Cước vận chuyển sản phẩm đến trung tâm kiểm định:' : 'Lalamove to Hub:'}</span>
                               {atCenterShippingQuote?.outbound?.serviceType && (
                                 <span className="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.2 rounded font-semibold">
                                   {formatLalamoveVehicle(atCenterShippingQuote.outbound.serviceType).name}
@@ -4027,7 +4027,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-600 flex items-center gap-1">
-                              <span>• {lang === 'vi' ? 'Dự phòng hoàn hàng (hoàn lại nếu Đạt):' : 'Return reserve (refunded if Pass):'}</span>
+                              <span>• {lang === 'vi' ? 'Dự phòng hoàn hàng:' : 'Return reserve:'}</span>
                               {atCenterShippingQuote?.returnReserve?.serviceType && (
                                 <span className="text-[9px] bg-slate-100 text-slate-600 px-1 py-0.2 rounded font-medium">
                                   {formatLalamoveVehicle(atCenterShippingQuote.returnReserve.serviceType).name}
@@ -4118,7 +4118,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
               )}
-              {orderError && (
+              {isListingPaused && (
+                <p role="status" className="rounded-xl border border-slate-200 bg-slate-100 p-3 text-center text-xs font-bold text-slate-700">
+                  {pausedMessage}
+                </p>
+              )}
+              {!isListingPaused && orderError && (
                 <div className="p-3.5 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 font-semibold flex items-center justify-between gap-2.5 animate-fadeIn">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
@@ -4136,7 +4141,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               )}
 
               {/* Submit or Chat Navigation Button */}
-              {deliveryOption === 'INSPECTION' ? (
+              {isListingPaused ? null : deliveryOption === 'INSPECTION' ? (
                 <div className="space-y-2.5">
                   <button
                     type="button"

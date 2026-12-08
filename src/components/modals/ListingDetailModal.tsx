@@ -328,7 +328,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   useEffect(() => {
     if (!listingId || (isOwnListing && !isPublicListing)) return;
     let cancelled = false;
-    void postService.getListingDetail(listingId).then((detail) => {
+    void postService.getListingDetail(listingId, true).then((detail) => {
       if (!cancelled && detail) setPublicDetail(detail);
     });
     return () => { cancelled = true; };
@@ -403,7 +403,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const inspectedMethod = String(inspectionSource?.inspectionMethod || '').trim().toUpperCase();
   const isUnderInspectionOrReturning = effectiveStatus !== 'ACTIVE'
     && (effectiveStatus === 'RETURNING' || isPostUnderInspectionOrReturning(listing));
-  const isUnavailableForPurchase = effectiveStatus !== 'ACTIVE' && (isUnderInspectionOrReturning
+  const isPaused = effectiveStatus === 'INACTIVE';
+  const isUnavailableForPurchase = isPaused || effectiveStatus !== 'ACTIVE' && (isUnderInspectionOrReturning
     || ['RESERVED', 'PAYMENT_PENDING', 'SOLD', 'RETURNED'].includes(effectiveStatus)
     || (localStorage.getItem(`listing_available_${listing.id}`) !== 'true'
       && getBoughtListingIds().has(String(listing.id))));
@@ -808,6 +809,10 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     {lang === 'vi' ? 'Quản trị viên không thể mua hàng hoặc chat' : 'Admin cannot purchase or chat'}
                   </div>
                 </div>
+              ) : isPaused ? (
+                <p role="status" className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-center text-xs font-bold text-slate-700">
+                  {lang === 'vi' ? 'Sản phẩm đang tạm ngừng bán' : 'This listing is paused'}
+                </p>
               ) : isUnavailableForPurchase ? (
                 <div className="space-y-1.5 pt-1">
                   <div className="w-full py-2.5 px-3 bg-amber-50 text-amber-800 rounded-xl font-bold text-xs text-center border border-amber-200">

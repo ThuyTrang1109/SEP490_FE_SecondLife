@@ -326,6 +326,16 @@ export const postService = {
     }
   },
 
+  async setListingPaused(postId: string, paused: boolean): Promise<SellerPostDetailDto> {
+    const response = await request<SellerPostDetailDto>(`/v1/posts/my-posts/${encodeURIComponent(postId)}/availability`, {
+      method: 'PATCH',
+      body: JSON.stringify({ paused }),
+      requiresAuth: true,
+    });
+    this.invalidateListingDetailCache(postId);
+    return withSellerListingActions(response.data ?? (response as unknown as SellerPostDetailDto));
+  },
+
   /**
    * Chọn lại loại cụ thể (Item) cho bài cũ đã bị tách hoặc ngừng chọn
    * PATCH /api/v1/posts/my-posts/{postId}/item

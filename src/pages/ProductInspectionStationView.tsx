@@ -665,7 +665,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
       detectedGrade: selectedGrade,
       conditionScore: conditionScore,
       tamperSealId: isAtCenterOrder ? undefined : (tamperSealInput || undefined),
-      checklistResults: checklist.map((item) => ({
+      checklistResults: getEvaluatedChecklistItems(checklist).map((item) => ({
         id: item.id,
         itemId: item.rawId ?? (item.id && !item.id.startsWith('chk-') ? item.id : null),
         itemTitle: item.title,
@@ -976,9 +976,21 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
 
   // Update tested value on checklist item
   const handleUpdateTestedValue = (id: string, value: string) => {
+    const nextValue = value.slice(0, CHECKLIST_NOTE_MAX);
     setChecklist((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, testedValue: value } : item))
+      prev.map((item) => (item.id === id ? { ...item, testedValue: nextValue } : item))
     );
+  };
+
+  const validateChecklistNotes = (): boolean => {
+    for (const item of checklist) {
+      const err = getChecklistNoteError(item);
+      if (err) {
+        notify(`"${item.title}": ${err}`, true);
+        return false;
+      }
+    }
+    return true;
   };
 
   // Add proof photo
@@ -1109,6 +1121,20 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
       return;
     }
 
+    if (!validateChecklistNotes()) return;
+    if (accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
+      notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
+      notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (inspectorNotes.trim().length > INSPECTOR_NOTE_MAX) {
+      notify(`Ghi chú kết luận chi tiết tối đa ${INSPECTOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+
     const hasFailedMandatory = checklist.some((item) => item.mandatory && item.status !== 'pass');
     if (overallVerdict === 'PASS' && hasFailedMandatory) {
       notify('Không thể kết luận ĐẠT (PASSED) khi có tiêu chí bắt buộc không đạt yêu cầu.', true);
@@ -1163,18 +1189,37 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
       const combinedNoteAtCenter = `${packagingTag}${accessoriesTag}${baseInspectorNotes ? ` ${baseInspectorNotes}` : ''}`.trim();
       const combinedNoteAtHome = `[Tem: ${effectiveSeal}][Grade: ${selectedGrade}][Điểm: ${conditionScore}/100]${packagingTag}${accessoriesTag}${validEvidencePhotoUrls.length > 0 ? ` [Photos: ${JSON.stringify(validEvidencePhotoUrls)}]` : ''}${baseInspectorNotes ? ` ${baseInspectorNotes}` : ''}`.trim();
 
+      const evaluatedChecklist = getEvaluatedChecklistItems(checklist);
+      if (evaluatedChecklist.length === 0) {
+        notify('Vui lòng đánh giá ít nhất 1 tiêu chuẩn kỹ thuật (ĐẠT hoặc LỖI) trước khi nộp biên bản.', true);
+        return;
+      }
+
+      const submittedChecklistPayload = evaluatedChecklist.map((item) => ({
+        itemId: item.rawId ?? (item.id && !item.id.startsWith('chk-') ? item.id : null),
+        itemTitle: item.title,
+        passed: item.status === 'pass',
+        isPassed: item.status === 'pass',
+        inspectorNote: ((item.testedValue || '').trim() || item.notes || '').slice(0, CHECKLIST_NOTE_MAX) || undefined,
+      }));
+
+      const localChecklistResults = evaluatedChecklist.map((item) => ({
+        id: item.id,
+        rawId: item.rawId,
+        category: item.category || selectedCategory,
+        title: item.title,
+        description: item.description || '',
+        status: item.status === 'pass' ? 'pass' : 'fail',
+        notes: item.notes,
+        testedValue: item.testedValue,
+      }));
+
       const payload: SubmitInspectionReportRequest = isAtCenterOrder ? {
         status: overallVerdict === 'PASS' ? 'PASSED' : 'FAILED',
         note: combinedNoteAtCenter || undefined,
         conditionScore,
         conditionGrade: selectedGrade,
-        checklistResults: checklist.map((item) => ({
-          itemId: item.rawId ?? (item.id && !item.id.startsWith('chk-') ? item.id : null),
-          itemTitle: item.title,
-          passed: item.status === 'pass',
-          isPassed: item.status === 'pass',
-          inspectorNote: (item.testedValue || item.notes || '').slice(0, 4000) || undefined,
-        })),
+        checklistResults: submittedChecklistPayload,
         evidencePhotoUrls: validEvidencePhotoUrls,
       } : {
         status: overallVerdict === 'PASS' ? 'PASSED' : 'FAILED',
@@ -1189,13 +1234,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
         inspectorPhotos: validEvidencePhotoUrls,
         evidenceUrls: validEvidencePhotoUrls,
         evidencePhotoUrls: validEvidencePhotoUrls,
-        checklistResults: checklist.map((item) => ({
-          itemId: item.rawId ?? (item.id && !item.id.startsWith('chk-') ? item.id : null),
-          itemTitle: item.title,
-          passed: item.status === 'pass',
-          isPassed: item.status === 'pass',
-          inspectorNote: (item.testedValue || item.notes || '').slice(0, 4000) || undefined,
-        })),
+        checklistResults: submittedChecklistPayload,
       };
 
       const submittedDto = await inspectorService.submitReport(activeOrder.id, payload);
@@ -1228,16 +1267,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
           packagingStatus,
           packagingCondition: packagingLabel,
           accessoriesNote: accessoriesNote.trim() || undefined,
-          checklistResults: checklist.map((item) => ({
-            id: item.id,
-            rawId: item.rawId,
-            category: item.category || selectedCategory,
-            title: item.title,
-            description: item.description || '',
-            status: item.status === 'pass' ? 'pass' : 'fail',
-            notes: item.notes,
-            testedValue: item.testedValue,
-          })),
+          checklistResults: localChecklistResults,
           inspectorPhotos: validEvidencePhotoUrls,
           evidencePhotoUrls: validEvidencePhotoUrls,
           summaryNotes: baseInspectorNotes || (isAtCenterOrder ? combinedNoteAtCenter : combinedNoteAtHome),
@@ -1258,16 +1288,7 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
         {
           conditionScore,
           conditionGrade: selectedGrade,
-          checklistResults: checklist.map((item) => ({
-            id: item.id,
-            rawId: item.rawId,
-            category: item.category,
-            title: item.title,
-            description: item.description || '',
-            status: item.status === 'pass' ? 'pass' : 'fail',
-            notes: item.notes,
-            testedValue: item.testedValue,
-          })),
+          checklistResults: localChecklistResults,
           inspectorPhotos: validEvidencePhotoUrls,
           evidencePhotoUrls: validEvidencePhotoUrls,
           inspectorNotes,
@@ -1317,7 +1338,35 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
   ];
 
   // Thứ tự bắt buộc tuần tự 5 bước
-  const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs', 'verdict'];
+const INTAKE_NOTE_MAX = 100;
+const EXTERIOR_NOTE_MAX = 300;
+const INSPECTOR_NOTE_MAX = 300;
+const CHECKLIST_NOTE_MIN_ON_FAIL = 10;
+const CHECKLIST_NOTE_MIN_ON_PASS = 3;
+const CHECKLIST_NOTE_MAX = 300;
+
+function getEvaluatedChecklistItems(items: InspectionChecklistItem[]): InspectionChecklistItem[] {
+  return items.filter((item) => item.status === 'pass' || item.status === 'fail');
+}
+
+function getChecklistNoteError(item: Pick<InspectionChecklistItem, 'status' | 'testedValue'>): string | null {
+  const trimmed = (item.testedValue || '').trim();
+  if (trimmed.length > CHECKLIST_NOTE_MAX) {
+    return `Đánh giá thực tế tối đa ${CHECKLIST_NOTE_MAX} ký tự.`;
+  }
+  if (item.status === 'pending' && trimmed.length > 0) {
+    return 'Vui lòng chọn ĐẠT hoặc LỖI nếu nhập đánh giá thực tế cho tiêu chí này.';
+  }
+  if (item.status === 'fail' && trimmed.length < CHECKLIST_NOTE_MIN_ON_FAIL) {
+    return `Tiêu chí LỖI bắt buộc mô tả cụ thể tối thiểu ${CHECKLIST_NOTE_MIN_ON_FAIL} ký tự.`;
+  }
+  if (item.status === 'pass' && trimmed.length > 0 && trimmed.length < CHECKLIST_NOTE_MIN_ON_PASS) {
+    return `Nếu nhập đánh giá thực tế, vui lòng nhập tối thiểu ${CHECKLIST_NOTE_MIN_ON_PASS} ký tự.`;
+  }
+  return null;
+}
+
+const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs', 'verdict'];
 
   // Bước cao nhất đã mở khóa cho đơn hàng hiện tại (0: intake, 1: exterior, 2: technical, 3: proofs, 4: verdict)
   const [maxReachedStepIndex, setMaxReachedStepIndex] = useState<number>(0);
@@ -1341,6 +1390,15 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
       notify(`Không thể nhảy cóc sang "${stepsList[targetIdx]?.title || 'bước này'}"! Quy trình kiểm định yêu cầu hoàn thành tuần tự từ Bước 1 đến Bước 5.`, true);
       return;
     }
+    if (!isCompleted && targetIdx > STEP_ORDER.indexOf('intake') && accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
+      notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (!isCompleted && targetIdx > STEP_ORDER.indexOf('exterior') && exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
+      notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (!isCompleted && targetIdx > STEP_ORDER.indexOf('technical') && !validateChecklistNotes()) return;
     if (targetStep === 'verdict' && !requireUploadedEvidence()) return;
     setCurrentStep(targetStep);
   };
@@ -1348,6 +1406,15 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
   // Chuyển sang bước tiếp theo tuần tự
   const handleNextStep = (nextStep: InspectionStep) => {
     const nextIdx = STEP_ORDER.indexOf(nextStep);
+
+    if (currentStep === 'intake' && !isCompletedOrder && accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
+      notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (currentStep === 'exterior' && !isCompletedOrder && exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
+      notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
 
     // Kiểm tra điều kiện bắt buộc ở Bước 3 Kỹ thuật: phải hoàn thành các tiêu chuẩn bắt buộc (*)
     if (currentStep === 'technical' && !isCompletedOrder) {
@@ -1360,6 +1427,19 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
         notify(`Vui lòng kiểm tra và đánh giá tất cả ${pendingMandatory.length} tiêu chuẩn bắt buộc (*) trước khi sang Bước 4!`, true);
         return;
       }
+      if (!validateChecklistNotes()) return;
+    if (accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
+      notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
+      notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
+    if (inspectorNotes.trim().length > INSPECTOR_NOTE_MAX) {
+      notify(`Ghi chú kết luận chi tiết tối đa ${INSPECTOR_NOTE_MAX} ký tự.`, true);
+      return;
+    }
     }
 
     if (nextStep === 'verdict' && !requireUploadedEvidence()) return;
@@ -2157,14 +2237,17 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                       <div className="space-y-1.5">
                         <label className="font-bold text-gray-700 flex items-center justify-between">
                           <span>Phụ kiện đi kèm & ghi chú tiếp nhận</span>
-                          <span className="text-[10px] text-gray-400 font-normal">(Tùy chọn)</span>
+                          <span className="text-[10px] text-gray-400 font-normal">
+                            (Tùy chọn • <span className="font-mono">{accessoriesNote.trim().length}/{INTAKE_NOTE_MAX}</span>)
+                          </span>
                         </label>
                         <input
                           type="text"
+                          maxLength={INTAKE_NOTE_MAX}
                           value={accessoriesNote}
                           disabled={isCompletedOrder}
-                          onChange={(e) => setAccessoriesNote(e.target.value)}
-                          placeholder="VD: Đầy đủ dây nguồn, phụ kiện, chân đế, phiếu bảo hành..."
+                          onChange={(e) => setAccessoriesNote(e.target.value.slice(0, INTAKE_NOTE_MAX))}
+                          placeholder={`VD: Đầy đủ dây nguồn, phụ kiện, chân đế, phiếu bảo hành... (tối đa ${INTAKE_NOTE_MAX} ký tự)`}
                           className={`w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl outline-none focus:border-[#c34c36] shadow-2xs text-gray-800 transition ${isCompletedOrder ? 'bg-gray-100 cursor-not-allowed opacity-80' : ''}`}
                         />
                       </div>
@@ -2262,12 +2345,21 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
 
                   {/* Notes */}
                   <div className="space-y-1.5 text-xs">
-                    <label className="font-bold text-gray-700">Mô tả chi tiết (Nếu có): </label>
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-gray-700">Mô tả chi tiết (Nếu có):</label>
+                      {!isCompletedOrder && (
+                        <span className="text-[10px] text-gray-400 font-mono">
+                          {exteriorNotes.trim().length}/{EXTERIOR_NOTE_MAX} ký tự
+                        </span>
+                      )}
+                    </div>
                     <textarea
+                      maxLength={EXTERIOR_NOTE_MAX}
                       value={exteriorNotes}
                       readOnly={isCompletedOrder}
                       disabled={isCompletedOrder}
-                      onChange={(e) => setExteriorNotes(e.target.value)}
+                      onChange={(e) => setExteriorNotes(e.target.value.slice(0, EXTERIOR_NOTE_MAX))}
+                      placeholder={`Nhập mô tả ngoại quan chi tiết (nếu có, tối đa ${EXTERIOR_NOTE_MAX} ký tự)...`}
                       rows={3}
                       className={`w-full px-3.5 py-2.5 bg-[#faf8f5] border border-gray-200 rounded-xl outline-none focus:border-[#c34c36] ${isCompletedOrder ? 'bg-gray-100 cursor-not-allowed text-gray-700' : ''}`}
                     />
@@ -2439,17 +2531,44 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-gray-200 flex items-center gap-2">
-                          <span className="text-gray-500 text-[11px] shrink-0">Đánh giá thực tế của kỹ thuật viên:</span>
-                          <input
-                            type="text"
-                            readOnly={isCompletedOrder}
-                            disabled={isCompletedOrder}
-                            value={item.testedValue || ''}
-                            onChange={(e) => handleUpdateTestedValue(item.id, e.target.value)}
-                            className={`flex-1 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs outline-none focus:border-[#c34c36] ${isCompletedOrder ? 'bg-gray-100 cursor-not-allowed text-gray-700' : ''}`}
-                          />
-                        </div>
+                        {(() => {
+                          const trimmedNote = (item.testedValue || '').trim();
+                          const noteError = !isCompletedOrder ? getChecklistNoteError(item) : null;
+                          return (
+                            <div className="pt-2 border-t border-gray-200 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-gray-500 text-[11px] shrink-0">
+                                  Đánh giá thực tế của kỹ thuật viên{item.status === 'fail' ? <span className="text-rose-600 font-bold"> *</span> : null}:
+                                </span>
+                                <input
+                                  type="text"
+                                  maxLength={CHECKLIST_NOTE_MAX}
+                                  readOnly={isCompletedOrder}
+                                  disabled={isCompletedOrder}
+                                  value={item.testedValue || ''}
+                                  placeholder={item.status === 'fail'
+                                    ? `Bắt buộc mô tả lỗi cụ thể (${CHECKLIST_NOTE_MIN_ON_FAIL}-${CHECKLIST_NOTE_MAX} ký tự)...`
+                                    : `Nhập thông số đo / nhận xét (tối đa ${CHECKLIST_NOTE_MAX} ký tự, không bắt buộc)...`}
+                                  onChange={(e) => handleUpdateTestedValue(item.id, e.target.value)}
+                                  className={`flex-1 px-3 py-1.5 bg-white border rounded-lg text-xs outline-none ${noteError
+                                    ? 'border-rose-400 focus:border-rose-500'
+                                    : 'border-gray-200 focus:border-[#c34c36]'
+                                    } ${isCompletedOrder ? 'bg-gray-100 cursor-not-allowed text-gray-700' : ''}`}
+                                />
+                                {!isCompletedOrder && (
+                                  <span className={`text-[10px] font-mono shrink-0 ${noteError ? 'text-rose-600 font-bold' : 'text-gray-400'}`}>
+                                    {trimmedNote.length}/{CHECKLIST_NOTE_MAX}
+                                  </span>
+                                )}
+                              </div>
+                              {noteError && (
+                                <p role="alert" className="text-[11px] font-semibold text-rose-600">
+                                  {noteError}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     ))}
                   </div>
@@ -2983,12 +3102,21 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
 
                   {/* Diagnostic notes */}
                   <div className="space-y-1.5 text-xs">
-                    <label className="font-bold text-gray-700">Ghi chú kết luận chi tiết của kỹ sư giám định:</label>
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-gray-700">Ghi chú kết luận chi tiết của kỹ sư giám định:</label>
+                      {!isCompletedOrder && (
+                        <span className="text-[10px] text-gray-400 font-mono">
+                          {inspectorNotes.trim().length}/{INSPECTOR_NOTE_MAX} ký tự
+                        </span>
+                      )}
+                    </div>
                     <textarea
+                      maxLength={INSPECTOR_NOTE_MAX}
                       value={inspectorNotes}
                       readOnly={isCompletedOrder}
                       disabled={isCompletedOrder}
-                      onChange={(e) => setInspectorNotes(e.target.value)}
+                      onChange={(e) => setInspectorNotes(e.target.value.slice(0, INSPECTOR_NOTE_MAX))}
+                      placeholder={`Nhập ghi chú kết luận chi tiết của kỹ sư giám định (nếu có, tối đa ${INSPECTOR_NOTE_MAX} ký tự)...`}
                       rows={3}
                       className={`w-full px-3.5 py-2.5 bg-[#faf8f5] border border-gray-200 rounded-xl outline-none focus:border-[#c34c36] ${isCompletedOrder ? 'bg-gray-100 cursor-not-allowed text-gray-700' : ''}`}
                     />

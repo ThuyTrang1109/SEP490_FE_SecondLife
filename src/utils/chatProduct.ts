@@ -15,8 +15,10 @@ export function normalizeChatPostStatus(status?: string | null): string {
 
 export function resolveChatPostStatus(roomStatus?: string | null, detailStatus?: string | null): string {
   const status = normalizeChatPostStatus(roomStatus);
+  const detail = normalizeChatPostStatus(detailStatus);
+  if (detail === 'INACTIVE' || (status === 'INACTIVE' && detail === 'ACTIVE')) return detail;
   // Post detail also reports Hub returns that are tracked separately from the room's post status.
-  if ((status === 'ACTIVE' || status === 'RESERVED') && normalizeChatPostStatus(detailStatus) === 'RETURNING') {
+  if ((status === 'ACTIVE' || status === 'RESERVED') && detail === 'RETURNING') {
     return 'RETURNING';
   }
   return status;
@@ -29,6 +31,12 @@ export function getChatPostStatusBadge(status?: string | null, lang: 'vi' | 'en'
 } | null {
   const norm = normalizeChatPostStatus(status);
   switch (norm) {
+    case 'INACTIVE':
+      return {
+        label: lang === 'vi' ? 'Sản phẩm đang tạm ngừng bán' : 'This listing is paused',
+        className: 'bg-slate-100 text-slate-700 border-slate-200',
+        isClosed: true,
+      };
     case 'SOLD':
       return {
         label: lang === 'vi' ? 'Đã bán' : 'Sold',
@@ -92,6 +100,7 @@ export function buildChatProductListing(room: ChatRoomDto, existing?: Listing): 
   const status = normalizeChatPostStatus(room.postStatus);
   const image = room.postImageUrl?.trim() || CHAT_PRODUCT_PLACEHOLDER;
   const listingStatus: Listing['status'] = status === 'ACTIVE' ? 'active'
+    : status === 'INACTIVE' ? 'inactive'
     : status === 'RESERVED' ? 'reserved'
     : status === 'SOLD' ? 'sold'
     : status === 'PAYMENT_PENDING' ? 'reserved'

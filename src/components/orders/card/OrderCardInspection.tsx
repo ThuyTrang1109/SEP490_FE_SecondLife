@@ -580,7 +580,7 @@ export function OrderCardInspection({
                             ? (lang === 'vi' ? 'Kiểm định không đạt chuẩn • Đã hoàn trả người bán' : 'Inspection Failed • Returned to Seller')
                             : failedReturnStage === 'returning'
                               ? (lang === 'vi' ? 'Kiểm định không đạt chuẩn • Đang hoàn hàng' : 'Inspection Failed • Return in Progress')
-                              : (lang === 'vi' ? 'Kiểm định không đạt chuẩn • Chờ hoàn trả' : 'Inspection Failed • Pending Return'))
+                              : (lang === 'vi' ? '' : 'Inspection Failed • Pending Return'))
                           : isRejected
                             ? (isLeg2Delivered
                               ? (lang === 'vi' ? 'Người mua từ chối mua • Đã hoàn trả người bán' : 'Buyer Declined • Returned to Seller')
@@ -604,7 +604,7 @@ export function OrderCardInspection({
                                   : isWaitingFeePayment
                                     ? (lang === 'vi' ? 'Chờ hoàn tất nộp phí kiểm định' : 'Awaiting Inspection Fee Payment')
                                     : isWaitingSellerApproval
-                                      ? (lang === 'vi' ? 'Chờ người bán xác nhận gửi hàng Chặng 1' : 'Awaiting Seller Confirmation for Leg 1')
+                                      ? (lang === 'vi' ? '' : '')
                                       : isWaitingBuyerApproval
                                         ? (lang === 'vi' ? 'Chờ người mua xác nhận phương án chia phí' : 'Awaiting Buyer Confirmation')
                                         : ordShipment && (String(ordShipment.status).toUpperCase() === 'CANCELLED' || String(ordShipment.status).toUpperCase() === 'CANCELED' || String(ordShipment.providerStatus).toUpperCase() === 'CANCELLED' || String(ordShipment.providerStatus).toUpperCase() === 'CANCELED')
@@ -615,7 +615,7 @@ export function OrderCardInspection({
                                               ? (lang === 'vi' ? 'Đang thực hiện Chặng 1 đến trung tâm kiểm định' : 'Leg 1 In Progress to Hub')
                                               : isOrderSellerConfirmed(ord)
                                                 ? (lang === 'vi' ? 'Đã xác nhận • Chờ gửi hàng Chặng 1 đến trung tâm kiểm định' : 'Confirmed • Awaiting Leg 1 Dispatch')
-                                                : (lang === 'vi' ? 'Chờ người bán xác nhận gửi hàng Chặng 1' : 'Awaiting Seller Confirmation for Leg 1')}
+                                                : (lang === 'vi' ? '' : '')}
                       </span>
                     </div>
                   </div>

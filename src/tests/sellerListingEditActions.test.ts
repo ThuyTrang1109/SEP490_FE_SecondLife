@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { SellerListingAvailabilityMenu } from '../components/listing/SellerListingAvailabilityMenu';
 import { SellerListingEditActions } from '../components/listing/SellerListingEditActions';
 import type { SellerListingActions } from '../types';
 
@@ -11,7 +12,6 @@ function renderActions(actions?: SellerListingActions) {
     actions,
     lang: 'vi',
     onEdit: noop,
-    onUpdateShippingPackage: noop,
     onReclassify: noop,
   }));
 }
@@ -22,12 +22,26 @@ test('draft editing is offered independently of shipping package updates', () =>
   assert.doesNotMatch(html, /Cập nhật kiện hàng|Chọn lại loại thiết bị/);
 });
 
-test('published listing can update its package and only shows reclassification when the server allows it', () => {
+test('published listing does not show package updates and only shows allowed reclassification', () => {
   const actions = { editContent: false, updateShippingPackage: true, reclassifyItem: false };
   const html = renderActions(actions);
-  assert.match(html, /Cập nhật kiện hàng/);
+  assert.doesNotMatch(html, /Cập nhật kiện hàng/);
   assert.doesNotMatch(html, /Sửa tin đăng|Chọn lại loại thiết bị/);
   assert.match(renderActions({ ...actions, reclassifyItem: true }), /Chọn lại loại thiết bị/);
+});
+
+test('availability menu offers pause, resume, or the reason a listing is locked', () => {
+  const render = (status: string) => renderToStaticMarkup(createElement(SellerListingAvailabilityMenu, {
+    status,
+    lang: 'vi',
+    busy: false,
+    onChange: () => {},
+  }));
+  assert.match(render('ACTIVE'), /Tạm ngừng bán/);
+  assert.match(render('INACTIVE'), /Mở bán lại/);
+  assert.match(render('RESERVED'), /disabled=""/);
+  assert.match(render('RESERVED'), /đang được giữ chỗ/);
+  assert.equal(render('SOLD'), '');
 });
 
 test('locked and unverified listings have no edit buttons', () => {

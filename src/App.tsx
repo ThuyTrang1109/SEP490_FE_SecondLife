@@ -1370,6 +1370,7 @@ export default function App() {
       sellerCompletedOrders: post.sellerCompletedOrders ?? (post.user?.completedOrdersCount ?? 0),
       sellerVerified: true,
       status: (() => {
+        if (post.status === 'INACTIVE') return 'inactive';
         if (alreadyAvailable || post.status === 'ACTIVE') return 'active';
         if (post.status === 'RETURNING') return 'reserved';
         const returnStatus = getPostReturnStatus(post, ordersRef.current);
@@ -1381,7 +1382,7 @@ export default function App() {
         return getBoughtListingIds().has(String(post.postId || post.id)) ? 'reserved' : (post.status === 'ACTIVE' ? 'active' : post.status === 'DRAFT' ? 'draft' : post.status === 'REJECTED' ? 'rejected' : 'reserved');
       })() as any,
       backendStatus: (() => {
-        if (alreadyAvailable || post.status === 'ACTIVE' || post.status === 'RETURNING') return post.status;
+        if (post.status === 'INACTIVE' || alreadyAvailable || post.status === 'ACTIVE' || post.status === 'RETURNING') return post.status;
         const returnStatus = getPostReturnStatus(post, ordersRef.current);
         if (returnStatus?.isReturning) return 'RETURNING';
         if (returnStatus?.isReturned) return 'RETURNED';
@@ -1495,7 +1496,7 @@ export default function App() {
         const existingMappedIds = new Set(mapped.map((l) => String(l.id)));
         const boughtIds = getBoughtListingIds();
         const activeRestored = listingsRef.current.filter((l) =>
-          (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') &&
+          l.backendStatus !== 'INACTIVE' && (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') &&
           !existingMappedIds.has(String(l.id)) &&
           !boughtIds.has(String(l.id))
         );
@@ -1503,7 +1504,7 @@ export default function App() {
       } else {
         const boughtIds = getBoughtListingIds();
         const activeRestored = listingsRef.current.filter((l) =>
-          (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') && !boughtIds.has(String(l.id))
+          l.backendStatus !== 'INACTIVE' && (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') && !boughtIds.has(String(l.id))
         );
         setListings(activeRestored);
       }
@@ -1512,7 +1513,7 @@ export default function App() {
       console.warn('Lỗi tải danh sách bài đăng từ Backend:', err);
       const boughtIds = getBoughtListingIds();
       const activeRestored = listingsRef.current.filter((l) =>
-        (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') && !boughtIds.has(String(l.id))
+        l.backendStatus !== 'INACTIVE' && (l.status === 'active' || l.backendStatus === 'ACTIVE' || localStorage.getItem(`listing_available_${l.id}`) === 'true') && !boughtIds.has(String(l.id))
       );
       setListings(activeRestored);
     } finally {
@@ -2915,7 +2916,7 @@ export default function App() {
       : route.role === 'admin' ? adminPostService.getAdminPosts().then((response) => {
           const posts = response?.content || response?.items || (Array.isArray(response) ? response : []);
           return posts.find((post: any) => String(post.id || post.postId) === productId);
-        }) : postService.getListingDetail(productId);
+        }) : postService.getListingDetail(productId, true);
     load.then((data) => {
       if (cancelled) return;
       if (!data) { setRouteProductError('Không tìm thấy sản phẩm hoặc sản phẩm không còn công khai.'); return; }

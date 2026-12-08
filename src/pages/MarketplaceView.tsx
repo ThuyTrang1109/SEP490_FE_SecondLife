@@ -241,7 +241,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
             <Search aria-hidden="true" className="absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-[#c34c36]" />
             <input
               id="marketplace-search-input"
-              type="search"
+              type="text"
               maxLength={150}
               value={filters.q}
               onChange={(event) => updateFilter('q', event.target.value)}

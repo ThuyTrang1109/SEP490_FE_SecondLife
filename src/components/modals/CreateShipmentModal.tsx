@@ -130,10 +130,10 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
     const inspTargetId = findInspId();
     const inspPromise = inspTargetId
       ? inspectorService.getOrder(inspTargetId, { bypassCache: true }).then((dto) => {
-          if (isMounted && dto) {
-            setInspectionOrderInfo(dto);
-          }
-        }).catch(() => { })
+        if (isMounted && dto) {
+          setInspectionOrderInfo(dto);
+        }
+      }).catch(() => { })
       : Promise.resolve();
 
     Promise.allSettled([pickupPromise, inspPromise]).finally(() => {
@@ -674,11 +674,10 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold text-slate-900 text-xs">Kho lấy hàng (Người bán)</span>
-                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${
-                    sellerFullAddress && (isHubInspection || (sellerLat !== null && sellerLng !== null))
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                      : 'bg-rose-100 text-rose-800 border-rose-200'
-                  }`}>
+                  <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${sellerFullAddress && (isHubInspection || (sellerLat !== null && sellerLng !== null))
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : 'bg-rose-100 text-rose-800 border-rose-200'
+                    }`}>
                     {sellerFullAddress && (isHubInspection || (sellerLat !== null && sellerLng !== null))
                       ? (sellerPickup?.address ? 'Kho lấy hàng xác minh' : 'GPS sẵn sàng')
                       : 'Thiếu địa chỉ / GPS'}
@@ -698,8 +697,8 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 </span>
                 <span className="text-[10px] text-amber-700 italic block">
                   {isAtHome
-                    ? 'Tài xế Lalamove sẽ đến địa chỉ kho này để nhận kiện hàng đã dán tem niêm phong đạt chuẩn'
-                    : 'Tài xế Lalamove sẽ đến địa chỉ này lấy kiện hàng'}
+                    ? 'Tài xế sẽ đến địa chỉ kho này để nhận kiện hàng đã dán tem niêm phong đạt chuẩn'
+                    : 'Tài xế sẽ đến địa chỉ này lấy kiện hàng'}
                 </span>
               </div>
             </div>
@@ -721,11 +720,10 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                       : 'Điểm giao hàng (Người mua)'}
                   </span>
                   {!isHubInspection && (
-                    <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${
-                      buyerFullAddress && buyerLat !== null && buyerLng !== null
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                        : 'bg-rose-100 text-rose-800 border-rose-200'
-                    }`}>
+                    <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold border ${buyerFullAddress && buyerLat !== null && buyerLng !== null
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : 'bg-rose-100 text-rose-800 border-rose-200'
+                      }`}>
                       {buyerFullAddress && buyerLat !== null && buyerLng !== null ? 'GPS người nhận' : 'Thiếu địa chỉ / GPS'}
                     </span>
                   )}
@@ -774,7 +772,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-blue-100 shadow-2xs">
                   <span className="font-bold text-blue-700 shrink-0 text-[11px]">Chặng 1 (Vận đơn này):</span>
                   <span className="leading-snug text-[11px]">
-                    Bàn giao cho Lalamove giao đến <strong>{hubCenter.name}</strong> để đo kiểm kỹ thuật.
+                    Bàn giao cho đơn vị vận chuyển giao đến <strong>{hubCenter.name}</strong> để đo kiểm kỹ thuật.
                   </span>
                 </div>
 
@@ -847,11 +845,10 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || isLoadingAddresses || order.escrowStatus === 'AWAITING_PAYMENT' || missingShippingFields.length > 0}
-              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${
-                order.escrowStatus === 'AWAITING_PAYMENT' || (!isLoadingAddresses && missingShippingFields.length > 0)
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-[#c34c36] hover:bg-[#dc4729] text-white cursor-pointer disabled:opacity-50'
-              }`}
+              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${order.escrowStatus === 'AWAITING_PAYMENT' || (!isLoadingAddresses && missingShippingFields.length > 0)
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                : 'bg-[#c34c36] hover:bg-[#dc4729] text-white cursor-pointer disabled:opacity-50'
+                }`}
             >
               {isSubmitting || isLoadingAddresses ? (
                 <>

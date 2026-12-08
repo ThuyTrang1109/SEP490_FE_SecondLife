@@ -193,7 +193,7 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
 
   // Technician details
   const inspectorName = currentUser?.name || 'Kỹ thuật viên Trang';
-  const inspectorId = currentUser?.id ? `INS-${currentUser.id.slice(0, 8)}` : 'INS-7272a954';
+  const inspectorId = currentUser?.id ? `INS-${currentUser.id.slice(0, 8)}` : '';
   const stationCode = 'STATION-HCM-02';
 
   // --- ORDERS & QUEUE STATES ---
@@ -824,11 +824,11 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
       }
       return Boolean(
         clean &&
-          o.shippingLegs?.some(
-            (leg) =>
-              leg.trackingNumber &&
-              (leg.trackingNumber.toLowerCase().includes(clean) || clean.includes(leg.trackingNumber.toLowerCase()))
-          )
+        o.shippingLegs?.some(
+          (leg) =>
+            leg.trackingNumber &&
+            (leg.trackingNumber.toLowerCase().includes(clean) || clean.includes(leg.trackingNumber.toLowerCase()))
+        )
       );
     });
     if (found) {
@@ -1681,7 +1681,7 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                                 className={`text-[10px] font-bold px-2 py-0.2 rounded-full ${isAtHome ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
                                   }`}
                               >
-                                {isAtHome ? 'AT_HOME' : 'AT_CENTER'}
+                                {isAtHome ? 'Tận nhà' : 'Tại trung tâm'}
                               </span>
                             </div>
 

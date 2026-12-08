@@ -35,6 +35,14 @@ test('a current Hub return blocks checkout until the post is available again', (
   assert.equal(canBuyChatOffer(resolveChatPostStatus('RESERVED', 'RESERVED'), acceptedOffer), true);
 });
 
+test('paused listing detail overrides stale chat status and disables trade actions', () => {
+  const paused = resolveChatPostStatus('ACTIVE', 'INACTIVE');
+  assert.equal(getChatPostStatusBadge(paused)?.label, 'Sản phẩm đang tạm ngừng bán');
+  assert.deepEqual(getChatProductActions(paused, acceptedOffer.price), { canBuy: false, canNegotiate: false });
+  assert.equal(canBuyChatOffer(paused, acceptedOffer), false);
+  assert.equal(resolveChatPostStatus('INACTIVE', 'ACTIVE'), 'ACTIVE');
+});
+
 test('checkout requires a valid negotiation ID and a price agreement that is still in effect', () => {
   assert.equal(canBuyChatOffer('RESERVED', { ...acceptedOffer, negotiationId: 'seller-offer-local' }), false);
   assert.equal(canBuyChatOffer('RESERVED', { ...acceptedOffer, expiredAt: '2000-01-01T00:00:00Z' }), false);

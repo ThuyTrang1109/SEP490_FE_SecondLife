@@ -120,7 +120,11 @@ export function OrderCardSummary({
                 String((ord as any).backendStatus || '').toUpperCase() === 'FAILED' ||
                 String((ord as any).status || '').toUpperCase() === 'FAILED';
 
-              if (isFailedInspection || isOrderCancelledOrRefunded(ord)) {
+              if (isFailedInspection) {
+                return null;
+              }
+
+              if (isOrderCancelledOrRefunded(ord)) {
                 return (
                   Boolean((ord as any).note || (ord as any).inspectionNote || ord.cancellationReason) && (() => {
                     const displayReason = formatOrderCancellationReason(

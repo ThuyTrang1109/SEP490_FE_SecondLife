@@ -74,7 +74,7 @@ import {
   fitsVehicle,
   suggestVehicle
 } from '../services';
-import { parseQuestionItem, splitCompoundQuestion, getStandardProductQuestions } from '../utils/questionParser';
+import { parseQuestionItem, splitCompoundQuestion, getStandardProductQuestions, isRedundantStep1Question } from '../utils/questionParser';
 import { extractWardAndCity, cleanFullAddress } from '../utils/addressUtils';
 import { savePostMetadata, extractSellerOriginalPrice } from '../utils/catalogCache';
 import { translateSystemNotification } from '../utils/systemNotificationTranslator';
@@ -1593,11 +1593,12 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       }
     }
 
-    // Lọc bỏ câu hỏi về Hãng / Thương hiệu vì người bán đã chọn hoặc điền ở bước đầu tiên
+    // Lọc bỏ câu hỏi trùng với thông tin Bước 1 (hãng, ngày mua, giá gốc, kích thước vật lý, trọng lượng đóng gói, tháo rời)
     const filtered = uniqueQuestions.filter(q => {
       const lower = q.toLowerCase().trim();
       // Giữ lại các câu hỏi liên quan đến bảo hành (ví dụ: "Bảo hành chính hãng không")
       if (lower.includes('bảo hành') || lower.includes('bo hnh') || lower.includes('chính hãng')) return true;
+      if (isRedundantStep1Question(q)) return false;
 
       // Lọc bỏ câu hỏi về thời gian/năm mua/giá mua vì người bán đã điền ở Bước 1
       if (
@@ -2665,9 +2666,12 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         categoryId: selectedCategoryId,
         itemId: selectedItemId || undefined,
         brand: brand?.trim() || undefined,
-        model: model?.trim() || undefined,
         images: uploads.map(({ file }) => file),
-        mode: mode
+        mode: mode,
+        shippingWeight: typeof shippingWeight === 'number' && shippingWeight > 0 ? shippingWeight : undefined,
+        shippingLength: typeof shippingLength === 'number' && shippingLength > 0 ? shippingLength : undefined,
+        shippingWidth: typeof shippingWidth === 'number' && shippingWidth > 0 ? shippingWidth : undefined,
+        shippingHeight: typeof shippingHeight === 'number' && shippingHeight > 0 ? shippingHeight : undefined,
       });
 
       if (initRes && initRes.postId) {

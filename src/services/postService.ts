@@ -5,10 +5,13 @@ export interface PostInitRequest {
   categoryId: string;
   itemId?: string;
   brand?: string;
-  model?: string;
   images?: (File | Blob | string)[];
   base64Image?: string;
   mode?: 'ai' | 'manual';
+  shippingWeight?: number;
+  shippingLength?: number;
+  shippingWidth?: number;
+  shippingHeight?: number;
 }
 
 export interface PostInitResponse {
@@ -368,8 +371,17 @@ export const postService = {
     if (payload.brand) {
       formData.append('brand', payload.brand);
     }
-    if (payload.model) {
-      formData.append('model', payload.model);
+    if (typeof payload.shippingWeight === 'number' && payload.shippingWeight > 0) {
+      formData.append('shippingWeight', String(payload.shippingWeight));
+    }
+    if (typeof payload.shippingLength === 'number' && payload.shippingLength > 0) {
+      formData.append('shippingLength', String(payload.shippingLength));
+    }
+    if (typeof payload.shippingWidth === 'number' && payload.shippingWidth > 0) {
+      formData.append('shippingWidth', String(payload.shippingWidth));
+    }
+    if (typeof payload.shippingHeight === 'number' && payload.shippingHeight > 0) {
+      formData.append('shippingHeight', String(payload.shippingHeight));
     }
 
     if (payload.images && payload.images.length > 0) {

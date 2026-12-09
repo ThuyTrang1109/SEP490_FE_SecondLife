@@ -1626,21 +1626,57 @@ export const WithdrawalsTab: React.FC<WithdrawalsTabProps> = ({
                             <span>Đang tải danh sách tài khoản nguồn chi trả...</span>
                           </div>
                         ) : activeFundSources.length > 0 ? (
-                          <select
-                            value={selectedSourceAccountId}
-                            onChange={(e) => {
-                              setSelectedSourceAccountId(e.target.value);
-                              if (modalError) setModalError(null);
-                            }}
-                            className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#24263e]/20 focus:border-[#24263e]"
-                          >
-                            <option value="">-- Chọn tài khoản nguồn đã dùng chuyển khoản --</option>
-                            {activeFundSources.map((src) => (
-                              <option key={src.id} value={src.id}>
-                                {src.internalCode} • {src.bankName} • {src.accountNumberMasked}
-                              </option>
-                            ))}
-                          </select>
+                          <div className="space-y-2">
+                            <select
+                              value={selectedSourceAccountId}
+                              onChange={(e) => {
+                                setSelectedSourceAccountId(e.target.value);
+                                if (modalError) setModalError(null);
+                              }}
+                              className="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#24263e]/20 focus:border-[#24263e]"
+                            >
+                              <option value="">-- Chọn tài khoản nguồn đã dùng chuyển khoản --</option>
+                              {activeFundSources.map((src) => (
+                                <option key={src.id} value={src.id}>
+                                  {src.internalCode} • {src.bankName} • {src.accountNumberMasked}
+                                </option>
+                              ))}
+                            </select>
+                            {(() => {
+                              const selectedSrc = activeFundSources.find((s) => s.id === selectedSourceAccountId);
+                              if (!selectedSrc) return null;
+                              const inflow = Number(selectedSrc.totalInflow ?? 0);
+                              const outflow = Number(selectedSrc.totalOutflow ?? 0);
+                              const netFlow = Number(selectedSrc.netRecordedFlow ?? inflow - outflow);
+                              const exceedsNetFlow = Number(detailItem.amount ?? 0) > netFlow;
+                              return (
+                                <div className="space-y-1.5">
+                                  <div className="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                      Ghi nhận nguồn <strong>{selectedSrc.internalCode}</strong>: Vào{' '}
+                                      <span className="font-mono font-bold text-emerald-700">+{formatVND(inflow)}</span> · Ra{' '}
+                                      <span className="font-mono font-bold text-rose-700">-{formatVND(outflow)}</span>
+                                    </span>
+                                    <span>
+                                      Dòng tiền ròng:{' '}
+                                      <strong className={`font-mono ${netFlow < 0 ? 'text-rose-700' : 'text-indigo-900'}`}>
+                                        {formatVND(netFlow)}
+                                      </strong>
+                                    </span>
+                                  </div>
+                                  {exceedsNetFlow && (
+                                    <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold flex items-start gap-2">
+                                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                                      <span>
+                                        Cảnh báo mềm: Số tiền rút ({formatVND(detailItem.amount)}) đang lớn hơn dòng tiền ròng ghi nhận của nguồn{' '}
+                                        <strong>{selectedSrc.internalCode}</strong> ({formatVND(netFlow)}). Vui lòng kiểm tra số dư thực tế trên ứng dụng ngân hàng trước khi xác nhận (không chặn thao tác).
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </div>
                         ) : (
                           <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold flex items-start gap-2">
                             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />

@@ -10,6 +10,8 @@ export type FundSourceTransactionType =
   | 'ORDER_BANK_PAYMENT'
   | 'LALAMOVE_PAYMENT'
   | 'LALAMOVE_TOPUP'
+  | 'PROFIT_SWEEP_OUT'
+  | 'PROFIT_SWEEP_IN'
   | 'OTHER_ADJUSTMENT';
 
 export type FinancialTraceLayer =
@@ -51,6 +53,12 @@ export interface FundReconciliationUpdateRequest {
   reconciliationStatus: FundReconciliationStatus;
   reason?: string;
   note?: string;
+  externalBankReference?: string;
+}
+
+export interface FundSourceAssignAccountRequest {
+  sourceAccountId: string;
+  reason: string;
   externalBankReference?: string;
 }
 
@@ -101,6 +109,9 @@ export interface StaffFundSourceOptionResponse {
   accountNumberMasked: string;
   accountType: FundSourceAccountType;
   purpose: FundSourcePurpose;
+  totalInflow?: number;
+  totalOutflow?: number;
+  netRecordedFlow?: number;
 }
 
 export interface FundSourceTransactionHistoryResponse {
@@ -279,6 +290,8 @@ export const FUND_SOURCE_TRANSACTION_TYPE_LABELS: Record<FundSourceTransactionTy
   ORDER_BANK_PAYMENT: 'Thanh toán đơn qua NH',
   LALAMOVE_PAYMENT: 'Thanh toán cước Lalamove',
   LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp Lalamove',
+  PROFIT_SWEEP_OUT: 'Kết chuyển lợi nhuận (Xuất nguồn)',
+  PROFIT_SWEEP_IN: 'Kết chuyển lợi nhuận (Nhận TK vận hành)',
   OTHER_ADJUSTMENT: 'Điều chỉnh khác',
 };
 
@@ -536,6 +549,21 @@ export const fundSourceService = {
     return ((res as any)?.data ?? res) as FundSourceTransactionResponse;
   },
 
+  async assignSourceAccount(
+    id: string,
+    payload: FundSourceAssignAccountRequest,
+  ): Promise<FundSourceTransactionResponse> {
+    const res = await request<FundSourceTransactionResponse>(
+      `/v1/admin/fund-flows/transactions/${encodeURIComponent(id)}/source-account`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+        requiresAuth: true,
+      },
+    );
+    return ((res as any)?.data ?? res) as FundSourceTransactionResponse;
+  },
+
   async getActiveStaffWithdrawalSources(): Promise<StaffFundSourceOptionResponse[]> {
     const res = await request<StaffFundSourceOptionResponse[]>('/v1/staff/fund-sources/active', {
       method: 'GET',
@@ -561,12 +589,15 @@ const TRACE_EVENT_CODE_VI: Record<string, string> = {
   INSPECTION_REFUND: 'Hoàn phí kiểm định',
   INSPECTION_RETURN_SHIPPING: 'Cước trả hàng kiểm định',
   PACKAGE_REVENUE: 'Doanh thu bán gói',
+  CREDIT_PURCHASE_REVENUE: 'Doanh thu bán lượt lẻ (AI / đăng bài / định giá)',
   SHIPPING_REIMBURSE: 'Hoàn cước vận chuyển',
   USER_DEPOSIT: 'Nạp tiền ví (SePay)',
   ORDER_BANK_PAYMENT: 'Thanh toán đơn VietQR',
   USER_WITHDRAWAL: 'Chi rút tiền thủ công',
   LALAMOVE_PAYMENT: 'Thanh toán cước Lalamove',
   LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp Lalamove',
+  PROFIT_SWEEP_OUT: 'Kết chuyển lợi nhuận (Xuất nguồn)',
+  PROFIT_SWEEP_IN: 'Kết chuyển lợi nhuận (Nhận TK vận hành)',
   OTHER_ADJUSTMENT: 'Điều chỉnh khác',
 };
 

@@ -181,6 +181,13 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
   const [submittingReconcile, setSubmittingReconcile] = useState(false);
   const [reconcileFormError, setReconcileFormError] = useState<string | null>(null);
 
+  // Assign source account form (for NOT_RECORDED transactions)
+  const [assignSourceId, setAssignSourceId] = useState('');
+  const [assignReason, setAssignReason] = useState('');
+  const [assignBankRef, setAssignBankRef] = useState('');
+  const [assignError, setAssignError] = useState<string | null>(null);
+  const [submittingAssign, setSubmittingAssign] = useState(false);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQ(searchInput.trim());
@@ -441,6 +448,43 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
   const handleRefreshAll = () => {
     void loadSummaryAndSources();
     void loadTransactions(page);
+  };
+
+  const handleSubmitAssignSourceAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    if (!assignSourceId) {
+      setAssignError('Vui lòng chọn tài khoản nguồn SecondLife để gán.');
+      return;
+    }
+    if (assignReason.trim().length < 3) {
+      setAssignError('Vui lòng nhập lý do gán tài khoản nguồn (tối thiểu 3 ký tự).');
+      return;
+    }
+
+    setSubmittingAssign(true);
+    setAssignError(null);
+    try {
+      const updated = await fundSourceService.assignSourceAccount(detail.id, {
+        sourceAccountId: assignSourceId,
+        reason: assignReason.trim(),
+        externalBankReference: assignBankRef.trim() || undefined,
+      });
+      setDetail(updated);
+      initDetailForm(updated);
+      setAssignSourceId('');
+      setAssignReason('');
+      setAssignBankRef('');
+      onNotice?.(
+        `Đã gán tài khoản nguồn ${updated.sourceAccountCode || ''} cho giao dịch ${updated.transactionCode}.`,
+      );
+      void loadSummaryAndSources();
+      void loadTransactions(page);
+    } catch (err: any) {
+      setAssignError(err?.message || 'Gán tài khoản nguồn thất bại.');
+    } finally {
+      setSubmittingAssign(false);
+    }
   };
 
   const handleSubmitReconciliation = async (e: React.FormEvent) => {
@@ -954,8 +998,8 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
           className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi chiều</option>
-          <option value="INFLOW">Tiền vào (INFLOW)</option>
-          <option value="OUTFLOW">Tiền ra (OUTFLOW)</option>
+          <option value="INFLOW">Tiền vào</option>
+          <option value="OUTFLOW">Tiền ra</option>
         </select>
 
         <select
@@ -1806,13 +1850,97 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
                   </span>
                 </div>
 
-                {!detail.sourceAccountId && (
-                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                    <span>
-                      Giao dịch chưa có tài khoản nguồn SecondLife (NOT_RECORDED), do đó không thể
-                      chuyển sang trạng thái Đã đối soát (RECONCILED).
-                    </span>
+                {!detail.sourceAccountId && detail.transactionStatus !== 'CANCELLED' && (
+                  <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 space-y-2.5">
+                    <div className="text-[11px] text-amber-950 font-semibold flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                      <span>
+                        Giao dịch chưa có tài khoản nguồn SecondLife (Chưa ghi nhận nguồn), do đó
+                        chưa thể chuyển sang trạng thái Đã đối soát. Admin có thể gán bổ sung tài
+                        khoản nguồn bên dưới (bắt buộc nhập lý do kiểm toán):
+                      </span>
+                    </div>
+
+                    {assignError && (
+                      <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{assignError}</span>
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSubmitAssignSourceAccount} className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-bold text-amber-950 mb-1">
+                            Chọn tài khoản nguồn SecondLife <span className="text-rose-500">*</span>
+                          </label>
+                          <select
+                            value={assignSourceId}
+                            onChange={(e) => {
+                              setAssignSourceId(e.target.value);
+                              setAssignError(null);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800"
+                          >
+                            <option value="">-- Chọn tài khoản nguồn --</option>
+                            {sourceAccounts
+                              .filter((acc) => {
+                                if (detail.direction === 'OUTFLOW') {
+                                  return acc.purpose !== 'INFLOW_ONLY';
+                                }
+                                return acc.purpose !== 'OUTFLOW_ONLY';
+                              })
+                              .map((acc) => (
+                                <option key={acc.id} value={acc.id}>
+                                  {acc.internalCode} • {acc.bankName} • {acc.accountNumberMasked}
+                                  {acc.status === 'INACTIVE' ? ' (Tạm ngưng)' : ''}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-amber-950 mb-1">
+                            Mã tham chiếu NH (tùy chọn)
+                          </label>
+                          <input
+                            type="text"
+                            value={assignBankRef}
+                            onChange={(e) => setAssignBankRef(e.target.value)}
+                            placeholder={detail.externalBankReference || 'VD: FT26120100991'}
+                            className="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-amber-950 mb-1">
+                          Lý do gán tài khoản nguồn <span className="text-rose-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={assignReason}
+                          onChange={(e) => {
+                            setAssignReason(e.target.value);
+                            setAssignError(null);
+                          }}
+                          placeholder="VD: Đã đối chiếu sao kê MB Bank ngày 02/12 khớp giao dịch rút tiền này"
+                          className="w-full px-2.5 py-2 rounded-xl border border-amber-300 bg-white text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={submittingAssign}
+                          className="px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {submittingAssign ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>Gán tài khoản nguồn &amp; Mở khóa đối soát</span>
+                        </button>
+                      </div>
+                    </form>
                   </div>
                 )}
 

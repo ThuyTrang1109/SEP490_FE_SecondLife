@@ -994,6 +994,11 @@ export interface SystemWalletData {
   shippingBalance: number;
   revenueBalance: number;
   packageRevenueBalance?: number;
+  creditPurchaseRevenueBalance?: number;
+  orderCommissionRevenueBalance?: number;
+  inspectionRetainedRevenueBalance?: number;
+  totalUnfundedExpense?: number;
+  estimatedNetProfit?: number;
   totalBalance: number;
   updatedAt: string;
   totalHubPaid?: number;
@@ -1075,7 +1080,7 @@ export interface SystemWalletPendingLalamoveShipment {
 
 export interface SystemWalletLalamoveSettleRequest {
   shipmentIds: string[];
-  settlementReference: string;
+  settlementReference?: string;
   lalamovePaymentId?: string | null;
   note?: string | null;
 }

@@ -726,6 +726,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 : p.status,
             sellerActions: p.sellerActions,
             rejectionReason: p.rejectionReason,
+            reviewReason: p.reviewReason ?? null,
             createdAt: p.createdAt || p.createdDate || p.created_at || p.publishedAt || p.updatedAt || new Date().toISOString(),
             isInspectionGuaranteed: true,
             requiresInspection: isPostRequiringInspection(p),

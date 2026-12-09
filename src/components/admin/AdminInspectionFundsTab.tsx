@@ -164,6 +164,7 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
             shippingFee: Number(item.shippingFee || item.shippingFeeVnd || 0),
             returnShippingReserveFee: Number(item.returnShippingReserveFee ?? 0),
             buyerCommitmentDeposit: Number(item.buyerCommitmentDeposit || 0),
+            returnTopUpCollected: Number(item.returnTopUpCollected || 0),
             travelFee: Number(item.travelFee || item.travelFeeRoundTrip || 0),
             feePayer: item.feePayer || 'SELLER_PAYS',
             buyerFeePercent: item.buyerFeePercent,
@@ -507,7 +508,8 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
                   const isPaid = isSellerPaid || isBuyerPaid;
                   const totalPaid = (isSellerPaid ? (ord.sellerFeeShare || 0) : 0) +
                     (isBuyerPaid ? (ord.buyerFeeShare || 0) : 0) +
-                    (ord.buyerCommitmentDeposit || 0);
+                    (ord.buyerCommitmentDeposit || 0) +
+                    (ord.returnTopUpCollected || 0);
 
                   return (
                     <tr

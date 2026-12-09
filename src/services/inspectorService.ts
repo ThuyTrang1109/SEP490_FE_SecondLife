@@ -427,6 +427,7 @@ export interface InspectionOrderDto {
   travelFeeRoundTrip?: number;
   returnShippingReserveFee?: number;
   buyerCommitmentDeposit?: number;
+  returnTopUpCollected?: number;
   feeSettledAt?: string | null;
   linkedOrderId?: string | null;
 

@@ -128,6 +128,19 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
   const effectiveStatus = (sellerDetail?.status || activeDetail?.status || listing.backendStatus || listing.status || 'ACTIVE').toUpperCase();
   const effectiveRejectionReason = formatInspectionFailureReason(sellerDetail?.rejectionReason ?? listing.rejectionReason, lang);
+  const rawReviewReason = String(sellerDetail?.reviewReason ?? listing.reviewReason ?? (activeDetail as any)?.reviewReason ?? '').trim();
+  const effectivePendingReviewNotice = React.useMemo(() => {
+    if (effectiveStatus !== 'PENDING') return '';
+    if (!rawReviewReason && isLoadingSellerDetail && !sellerDetail) return '';
+    if (/duplicate/i.test(rawReviewReason)) {
+      return lang === 'vi'
+        ? 'Bài đăng đang chờ nhân viên duyệt trước khi hiển thị do ảnh hoặc nội dung có dấu hiệu giống với bài đăng khác.'
+        : 'This listing is awaiting staff review because its photos or content look similar to another listing.';
+    }
+    return lang === 'vi'
+      ? 'Bài đăng đang chờ nhân viên duyệt trước khi hiển thị.'
+      : 'This listing is awaiting staff review before it goes live.';
+  }, [effectiveStatus, rawReviewReason, isLoadingSellerDetail, sellerDetail, lang]);
   const effectiveCreditCharged = sellerDetail?.listingCreditCharged ?? listing.listingCreditCharged;
   const effectiveSellerAddress = cleanFullAddress(
     activeDetail?.sellerAddress ?? activeDetail?.user?.address ?? listing.sellerAddress ?? ''
@@ -400,6 +413,47 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
     : (publicDetail ?? listing);
   const inspectionRecency = getListingInspectionRecency(inspectionSource, lang);
   const isInspected = inspectionRecency.isInspected;
+  const ownListingStatusBadge = React.useMemo(() => {
+    const vi = lang === 'vi';
+    switch (effectiveStatus) {
+      case 'ACTIVE':
+        return { cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300', text: vi ? '● Đang bán' : '● Active' };
+      case 'INACTIVE':
+        return { cls: 'bg-slate-100 text-slate-700 border border-slate-300', text: vi ? '● Đang tạm ẩn' : '● Hidden' };
+      case 'RETURNING':
+        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Đang hoàn trả' : '● Returning' };
+      case 'RETURNED':
+        return { cls: 'bg-purple-100 text-purple-800 border border-purple-300', text: vi ? '● Đã hoàn trả' : '● Returned' };
+      case 'PAYMENT_PENDING':
+        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Chờ thanh toán' : '● Awaiting Payment' };
+      case 'RESERVED':
+        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Đang giữ chỗ' : '● Reserved' };
+      case 'SOLD':
+        return { cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300', text: vi ? '● Đã bán' : '● Sold' };
+      case 'REJECTED':
+        return { cls: 'bg-rose-100 text-rose-800 border border-rose-300', text: vi ? '● Bị từ chối' : '● Rejected' };
+      case 'DRAFT':
+        return { cls: 'bg-slate-100 text-slate-700 border border-slate-300', text: vi ? '● Bản nháp' : '● Draft' };
+      case 'READY_TO_PUBLISH':
+        return { cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300', text: vi ? '● Sẵn sàng đăng bán' : '● Ready to publish' };
+      case 'PENDING_INSPECTION':
+        return {
+          cls: isInspected
+            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'bg-amber-100 text-amber-800 border border-amber-300',
+          text: isInspected
+            ? (vi ? '● Đã kiểm định · Chờ nhận lại hàng' : '● Inspected · Awaiting return')
+            : (vi ? '● Chờ kiểm định' : '● Pending Inspection'),
+        };
+      case 'CANCELLED':
+      case 'CANCELED':
+        return { cls: 'bg-slate-100 text-slate-600 border border-slate-300', text: vi ? '● Đã hủy' : '● Cancelled' };
+      case 'PENDING':
+        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Chờ nhân viên duyệt' : '● Pending Review' };
+      default:
+        return { cls: 'bg-purple-100 text-purple-800 border border-purple-300', text: vi ? '● Chờ xử lý' : '● Pending' };
+    }
+  }, [effectiveStatus, isInspected, lang]);
   const inspectedMethod = String(inspectionSource?.inspectionMethod || '').trim().toUpperCase();
   const isUnderInspectionOrReturning = effectiveStatus !== 'ACTIVE'
     && (effectiveStatus === 'RETURNING' || isPostUnderInspectionOrReturning(listing));
@@ -713,49 +767,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                         </span>
                       </span>
                       {/* Status badge */}
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shadow-2xs ${effectiveStatus === 'ACTIVE'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : effectiveStatus === 'RETURNING'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                          : effectiveStatus === 'RETURNED'
-                            ? 'bg-purple-100 text-purple-800 border border-purple-300'
-                            : effectiveStatus === 'RESERVED' || effectiveStatus === 'PAYMENT_PENDING'
-                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                              : effectiveStatus === 'SOLD'
-                                ? 'bg-indigo-100 text-indigo-800 border border-indigo-300'
-                                : effectiveStatus === 'REJECTED'
-                                  ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                                  : effectiveStatus === 'DRAFT'
-                                    ? 'bg-slate-100 text-slate-700 border border-slate-300'
-                                    : effectiveStatus === 'PENDING_INSPECTION' || effectiveStatus === 'READY_TO_PUBLISH'
-                                      ? (isInspected || effectiveStatus === 'READY_TO_PUBLISH'
-                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                        : 'bg-amber-100 text-amber-800 border border-amber-300')
-                                      : 'bg-purple-100 text-purple-800 border border-purple-300'
-                        }`}>
-                        {effectiveStatus === 'ACTIVE'
-                          ? (lang === 'vi' ? '● Đang bán' : '● Active')
-                          : effectiveStatus === 'RETURNING'
-                            ? (lang === 'vi' ? '● Đang hoàn trả' : '● Returning')
-                            : effectiveStatus === 'RETURNED'
-                              ? (lang === 'vi' ? '● Đã hoàn trả' : '● Returned')
-                              : effectiveStatus === 'PAYMENT_PENDING'
-                                ? (lang === 'vi' ? '● Chờ thanh toán' : '● Awaiting Payment')
-                                : effectiveStatus === 'RESERVED'
-                                  ? (lang === 'vi' ? '● Đang giữ chỗ' : '● Reserved')
-                                : effectiveStatus === 'SOLD'
-                                  ? (lang === 'vi' ? '● Đã bán' : '● Sold')
-                                  : effectiveStatus === 'REJECTED'
-                                    ? (lang === 'vi' ? '● Bị từ chối' : '● Rejected')
-                                    : effectiveStatus === 'DRAFT'
-                                      ? (lang === 'vi' ? '● Bản nháp' : '● Draft')
-                                      : effectiveStatus === 'READY_TO_PUBLISH'
-                                        ? (lang === 'vi' ? '● Sẵn sàng đăng bán' : '● Ready to publish')
-                                        : effectiveStatus === 'PENDING_INSPECTION'
-                                          ? (isInspected
-                                            ? (lang === 'vi' ? '● Đã kiểm định · Chờ nhận lại hàng' : '● Inspected · Awaiting return')
-                                            : (lang === 'vi' ? '● Chờ kiểm định' : '● Pending Inspection'))
-                                          : (lang === 'vi' ? '● Chờ duyệt trung tâm kiểm định' : '● Pending')}
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shadow-2xs ${ownListingStatusBadge.cls}`}>
+                        {ownListingStatusBadge.text}
                       </span>
                     </div>
 
@@ -763,6 +776,12 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                       <div className="text-[10.5px] text-emerald-700 font-semibold flex items-center gap-1 pt-0.5">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                         <span>{lang === 'vi' ? 'Đã trừ 1 lượt đăng bài' : 'Listing credit charged'}</span>
+                      </div>
+                    )}
+
+                    {effectivePendingReviewNotice && (
+                      <div className="text-[10.5px] text-amber-800 font-medium pt-1 border-t border-blue-200/60 leading-snug">
+                        {effectivePendingReviewNotice}
                       </div>
                     )}
 
@@ -777,7 +796,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     {isLoadingSellerDetail && (
                       <div className="flex items-center gap-1.5 text-[10px] text-blue-700 font-medium pt-0.5">
                         <Loader2 className="w-3 h-3 animate-spin text-blue-600" />
-                        <span>{lang === 'vi' ? 'Đang đồng bộ chi tiết mới nhất từ server...' : 'Syncing latest details from server...'}</span>
+                        <span>{lang === 'vi' ? 'Đang cập nhật thông tin bài đăng...' : 'Updating listing details...'}</span>
                       </div>
                     )}
                   </div>

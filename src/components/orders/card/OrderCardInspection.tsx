@@ -663,8 +663,8 @@ export function OrderCardInspection({
                       </div>
                       <div className="text-slate-600">
                         {lang === 'vi'
-                          ? 'Người bán dán tem QR kiểm định lên kiện hàng và bàn giao cho Lalamove vận chuyển đến đối tác Trung tâm kiểm định Secondlife'
-                          : 'Seller packs item with QR tag and hands over to Lalamove courier to deliver to SecondLife Hub.'}
+                          ? 'Người bán bàn giao cho đơn vị vận chuyển đến đối tác Trung tâm kiểm định Secondlife'
+                          : 'Seller packs item with QR tag and hands over to courier to deliver to SecondLife Hub.'}
                       </div>
                     </div>
 
@@ -758,7 +758,7 @@ export function OrderCardInspection({
                                       ? 'KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn và dán tem niêm phong. Trung tâm kiểm định tiến hành chuyển phát trực tiếp đến người mua.'
                                       : 'Passed inspection with seal applied. Hub dispatches directly to buyer.')
                                     : (lang === 'vi'
-                                      ? 'Sau khi KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn 48 bước và dán tem niêm phong, Trung tâm kiểm định sẽ tự động chuyển phát tiếp đến tận tay người mua.'
+                                      ? 'Sau khi kỹ thuật viên Trung tâm kiểm định kiểm định ĐẠT các bước, Trung tâm kiểm định sẽ tự động chuyển phát tiếp đến tận tay người mua.'
                                       : 'Once item passes 48-step Hub inspection and seal is applied, Hub dispatches package directly to buyer.')}
                       </div>
                     </div>

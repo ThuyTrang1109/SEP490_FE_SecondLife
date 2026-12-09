@@ -833,7 +833,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
       }
     }
     if (ord.sellerConfirmedAt || ord.confirmationStatus === 'CONFIRMED' ||
-        (!hasInsp && (ord.backendStatus === 'CONFIRMED' || ord.status === 'CONFIRMED'))) return true;
+      (!hasInsp && (ord.backendStatus === 'CONFIRMED' || ord.status === 'CONFIRMED'))) return true;
     if (hasInsp) {
       const rawStatus = String(
         (ord as any).backendStatus ||
@@ -1505,7 +1505,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
                 <span className="px-1.5 py-0.2 rounded text-[10px] bg-purple-600 text-white font-extrabold uppercase">Mới</span>
               </div>
               <p className="text-[11px] text-purple-800 font-medium mt-0.5">
-                Người mua đã chọn gói kiểm định chất lượng qua trung tâm kiểm định. Người bán vui lòng vào tab kiểm định để xem chi tiết và hẹn lịch KTV lấy máy.
+                Người mua đã chọn gói kiểm định chất lượng qua trung tâm kiểm định. Người bán vui lòng vào tab kiểm định để xem chi tiết và hẹn lịch Kĩ thuật viên lấy máy.
               </p>
             </div>
           </div>
@@ -1929,10 +1929,10 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
           onInboundShipmentLoaded={isOrderSeller(trackingOrder) ? saveSellerInboundShipment : undefined}
           onRebookReturnShipment={!isOrderSeller(trackingOrder) && trackingOrder.orderReturn?.reportId && !trackingOrder.orderReturn.refundedAt
             ? (targetOrder) => {
-                setTrackingOrder(null);
-                setTrackingShipmentId(undefined);
-                promptOrderReturn(targetOrder);
-              }
+              setTrackingOrder(null);
+              setTrackingShipmentId(undefined);
+              promptOrderReturn(targetOrder);
+            }
             : undefined}
           initialShipmentId={trackingShipmentId}
         />

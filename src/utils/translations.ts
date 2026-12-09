@@ -274,6 +274,7 @@ export function formatConditionGrade(
   if (clean === 'NEW' || clean === 'BRAND NEW') return 'Mới 100%';
   if (clean === 'POOR') return 'Trung bình / Cũ';
   if (clean === 'USED') return 'Đã qua sử dụng';
+  if (/^GRADE\s+/i.test(trimmed)) return trimmed.replace(/^grade\s+/i, 'Hạng ');
 
   // Handle strings with percentages or extra info like "Fair (90%)", "Good (95%)", "Like New (99%)"
   if (/^FAIR\b/i.test(trimmed)) return trimmed.replace(/^fair/i, 'Khá');

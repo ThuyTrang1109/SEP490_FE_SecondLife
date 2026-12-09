@@ -112,7 +112,7 @@ function getInitialActiveTab(): string {
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('vi');
+  const lang: Language = 'vi';
   const browserLocation = useBrowserLocation();
   React.useEffect(() => { document.body.classList.remove('dark'); }, []);
 
@@ -2988,7 +2988,6 @@ export default function App() {
             currentRole={currentRole}
             onRoleChange={handleRoleChange}
             lang={lang}
-            onLangChange={setLang}
             activeTab={activeTab}
             onTabChange={(tab) => {
               if (tab === 'create-listing') {

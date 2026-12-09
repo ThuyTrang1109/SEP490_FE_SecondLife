@@ -283,7 +283,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               <Cpu className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-[#24263e] text-base">
-              {lang === 'vi' ? '1. AI Price Estimation' : 'AI Price Valuation'}
+              {lang === 'vi' ? '1. Định giá sản phẩm bằng AI' : 'AI Price Valuation'}
             </h3>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
@@ -297,11 +297,11 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               <Building2 className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-[#24263e] text-base">
-              {lang === 'vi' ? '2. Verify Then Ship Hub' : 'Physical Inspection Hubs'}
+              {lang === 'vi' ? '2. Kiểm định trước khi giao hàng' : 'Physical Inspection Hubs'}
             </h3>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Hàng hóa gửi qua Trung tâm giám định SecondLife Home Trung tâm kiểm định tại Hà Nội và TP.HCM. Kỹ sư chuyên môn đo áp suất gas, kiểm tra máy nén/bơm xả, kiểm thử lồng giặt/bo mạch và dán tem niêm phong NFC chống tráo.'
+                ? 'Hàng hóa gửi qua Trung tâm giám định SecondLife Home Trung tâm kiểm định tại Hà Nội và TP.HCM.'
                 : 'Hardware engineers thoroughly inspect compressor, gas pressure, washer drum, and control circuit before sealing with tamper-proof NFC tags.'}
             </p>
           </div>
@@ -315,7 +315,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
             </h3>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Tiền mua hàng được giữ an toàn trong quỹ tín thác của hệ thống. Người bán không nhận tiền trước; chỉ giải ngân sau khi kiểm định viên duyệt ĐẠT và người mua đồng ý nhận hàng.'
+                ? 'Tiền mua hàng được giữ an toàn trong quỹ tín thác của hệ thống. Người bán không nhận tiền trước; chỉ giải ngân sau khi đơn hàng được hoàn thành.'
                 : 'Buyer payment is locked safely in Escrow. Funds are released only after inspection passes and buyer confirms satisfaction.'}
             </p>
           </div>
@@ -329,7 +329,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
             {lang === 'vi' ? 'Quy trình chuẩn hóa' : 'Standard Workflow'}
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-[#24263e]">
-            {lang === 'vi' ? 'Cách thức giao dịch tại secondLife' : 'How SecondLife Works'}
+            {lang === 'vi' ? 'Cách thức giao dịch tại SecondLife' : 'How SecondLife Works'}
           </h2>
           <p className="text-xs sm:text-sm text-[#24263e]/70">
             {lang === 'vi' ? 'Minh bạch, bảo vệ tối đa lợi ích của cả người mua và người bán.' : 'Transparent and safe for both buyers and sellers.'}
@@ -346,8 +346,8 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Tải lên bộ ảnh 5 góc chuẩn. AI phân tích dòng máy, độ hao mòn và gợi ý mức giá thanh khoản tốt nhất.'
-                : 'Upload standard 5-angle photos. AI analyzes device condition and suggests fair market valuation.'}
+                ? 'Tải lên 3–6 ảnh thực tế sản phẩm. AI phân tích ngoại quan, hỗ trợ tạo mô tả chuẩn hóa và gợi ý khoảng giá tham khảo.'
+                : 'Upload 3–6 real appliance photos. AI analyzes visual condition, synthesizes structured descriptions, and suggests an advisory price range.'}
             </p>
           </div>
 
@@ -356,12 +356,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               2
             </div>
             <h4 className="font-bold text-[#24263e] text-sm">
-              {lang === 'vi' ? 'Người mua đặt cọc Escrow' : 'Buyer Funds Escrow'}
+              {lang === 'vi' ? 'Kiểm định linh hoạt' : 'Flexible Inspection (Optional)'}
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Người mua thanh toán tiền vào Quỹ tín thác. Tiền được đóng băng an toàn, người bán yên tâm đóng gói gửi hàng.'
-                : 'Buyer places funds into protected Escrow. Money is held securely; seller ships with peace of mind.'}
+                ? 'Chọn kiểm định tận nơi (tại nhà người bán, dán tem niêm phong QR) hoặc tại Trung tâm kiểm định SecondLife theo bộ checklist kỹ thuật từng loại thiết bị gia dụng.'
+                : 'Choose on-site inspection (at the seller’s home with a Tamper QR Seal) or center-based diagnostics following category-specific appliance checklists.'}
             </p>
           </div>
 
@@ -370,12 +370,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               3
             </div>
             <h4 className="font-bold text-[#24263e] text-sm">
-              {lang === 'vi' ? 'Kiểm định tại Trung tâm kiểm định SecondLife' : 'Hub Hardware Inspection'}
+              {lang === 'vi' ? 'Thanh toán an toàn qua Escrow' : 'Secure Escrow Payment'}
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Kỹ sư trung tâm kiểm định mở hộp, kiểm tra tính năng, test pin và màn hình.'
-                : 'Hub technicians verify hardware integrity, screen, and battery health, sealing with anti-tamper NFC tags.'}
+                ? 'Người mua xác nhận mua (trong 6 giờ sau kiểm định Đạt hoặc mua trực tiếp) và thanh toán qua VietQR / ví nội bộ. Tiền được giữ an toàn trong Quỹ ký quỹ Escrow.'
+                : 'Buyers confirm purchase (within 6 hours after PASSED inspection or direct buy) and pay via VietQR or internal wallet. Funds remain safely held in Escrow.'}
             </p>
           </div>
 
@@ -384,12 +384,12 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               4
             </div>
             <h4 className="font-bold text-[#24263e] text-sm">
-              {lang === 'vi' ? 'Nhận hàng & giải ngân' : 'Delivery & Escrow Release'}
+              {lang === 'vi' ? 'Nhận hàng 48h & giải ngân' : '48h Delivery Check & Payout'}
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Người mua có 48 giờ đối soát sản phẩm. Khi xác nhận hài lòng, Escrow lập tức giải ngân tiền cho người bán.'
-                : 'Buyer inspects delivered item with 48h protection window. Escrow releases funds to seller upon approval.'}
+                ? 'Giao hàng qua Lalamove; người mua có 48 giờ kiểm tra thực tế. Khi xác nhận hài lòng (hoặc hết 48 giờ không khiếu nại), sẽ tiến hành giải ngân cho người bán.'
+                : 'Delivered via Lalamove with a 48-hour operational testing window. Upon confirmation (or after 48 hours without disputes), net proceeds are credited to the seller’s wallet.'}
             </p>
           </div>
         </div>
@@ -399,7 +399,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
       <section className="space-y-6">
         <div className="text-center max-w-xl mx-auto space-y-2">
           <h2 className="text-2xl sm:text-3xl font-bold text-[#24263e]">
-            {lang === 'vi' ? 'Tại sao nên chọn secondLife?' : 'Why Choose SecondLife?'}
+            {lang === 'vi' ? 'Tại sao nên chọn SecondLife?' : 'Why Choose SecondLife?'}
           </h2>
           <p className="text-xs sm:text-sm text-[#24263e]/70">
             {lang === 'vi' ? 'Bảng so sánh trải nghiệm giao dịch thực tế' : 'Comparison against traditional second-hand classifieds'}
@@ -436,7 +436,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                     <span>{lang === 'vi' ? 'Quỹ tín thác Escrow bảo đảm' : 'Protected Escrow Trust Fund'}</span>
                   </div>
                 </td>
-                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
+                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center border-r border-slate-200">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
                     <span>×</span> {lang === 'vi' ? 'Không có (Chuyển khoản trực tiếp)' : 'None (Direct bank transfer)'}
                   </span>
@@ -454,10 +454,10 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 <td className="p-4 sm:p-5 font-extrabold text-[#24263e] bg-gradient-to-r from-[#c34c36]/10 to-[#fce5da]/10 border-x border-[#c34c36]/30 text-center">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 rounded-full shadow-xs border border-[#c34c36]/40 text-[#24263e] font-extrabold">
                     <CheckCircle2 className="w-4 h-4 text-[#24263e] shrink-0" />
-                    <span>{lang === 'vi' ? 'Kỹ sư trung tâm kiểm định dán tem niêm phong NFC' : 'Hub engineers seal NFC tag'}</span>
+                    <span>{lang === 'vi' ? 'Kiểm định tận nơi & trung tâm' : 'Hub engineers seal NFC tag'}</span>
                   </div>
                 </td>
-                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
+                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center border-r border-slate-200">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
                     <span>×</span> {lang === 'vi' ? 'Tự giao dịch ngoài quán cafe' : 'Manual meetup at cafe'}
                   </span>
@@ -475,10 +475,10 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 <td className="p-4 sm:p-5 font-extrabold text-[#24263e] bg-gradient-to-r from-[#c34c36]/10 to-[#fce5da]/10 border-x border-[#c34c36]/30 text-center">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 rounded-full shadow-xs border border-[#c34c36]/40 text-[#24263e] font-extrabold">
                     <CheckCircle2 className="w-4 h-4 text-[#24263e] shrink-0" />
-                    <span>{lang === 'vi' ? 'AI định giá khách quan dựa trên ML' : 'Objective ML price valuation'}</span>
+                    <span>{lang === 'vi' ? 'AI định giá khách quan' : 'Objective ML price valuation'}</span>
                   </div>
                 </td>
-                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
+                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center border-r border-slate-200">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
                     <span>×</span> {lang === 'vi' ? 'Hét giá tự do, ép giá tiêu cực' : 'Arbitrary pricing & lowballing'}
                   </span>
@@ -496,10 +496,10 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
                 <td className="p-4 sm:p-5 font-extrabold text-[#24263e] bg-gradient-to-r from-[#c34c36]/10 to-[#fce5da]/10 border-x border-[#c34c36]/30 text-center">
                   <div className="inline-flex items-center justify-center gap-1.5 bg-[#FFFFFF] px-3 py-1.5 rounded-full shadow-xs border border-[#c34c36]/40 text-[#24263e] font-extrabold">
                     <CheckCircle2 className="w-4 h-4 text-[#24263e] shrink-0" />
-                    <span>{lang === 'vi' ? 'Ảnh thực tế 5 góc chuẩn & kiểm định trung tâm kiểm định' : '5 Verified Angles & Hardware Certified'}</span>
+                    <span>{lang === 'vi' ? 'Ảnh thực tế rõ nét, ảnh biên bản kiểm định' : '5 Verified Angles & Hardware Certified'}</span>
                   </div>
                 </td>
-                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center">
+                <td className="p-4 sm:p-5 text-slate-700 font-medium text-center border-r border-slate-200">
                   <span className="inline-flex items-center gap-1 text-rose-600 bg-rose-50 px-3 py-1 rounded-full text-[11px] font-semibold border border-rose-200">
                     <span>×</span> {lang === 'vi' ? 'Ảnh chụp mờ giấu lỗi' : 'Blurry photos hiding defects'}
                   </span>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, Sparkles, ShoppingBag, PlusCircle, Clock, Globe, Building2, ShieldAlert, MessageSquare, Home, LogIn, UserPlus, LogOut, Phone, Coins, FileCheck, Wallet, Wrench, Bell, Store, Scale } from 'lucide-react';
+import { ShieldCheck, Sparkles, ShoppingBag, PlusCircle, Clock, Building2, ShieldAlert, MessageSquare, Home, LogIn, UserPlus, LogOut, Phone, Coins, FileCheck, Wallet, Wrench, Bell, Store, Scale } from 'lucide-react';
 import { UserRole, Language, UserCredit } from '../../types';
 import { translations, formatVND } from '../../utils/translations';
 import logoImg from '../../assets/logo.png';
@@ -9,7 +9,6 @@ interface NavbarProps {
   currentRole: UserRole;
   onRoleChange?: (role: UserRole) => void;
   lang: Language;
-  onLangChange: (lang: Language) => void;
   activeTab: string;
   onTabChange: (tab: string) => void;
   activeOrdersCount: number;
@@ -32,7 +31,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentRole,
   onRoleChange: _onRoleChange,
   lang,
-  onLangChange,
   activeTab,
   onTabChange,
   activeOrdersCount,
@@ -123,17 +121,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>{lang === 'vi' ? 'Bảo lãnh Escrow' : 'Escrow Protected'}</span>
               </span>
             </div>
-
-
-            {/* Language Toggle */}
-            <button
-              onClick={() => onLangChange(lang === 'vi' ? 'en' : 'vi')}
-              className="flex items-center gap-1 px-2 py-0.5 bg-white/10 hover:bg-white/20 rounded-lg text-white border border-white/15 text-[11px] font-bold transition cursor-pointer shadow-xs"
-              title="Toggle Vietnamese / English"
-            >
-              <Globe className="w-3 h-3 text-white" />
-              <span className="font-extrabold uppercase">{lang}</span>
-            </button>
           </div>
         </div>
       </div>

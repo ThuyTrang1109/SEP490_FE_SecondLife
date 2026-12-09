@@ -1371,7 +1371,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-slate-100/95 backdrop-blur-xs z-10 border-b border-slate-200 shadow-2xs">
                       <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider font-bold">
-                        <th className="py-3 px-3.5">Mã GD</th>
+                        <th className="py-3 px-3.5 text-center w-14">STT</th>
                         <th className="py-3 px-3.5">Phân hệ</th>
                         <th className="py-3 px-3.5">Mã đơn hàng (Order ID)</th>
                         <th className="py-3 px-3.5">Phân loại</th>
@@ -1402,14 +1402,17 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           </td>
                         </tr>
                       ) : (
-                        displayedUnifiedItems.map((item) => (
+                        displayedUnifiedItems.map((item, index) => (
                           <tr
                             key={item.entryId}
                             className={`hover:bg-slate-50/80 transition ${activeFilter === 'SHIPPING' && item.isShipping ? 'bg-amber-50/20' : ''
                               }`}
                           >
-                            <td className="py-3 px-3.5 font-mono text-[11px] text-slate-600 font-bold whitespace-nowrap">
-                              {item.entryId}
+                            <td
+                              className="py-3 px-3.5 text-center font-mono text-[11px] text-slate-600 font-bold whitespace-nowrap"
+                              title={`Mã GD: ${item.entryId}`}
+                            >
+                              {currentPage * pageSize + index + 1}
                             </td>
 
                             <td className="py-3 px-3.5 whitespace-nowrap">
@@ -1513,7 +1516,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-slate-100/95 backdrop-blur-xs z-10 border-b border-slate-200 shadow-2xs">
                       <tr className="text-slate-500 uppercase text-[10px] tracking-wider font-bold">
-                        <th className="py-3 px-3.5">Mã GD</th>
+                        <th className="py-3 px-3.5 text-center w-14">STT</th>
                         <th className="py-3 px-3.5">Mã đơn hàng (Order ID)</th>
                         <th className="py-3 px-3.5">Phân loại</th>
                         <th className="py-3 px-3.5 text-right">Biến động ký quỹ</th>
@@ -1546,14 +1549,17 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           </td>
                         </tr>
                       ) : (
-                        displayedTransactions.map((item) => (
+                        displayedTransactions.map((item, index) => (
                           <tr
                             key={item.entryId}
                             className={`hover:bg-slate-50/80 transition ${activeFilter === 'SHIPPING' && item.isShipping ? 'bg-amber-50/20' : ''
                               }`}
                           >
-                            <td className="py-3 px-3.5 font-mono text-[11px] text-slate-600 font-bold">
-                              {item.entryId}
+                            <td
+                              className="py-3 px-3.5 text-center font-mono text-[11px] text-slate-600 font-bold whitespace-nowrap"
+                              title={`Mã GD: ${item.entryId}`}
+                            >
+                              {currentPage * pageSize + index + 1}
                             </td>
 
                             <td className="py-3 px-3.5">

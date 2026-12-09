@@ -1249,22 +1249,6 @@ export const TopUpModal: React.FC<TopUpModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Trust & Security features row */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] text-slate-600">
-                      <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2">
-                        <Zap className="w-4 h-4 text-amber-500 shrink-0" />
-                        <span className="font-medium">Duyệt tự động 30s qua SePay</span>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span className="font-medium">Bảo lãnh Escrow an toàn</span>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/80 flex items-center gap-2">
-                        <RefreshCw className="w-4 h-4 text-blue-500 shrink-0" />
-                        <span className="font-medium">Hoàn tiền & tra soát 24/7</span>
-                      </div>
-                    </div>
-
                     {depositError && (
                       <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />

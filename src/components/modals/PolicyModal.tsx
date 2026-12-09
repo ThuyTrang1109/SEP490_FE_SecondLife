@@ -139,11 +139,10 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('about')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                activeTab === 'about'
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'about'
                   ? 'bg-[#c34c36] text-white shadow-sm font-black'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
-              }`}
+                }`}
             >
               <Info className="w-3.5 h-3.5" />
               <span>{lang === 'vi' ? 'Giới Thiệu Hệ Thống' : 'About System'}</span>
@@ -152,11 +151,10 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('lab')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                activeTab === 'lab'
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'lab'
                   ? 'bg-[#c34c36] text-white shadow-sm font-black'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
-              }`}
+                }`}
             >
               <Cpu className="w-3.5 h-3.5" />
               <span>{lang === 'vi' ? 'Hệ Thống Kiểm Định' : 'Inspection Hub'}</span>
@@ -165,11 +163,10 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('terms')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                activeTab === 'terms' || activeTab === 'rules'
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'terms' || activeTab === 'rules'
                   ? 'bg-[#c34c36] text-white shadow-sm font-black'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
-              }`}
+                }`}
             >
               <FileText className="w-3.5 h-3.5" />
               <span>
@@ -182,11 +179,10 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('privacy')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                activeTab === 'privacy'
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'privacy'
                   ? 'bg-[#c34c36] text-white shadow-sm font-black'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
-              }`}
+                }`}
             >
               <Lock className="w-3.5 h-3.5" />
               <span>{lang === 'vi' ? 'Chính Sách Bảo Mật' : 'Privacy Policy'}</span>
@@ -245,7 +241,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
                   </div>
                   <div className="p-4 rounded-xl bg-white border border-gray-200 space-y-1.5 shadow-xs">
                     <div className="w-8 h-8 rounded-lg bg-teal-600/20 flex items-center justify-center text-teal-800 font-black">3</div>
-                    <h6 className="font-black text-[#24263e] text-xs">Trợ Lý AI Tư Vấn & Định Giá</h6>
+                    <h6 className="font-black text-[#24263e] text-xs">Trợ Lý AI Định Giá</h6>
                     <p className="text-xs text-[#24263e]/75">
                       Hỗ trợ phân tích thiết bị và đề xuất khoảng giá thị trường tham khảo minh bạch cho cả Người mua và Người bán.
                     </p>

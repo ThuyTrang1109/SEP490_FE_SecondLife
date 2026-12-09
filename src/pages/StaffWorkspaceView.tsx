@@ -1085,15 +1085,10 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                             </td>
                             <td className="py-3 px-3">
                               {item.isSuspicious ? (
-                                <div className="space-y-0.5">
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-200">
-                                    <AlertTriangle className="w-3 h-3" />
-                                    {item.duplicateMatches && item.duplicateMatches.length > 0
-                                      ? `NGHI TRÙNG (${item.duplicateMatches.length})`
-                                      : 'NGHI VẤN CAO'}
-                                  </span>
-                                  <p className="text-[10px] text-rose-700 max-w-xs line-clamp-1">{item.suspiciousReason}</p>
-                                </div>
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200 whitespace-nowrap">
+                                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                                  Nghi trùng
+                                </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                   <Clock className="w-3 h-3" />

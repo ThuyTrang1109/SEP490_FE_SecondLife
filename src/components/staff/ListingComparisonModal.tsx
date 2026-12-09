@@ -230,7 +230,8 @@ export const ListingComparisonModal: React.FC<ListingComparisonModalProps> = ({
           ) : currentPost ? (
             <>
               {/* Review Reason Banner */}
-              {currentPost.reviewReason && (
+              {currentPost.reviewReason &&
+                !/possible duplicate product images or listing content/i.test(currentPost.reviewReason) && (
                 <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl flex items-start gap-2.5 text-amber-950">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>

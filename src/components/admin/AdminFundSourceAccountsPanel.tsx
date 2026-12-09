@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   fundSourceService,
+  FundFlowSummaryResponse,
   PlatformFundSourceAccountResponse,
   PlatformFundSourceAccountAuditResponse,
   PlatformFundSourceAccountRequest,
@@ -62,10 +63,14 @@ const DEFAULT_FORM: AccountFormState = {
 };
 
 const AUDIT_ACTION_LABELS: Record<string, string> = {
+  CREATE: 'Tạo mới tài khoản nguồn',
   CREATED: 'Tạo mới tài khoản nguồn',
+  UPDATE: 'Cập nhật thông tin',
   UPDATED: 'Cập nhật thông tin',
   STATUS_CHANGED: 'Thay đổi trạng thái',
+  ACTIVATE: 'Kích hoạt tài khoản',
   ACTIVATED: 'Kích hoạt tài khoản',
+  DEACTIVATE: 'Ngừng sử dụng tài khoản',
   DEACTIVATED: 'Ngừng sử dụng tài khoản',
 };
 
@@ -74,6 +79,7 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
   onNotice,
 }) => {
   const [accounts, setAccounts] = useState<PlatformFundSourceAccountResponse[]>([]);
+  const [flowSummary, setFlowSummary] = useState<FundFlowSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,8 +107,12 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
     setLoading(true);
     setError(null);
     try {
-      const list = await fundSourceService.getAdminFundSources();
+      const [list, summaryRes] = await Promise.all([
+        fundSourceService.getAdminFundSources(),
+        fundSourceService.getFundFlowSummary().catch(() => null),
+      ]);
       setAccounts(list);
+      setFlowSummary(summaryRes);
     } catch (err: any) {
       setError(err?.message || 'Không thể tải danh sách tài khoản nguồn tiền.');
     } finally {
@@ -325,6 +335,52 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
         </div>
       )}
 
+      {/* Recorded Fund Flow vs User Wallet Liability Overview */}
+      {flowSummary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 shrink-0">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold text-emerald-800">Tổng tiền vào ghi nhận</div>
+            <div className="text-sm font-black font-mono text-emerald-950 mt-0.5">
+              +{formatVND(Number(flowSummary.actualBankInflow ?? 0))}
+            </div>
+            <div className="text-[10px] text-emerald-800/80 mt-0.5">
+              Nạp ví &amp; thanh toán đơn qua SePay
+            </div>
+          </div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold text-rose-800">Tổng tiền ra ghi nhận</div>
+            <div className="text-sm font-black font-mono text-rose-950 mt-0.5">
+              -{formatVND(Number(flowSummary.actualBankOutflow ?? 0))}
+            </div>
+            <div className="text-[10px] text-rose-800/80 mt-0.5">
+              Rút tiền thủ công &amp; chi trả Lalamove
+            </div>
+          </div>
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold text-indigo-800">Dòng tiền ròng ghi nhận</div>
+            <div className="text-sm font-black font-mono text-indigo-950 mt-0.5">
+              {formatVND(Number(flowSummary.netBankFlow ?? 0))}
+            </div>
+            <div className="text-[10px] text-indigo-800/80 mt-0.5">
+              Tổng vào − Tổng ra (không phải số dư ngân hàng thời gian thực)
+            </div>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/40 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold text-amber-900">Tổng nghĩa vụ ví người dùng</div>
+            <div className="text-sm font-black font-mono text-amber-950 mt-0.5">
+              {formatVND(
+                Number(flowSummary.userWalletAvailableTotal ?? 0) +
+                  Number(flowSummary.userWalletReservedTotal ?? 0),
+              )}
+            </div>
+            <div className="text-[10px] text-amber-900/80 mt-0.5">
+              Khả dụng {formatVND(Number(flowSummary.userWalletAvailableTotal ?? 0))} · Phong tỏa{' '}
+              {formatVND(Number(flowSummary.userWalletReservedTotal ?? 0))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Accounts Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
         {loading ? (
@@ -419,19 +475,42 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
                               : 'bg-slate-100 text-slate-600 border-slate-300'
                           }`}
                         >
-                          {isActive ? 'ACTIVE' : 'INACTIVE'}
+                          {isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
                         </span>
                       </td>
 
                       <td className="py-3 px-3 text-right whitespace-nowrap font-mono">
-                        <div className="text-emerald-700 font-bold flex items-center justify-end gap-0.5">
-                          <ArrowDownLeft className="w-3 h-3" />
-                          <span>+{formatVND(Number(acc.totalInflow || 0))}</span>
-                        </div>
-                        <div className="text-rose-700 font-bold flex items-center justify-end gap-0.5 mt-0.5">
-                          <ArrowUpRight className="w-3 h-3" />
-                          <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
-                        </div>
+                        {acc.purpose === 'OUTFLOW_ONLY' ? (
+                          <div>
+                            <div className="text-[10px] font-sans font-semibold text-slate-500">
+                              Tổng đã chi trả
+                            </div>
+                            <div className="text-rose-700 font-bold flex items-center justify-end gap-0.5 mt-0.5">
+                              <ArrowUpRight className="w-3 h-3" />
+                              <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
+                            </div>
+                            <div className="text-[9.5px] font-sans text-slate-400 mt-0.5">
+                              Chỉ ghi chiều chi (thu từ khách ở nguồn chính)
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            <div className="text-emerald-700 font-bold flex items-center justify-end gap-0.5">
+                              <ArrowDownLeft className="w-3 h-3" />
+                              <span>+{formatVND(Number(acc.totalInflow || 0))}</span>
+                            </div>
+                            <div className="text-rose-700 font-bold flex items-center justify-end gap-0.5 mt-0.5">
+                              <ArrowUpRight className="w-3 h-3" />
+                              <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
+                            </div>
+                            <div className="text-[10px] font-sans text-slate-500 mt-0.5">
+                              Ròng:{' '}
+                              <span className="font-mono font-bold text-indigo-900">
+                                {formatVND(Number(acc.netRecordedFlow ?? Number(acc.totalInflow || 0) - Number(acc.totalOutflow || 0)))}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-3 text-center whitespace-nowrap">

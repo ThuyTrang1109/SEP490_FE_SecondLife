@@ -1012,7 +1012,10 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
           onNotice={onNotice}
         />
       ) : workspace === 'revenue-commission' ? (
-        <AdminRevenueCommissionPanel onNotice={onNotice} />
+        <AdminRevenueCommissionPanel
+          onNotice={onNotice}
+          onOpenFundSources={() => setWorkspace('fund-sources')}
+        />
       ) : workspace === 'lalamove-expenses' ? (
         <SystemWalletLalamoveSettlePanel
           shippingBalance={totalUserShippingHeld}

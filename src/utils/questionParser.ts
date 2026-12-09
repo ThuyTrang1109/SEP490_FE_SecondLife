@@ -7,6 +7,44 @@ export interface ParsedQuestionItem {
 }
 
 /**
+ * Nhận diện câu hỏi trùng với thông tin người bán ĐÃ nhập ở Bước 1 (hoặc Bước 4)
+ * như kích thước vật lý (Dài x Rộng x Cao, khổ nệm), trọng lượng đóng gói,
+ * khả năng tháo rời, thương hiệu, ngày mua, giá gốc / giá bán mong muốn.
+ * Vẫn giữ nguyên các thông số công năng như kích thước màn hình TV (inch)
+ * và khối lượng giặt/sấy (kg) của máy giặt.
+ */
+export const isRedundantStep1Question = (q: string): boolean => {
+  const lower = (q || '').trim().toLowerCase();
+  if (!lower) return true;
+
+  const isTvScreenInch = /inch|màn hình|tivi|\btv\b/.test(lower);
+  const isWasherCapacity = /(giặt|sấy).*(khối lượng|kg)|(khối lượng|kg).*(giặt|sấy)/.test(lower);
+
+  // Kích thước vật lý / đóng gói (trừ kích thước màn hình TV theo inch)
+  if (
+    !isTvScreenInch &&
+    /(kích thước thực tế|kích thước khổ|kích thước tổng thể|dài\s*[x×]\s*rộng|rộng\s*[x×]\s*dài|dài\s*rộng\s*cao|độ dày bao nhiêu|khổ nệm|khổ giường|kích thước\s*(của|đóng gói|kiện hàng)|thông số kích thước)/.test(lower)
+  ) {
+    return true;
+  }
+
+  // Trọng lượng / cân nặng đóng gói (trừ khối lượng giặt/sấy máy giặt)
+  if (
+    !isWasherCapacity &&
+    /(trọng lượng|cân nặng|nặng bao nhiêu|khối lượng đóng gói|khối lượng kiện hàng)/.test(lower)
+  ) {
+    return true;
+  }
+
+  // Khả năng tháo rời, thương hiệu, thời gian mua, giá gốc / giá bán
+  if (/(tháo rời|thương hiệu|hãng sản xuất|hãng gì|năm mua|ngày mua|mua từ bao giờ|mua khi nào|đã dùng bao lâu|giá mua mới|giá lúc mua|giá gốc|giá bán mong muốn)/.test(lower)) {
+    return true;
+  }
+
+  return false;
+};
+
+/**
  * Phân tích một dòng câu hỏi thành cấu trúc chi tiết:
  * - label: Tên câu hỏi sạch (bỏ Markdown, bullet, ngoặc vuông)
  * - hint: Gợi ý dạng "VD: ..."
@@ -372,8 +410,8 @@ export const getStandardProductQuestions = (
       q1,
       q2,
       q3,
-      '**Kích thước khổ nệm (Rộng x Dài) và độ dày bao nhiêu cm?** (Ví dụ: 1m6 x 2m dày 10cm, 1m8 x 2m dày 15cm, 1m2 x 2m dày 9cm, 2m x 2m2 dày 20cm)',
-      '**Chất liệu ruột nệm và thiết kế gấp hay nguyên tấm?** (Ví dụ: Cao su thiên nhiên nguyên tấm, Lò xo túi độc lập êm ái, Bông ép gấp 3 gọn nhẹ, Foam hoạt tính thoáng khí)'
+      '**Kiểu thiết kế và độ đàn hồi của nệm?** (Ví dụ: Nệm nguyên tấm đàn hồi êm ái, Nệm gấp 3 gọn nhẹ, Nệm lò xo túi độc lập, Nệm cứng vừa nâng đỡ cột sống)',
+      '**Chất liệu ruột nệm và lớp áo bọc hiện tại?** (Ví dụ: Cao su thiên nhiên 100%, Lò xo túi bọc vải gấm, Bông ép kháng khuẩn, Foam hoạt tính thoáng khí)'
     ];
   }
 
@@ -382,7 +420,7 @@ export const getStandardProductQuestions = (
       q1,
       q2,
       q3,
-      `**Kích thước thực tế (Dài x Rộng x Cao) của ${targetLabel} là bao nhiêu?** (Ví dụ: 1m6 x 2m, 1m8 x 2m, Dài 1m2 x rộng 60cm, sofa văng 2m / góc chữ L 2m4)`,
+      `**Kiểu dáng và công năng thiết kế của ${targetLabel}?** (Ví dụ: Thiết kế tối giản hiện đại, Có ngăn kéo/hộc chứa đồ tiện lợi, Sofa băng / góc chữ L, Kiểu truyền thống chắc chắn)`,
       `**Chất liệu chính và kết cấu khung của ${targetLabel}?** (Ví dụ: Gỗ tự nhiên sồi/xoan đào, Gỗ công nghiệp MDF lõi xanh chống ẩm, Bọc da công nghiệp / vải nỉ cao cấp, Khung sắt sơn tĩnh điện)`
     ];
   }
@@ -391,7 +429,7 @@ export const getStandardProductQuestions = (
     q1,
     q2,
     q3,
-    `**Thông số kích thước, dung tích hoặc công suất chính của ${targetLabel}?** (Ví dụ: Cỡ nhỏ mini tiết kiệm diện tích, Cỡ vừa tiêu chuẩn gia đình, Dung tích/công suất lớn, Phiên bản cao cấp)`,
+    `**Thông số dung tích, công suất hoặc công năng chính của ${targetLabel}?** (Ví dụ: Công suất tiêu chuẩn gia đình, Dung tích/công suất lớn, Phiên bản tiết kiệm điện, Thiết kế đa năng)`,
     `**Phiên bản công nghệ hoặc tính năng nổi bật của ${targetLabel}?** (Ví dụ: Có Inverter tiết kiệm điện, Điều khiển điện tử thông minh, Cơ bản dễ sử dụng bền bỉ, Đầy đủ chế độ an toàn)`
   ];
 };

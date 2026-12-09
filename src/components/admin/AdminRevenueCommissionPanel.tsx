@@ -18,6 +18,7 @@ import {
   Users,
   FileText,
   X,
+  ArrowRightLeft,
 } from 'lucide-react';
 import {
   adminFinanceAnalyticsService,
@@ -25,14 +26,18 @@ import {
   OrderCommissionItemResponse,
   OtherRevenueItemResponse,
 } from '../../services/adminFinanceAnalyticsService';
+import { AdminProfitSweepsPanel } from './AdminProfitSweepsPanel';
+import { systemWalletService } from '../../services/systemWalletService';
+import { SystemWalletData } from '../../types';
 import { formatVND } from '../../utils/translations';
 import { formatOrderStatusLabel } from '../../utils/enumLabels';
 
 export interface AdminRevenueCommissionPanelProps {
   onNotice?: (msg: string) => void;
+  onOpenFundSources?: () => void;
 }
 
-type RevenueSubTab = 'orders' | 'other-revenues';
+type RevenueSubTab = 'orders' | 'other-revenues' | 'profit-sweeps';
 
 function formatRatePercent(rate?: number | null): string {
   const num = Number(rate ?? 0);
@@ -41,13 +46,17 @@ function formatRatePercent(rate?: number | null): string {
   return `${pct.toFixed(pct % 1 === 0 ? 0 : 2)}%`;
 }
 
-export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelProps> = () => {
+export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelProps> = ({
+  onNotice,
+  onOpenFundSources,
+}) => {
   const [subTab, setSubTab] = useState<RevenueSubTab>('orders');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
   // Summary state
   const [summary, setSummary] = useState<RevenueCommissionSummaryResponse | null>(null);
+  const [systemWallet, setSystemWallet] = useState<SystemWalletData | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
@@ -95,11 +104,15 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
     setLoadingSummary(true);
     setSummaryError(null);
     try {
-      const data = await adminFinanceAnalyticsService.getRevenueCommissionSummary(
-        toStartIso(fromDate),
-        toEndIso(toDate),
-      );
+      const [data, walletRes] = await Promise.all([
+        adminFinanceAnalyticsService.getRevenueCommissionSummary(
+          toStartIso(fromDate),
+          toEndIso(toDate),
+        ),
+        systemWalletService.getSystemWallet().catch(() => null),
+      ]);
       setSummary(data);
+      setSystemWallet(walletRes);
     } catch (err: any) {
       setSummaryError(err?.message || 'Không thể tải báo cáo doanh thu & hoa hồng.');
     } finally {
@@ -344,10 +357,59 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
             {formatVND(Number(summary?.totalCreditPurchaseRevenue ?? 0))}
           </div>
           <div className="text-[10.5px] text-sky-800/85">
-            Theo dõi trực tiếp từ bảng <span className="font-mono font-semibold">credit_purchases</span>
+            Đã đồng bộ từ <span className="font-mono font-semibold">credit_purchases</span> vào doanh thu Ví hệ thống
           </div>
         </div>
       </div>
+
+      {/* 3-Card Net Profit Summary Strip (System Wallet Ledger) */}
+      {systemWallet && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 shrink-0">
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-1">
+            <div className="text-[11px] font-bold text-indigo-800">
+              Tổng doanh thu sàn tích lũy (Ví hệ thống)
+            </div>
+            <div className="text-lg font-black font-mono text-indigo-950">
+              {formatVND(Number(systemWallet.revenueBalance ?? 0))}
+            </div>
+            <div className="text-[10.5px] text-indigo-900/80 leading-relaxed">
+              Hoa hồng {formatVND(Number(systemWallet.orderCommissionRevenueBalance ?? 0))} · Gói nạp{' '}
+              {formatVND(Number(systemWallet.packageRevenueBalance ?? 0))} · Lượt lẻ{' '}
+              {formatVND(Number(systemWallet.creditPurchaseRevenueBalance ?? 0))} · Phí KĐ{' '}
+              {formatVND(Number(systemWallet.inspectionRetainedRevenueBalance ?? 0))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-1">
+            <div className="text-[11px] font-bold text-rose-800">
+              Chi phí bù cước / phát sinh ghi nhận
+            </div>
+            <div className="text-lg font-black font-mono text-rose-950">
+              -{formatVND(Number(systemWallet.totalUnfundedExpense ?? 0))}
+            </div>
+            <div className="text-[10.5px] text-rose-900/80 leading-relaxed">
+              Tổng chi phí không được tài trợ (<span className="font-mono">unfunded_expense</span>) phát sinh trên sổ kế toán sàn
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50/60 p-3.5 space-y-1">
+            <div className="text-[11px] font-bold text-emerald-900">
+              Lợi nhuận ròng ước tính hệ thống
+            </div>
+            <div className="text-lg font-black font-mono text-emerald-950">
+              {formatVND(
+                Number(
+                  systemWallet.estimatedNetProfit ??
+                    Number(systemWallet.revenueBalance ?? 0) - Number(systemWallet.totalUnfundedExpense ?? 0),
+                ),
+              )}
+            </div>
+            <div className="text-[10.5px] text-emerald-900/80 leading-relaxed">
+              Bằng Tổng doanh thu sàn − Chi phí ghi nhận (không tạo tài khoản ngân hàng ảo để tránh đếm trùng tiền mặt)
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Visual Analytics Row: Daily Trend + Category Breakdown + Top Sellers */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 shrink-0">
@@ -519,6 +581,18 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
             <Package className="w-3.5 h-3.5" />
             <span>Doanh thu Gói nạp &amp; Credit</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('profit-sweeps')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
+              subTab === 'profit-sweeps'
+                ? 'bg-[#24263e] text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            <span>Kết chuyển lợi nhuận</span>
+          </button>
         </div>
 
         {subTab === 'orders' ? (
@@ -541,7 +615,7 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
               </button>
             )}
           </div>
-        ) : (
+        ) : subTab === 'other-revenues' ? (
           <div className="flex items-center gap-1.5">
             {(
               [
@@ -566,8 +640,12 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
               </button>
             ))}
           </div>
-        )}
+        ) : null}
       </div>
+
+      {subTab === 'profit-sweeps' && (
+        <AdminProfitSweepsPanel onNotice={onNotice} onOpenFundSources={onOpenFundSources} />
+      )}
 
       {/* Sub-tab 1: Order Commissions Table */}
       {subTab === 'orders' && (

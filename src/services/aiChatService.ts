@@ -68,10 +68,10 @@ export const aiChatService = {
 
     if (payload.image instanceof Blob) {
       const fileName = (payload.image as File).name || 'upload.jpg';
-      formData.append('image', payload.image, fileName);
+      formData.append('images', payload.image, fileName);
     } else if (payload.base64Image && payload.base64Image.trim()) {
       const blob = base64ToBlob(payload.base64Image);
-      formData.append('image', blob, 'chat_image.jpg');
+      formData.append('images', blob, 'chat_image.jpg');
     }
 
     const response = await request<AiChatResponseDto>('/v1/ai/chat', {

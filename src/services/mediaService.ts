@@ -123,20 +123,10 @@ export const mediaService = {
   },
 
   /**
-   * Lấy cấu hình giới hạn dung lượng upload đồng bộ từ BE / hệ thống
+   * Lấy cấu hình giới hạn dung lượng upload từ cấu hình môi trường / mặc định BE
    */
   async getMediaLimits(): Promise<{ maxVideoSizeMb: number; maxVideoSizeBytes: number }> {
-    try {
-      const res = await fetch('/api/system-config/media-limits');
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.data?.maxVideoSizeMb) {
-          return json.data;
-        }
-      }
-    } catch {}
-
-    // Fallback: đọc từ VITE_MAX_VIDEO_SIZE_MB hoặc mặc định 10MB theo SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE từ BE
+    // Đọc từ VITE_MAX_VIDEO_SIZE_MB hoặc mặc định 10MB theo SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE từ BE
     const envMb = Number((import.meta as any).env?.VITE_MAX_VIDEO_SIZE_MB);
     const fallbackMb = Number.isFinite(envMb) && envMb > 0 ? envMb : 10;
     return {

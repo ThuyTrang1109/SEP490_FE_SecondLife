@@ -253,6 +253,19 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
 
   const openSettlePopup = () => {
     setSubmitError(null);
+    if (!settlementReference.trim()) {
+      const singleLinkedCode =
+        selectedItems.length === 1 ? selectedItems[0].linkedLalamovePaymentCodes?.[0]?.trim() : '';
+      if (singleLinkedCode) {
+        setSettlementReference(singleLinkedCode);
+      } else {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        setSettlementReference(`LLM-SETTLE-${yyyy}${mm}${dd}`);
+      }
+    }
     setShowSettleModal(true);
   };
 
@@ -274,10 +287,6 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
       return;
     }
     const trimmedRef = settlementReference.trim();
-    if (!trimmedRef) {
-      setSubmitError('Vui lòng nhập Mã chứng từ / hóa đơn Lalamove.');
-      return;
-    }
     if (exceedsBalance) {
       setSubmitError('Tổng cước chọn quyết toán vượt quá số dư quỹ cước vận chuyển hiện có.');
       return;
@@ -287,7 +296,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
     try {
       const result = await systemWalletService.settleLalamoveShipments({
         shipmentIds: selectedItems.map((item) => item.shipmentId),
-        settlementReference: trimmedRef,
+        settlementReference: trimmedRef || undefined,
         note: note.trim() || undefined,
       });
       setLastResult(result);
@@ -955,7 +964,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Mã chứng từ / Hóa đơn Lalamove <span className="text-rose-600">*</span>
+                    Mã chứng từ / Hóa đơn Lalamove <span className="font-normal text-slate-500">(tùy chọn, tự điền nếu để trống)</span>
                   </label>
                   <input
                     type="text"

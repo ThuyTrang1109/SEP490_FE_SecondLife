@@ -3272,7 +3272,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {/* MODAL: SELLER eKYC VERIFICATION DETAIL & REVIEW          */}
       {/* ======================================================== */}
       {selectedVerificationDetail && (() => {
-        const isTerminalStatus = selectedVerificationDetail.status === 'APPROVED' || selectedVerificationDetail.status === 'REJECTED';
+        const isApproved = selectedVerificationDetail.status === 'APPROVED';
+        const isTerminalStatus = isApproved || selectedVerificationDetail.status === 'REJECTED';
         const isResubmitRequired = selectedVerificationDetail.status === 'RESUBMIT_REQUIRED';
         const isProviderError = selectedVerificationDetail.status === 'EKYC_PENDING' && selectedVerificationDetail.ekycStatus === 'PROVIDER_ERROR';
         const canReview = ['SUBMITTED', 'EKYC_PENDING', 'NEEDS_REVIEW', 'PENDING'].includes(selectedVerificationDetail.status);
@@ -3553,76 +3554,161 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
                 {/* Section 3: Hình ảnh Đối chiếu Danh tính (3 ảnh) */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                      <Eye className="w-3.5 h-3.5 text-slate-500" />
+                      {isApproved ? <Lock className="w-3.5 h-3.5 text-slate-500" /> : <Eye className="w-3.5 h-3.5 text-slate-500" />}
                       <span>Hình ảnh đối chiếu danh tính & giấy tờ:</span>
                     </span>
-                    <span className="text-[11px] text-slate-400">Bấm vào ảnh để phóng to toàn màn hình</span>
+                    {isApproved ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        <Lock className="w-3 h-3 text-slate-400" />
+                        <span>Đã khóa hiển thị để bảo mật sau khi phê duyệt</span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Bấm vào ảnh để phóng to toàn màn hình</span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {/* Mặt trước */}
                     <div className="space-y-1">
                       <span className="text-[11px] font-bold text-slate-600 block">1. CCCD mặt trước</span>
-                      <div
-                        onClick={() => selectedVerificationDetail.documentFrontUrl && setPreviewImageModal({ url: selectedVerificationDetail.documentFrontUrl, title: 'CCCD mặt trước' })}
-                        className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
-                      >
-                        {selectedVerificationDetail.documentFrontUrl ? (
-                          <>
-                            <img src={selectedVerificationDetail.documentFrontUrl} alt="CCCD Mặt trước" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
-                              <ZoomIn className="w-4 h-4" />
-                              <span>Phóng to</span>
-                            </div>
-                          </>
-                        ) : (
-                          <span className="text-slate-400 text-xs">Chưa có ảnh</span>
-                        )}
-                      </div>
+                      {isApproved ? (
+                        <div
+                          aria-disabled="true"
+                          className="relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-not-allowed select-none shadow-xs"
+                        >
+                          {selectedVerificationDetail.documentFrontUrl ? (
+                            <>
+                              <img
+                                src={selectedVerificationDetail.documentFrontUrl}
+                                alt="CCCD Mặt trước (đã làm mờ bảo mật)"
+                                draggable={false}
+                                className="w-full h-full object-cover blur-md scale-110 select-none pointer-events-none"
+                              />
+                              <div className="absolute inset-0 bg-slate-900/35 flex flex-col items-center justify-center gap-1 px-3 text-center pointer-events-none">
+                                <div className="w-8 h-8 rounded-full bg-black/45 border border-white/25 flex items-center justify-center">
+                                  <Lock className="w-4 h-4 text-white" />
+                                </div>
+                                <span className="text-[11px] font-bold text-white drop-shadow-xs">Đã làm mờ bảo mật</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => selectedVerificationDetail.documentFrontUrl && setPreviewImageModal({ url: selectedVerificationDetail.documentFrontUrl, title: 'CCCD mặt trước' })}
+                          className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
+                        >
+                          {selectedVerificationDetail.documentFrontUrl ? (
+                            <>
+                              <img src={selectedVerificationDetail.documentFrontUrl} alt="CCCD Mặt trước" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
+                                <ZoomIn className="w-4 h-4" />
+                                <span>Phóng to</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Mặt sau */}
                     <div className="space-y-1">
                       <span className="text-[11px] font-bold text-slate-600 block">2. CCCD mặt sau</span>
-                      <div
-                        onClick={() => selectedVerificationDetail.documentBackUrl && setPreviewImageModal({ url: selectedVerificationDetail.documentBackUrl, title: 'CCCD mặt sau' })}
-                        className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
-                      >
-                        {selectedVerificationDetail.documentBackUrl ? (
-                          <>
-                            <img src={selectedVerificationDetail.documentBackUrl} alt="CCCD Mặt sau" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
-                              <ZoomIn className="w-4 h-4" />
-                              <span>Phóng to</span>
-                            </div>
-                          </>
-                        ) : (
-                          <span className="text-slate-400 text-xs">Chưa có ảnh</span>
-                        )}
-                      </div>
+                      {isApproved ? (
+                        <div
+                          aria-disabled="true"
+                          className="relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-not-allowed select-none shadow-xs"
+                        >
+                          {selectedVerificationDetail.documentBackUrl ? (
+                            <>
+                              <img
+                                src={selectedVerificationDetail.documentBackUrl}
+                                alt="CCCD Mặt sau (đã làm mờ bảo mật)"
+                                draggable={false}
+                                className="w-full h-full object-cover blur-md scale-110 select-none pointer-events-none"
+                              />
+                              <div className="absolute inset-0 bg-slate-900/35 flex flex-col items-center justify-center gap-1 px-3 text-center pointer-events-none">
+                                <div className="w-8 h-8 rounded-full bg-black/45 border border-white/25 flex items-center justify-center">
+                                  <Lock className="w-4 h-4 text-white" />
+                                </div>
+                                <span className="text-[11px] font-bold text-white drop-shadow-xs">Đã làm mờ bảo mật</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => selectedVerificationDetail.documentBackUrl && setPreviewImageModal({ url: selectedVerificationDetail.documentBackUrl, title: 'CCCD mặt sau' })}
+                          className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
+                        >
+                          {selectedVerificationDetail.documentBackUrl ? (
+                            <>
+                              <img src={selectedVerificationDetail.documentBackUrl} alt="CCCD Mặt sau" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
+                                <ZoomIn className="w-4 h-4" />
+                                <span>Phóng to</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Chân dung selfie */}
                     <div className="space-y-1">
                       <span className="text-[11px] font-bold text-slate-600 block">3. Chân dung selfie</span>
-                      <div
-                        onClick={() => selectedVerificationDetail.selfieUrl && setPreviewImageModal({ url: selectedVerificationDetail.selfieUrl, title: 'Ảnh chân dung selfie' })}
-                        className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
-                      >
-                        {selectedVerificationDetail.selfieUrl ? (
-                          <>
-                            <img src={selectedVerificationDetail.selfieUrl} alt="Selfie Chân dung" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
-                              <ZoomIn className="w-4 h-4" />
-                              <span>Phóng to</span>
-                            </div>
-                          </>
-                        ) : (
-                          <span className="text-slate-400 text-xs">Chưa có ảnh</span>
-                        )}
-                      </div>
+                      {isApproved ? (
+                        <div
+                          aria-disabled="true"
+                          className="relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-not-allowed select-none shadow-xs"
+                        >
+                          {selectedVerificationDetail.selfieUrl ? (
+                            <>
+                              <img
+                                src={selectedVerificationDetail.selfieUrl}
+                                alt="Selfie Chân dung (đã làm mờ bảo mật)"
+                                draggable={false}
+                                className="w-full h-full object-cover blur-md scale-110 select-none pointer-events-none"
+                              />
+                              <div className="absolute inset-0 bg-slate-900/35 flex flex-col items-center justify-center gap-1 px-3 text-center pointer-events-none">
+                                <div className="w-8 h-8 rounded-full bg-black/45 border border-white/25 flex items-center justify-center">
+                                  <Lock className="w-4 h-4 text-white" />
+                                </div>
+                                <span className="text-[11px] font-bold text-white drop-shadow-xs">Đã làm mờ bảo mật</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => selectedVerificationDetail.selfieUrl && setPreviewImageModal({ url: selectedVerificationDetail.selfieUrl, title: 'Ảnh chân dung selfie' })}
+                          className="group relative aspect-4/3 rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer hover:border-indigo-500 transition shadow-xs"
+                        >
+                          {selectedVerificationDetail.selfieUrl ? (
+                            <>
+                              <img src={selectedVerificationDetail.selfieUrl} alt="Selfie Chân dung" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition text-white text-xs font-bold gap-1">
+                                <ZoomIn className="w-4 h-4" />
+                                <span>Phóng to</span>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-slate-400 text-xs">Chưa có ảnh</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

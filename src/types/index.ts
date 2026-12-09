@@ -1006,6 +1006,7 @@ export type SystemWalletFundCategory =
   | 'HUB_PAYOUT'
   | 'COMMISSION'
   | 'PACKAGE_REVENUE'
+  | 'CREDIT_PURCHASE_REVENUE'
   | 'CARRIER_PAYOUT';
 
 export interface SystemWalletTransaction {
@@ -1014,6 +1015,7 @@ export interface SystemWalletTransaction {
   orderId: string | null;
   inspectionOrderId?: string | null;
   topupPackagePurchaseId?: string | null;
+  creditPurchaseId?: string | null;
   type:
     | 'OPENING_BALANCE'
     | 'PAYMENT_HOLD'

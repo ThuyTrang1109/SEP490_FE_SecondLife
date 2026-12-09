@@ -270,9 +270,8 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
             className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw
-              className={`w-3 h-3 text-[#c34c36] ${
-                loadingSummary || loadingOrders || loadingOther ? 'animate-spin' : ''
-              }`}
+              className={`w-3 h-3 text-[#c34c36] ${loadingSummary || loadingOrders || loadingOther ? 'animate-spin' : ''
+                }`}
             />
             <span>Làm mới</span>
           </button>
@@ -501,11 +500,10 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
           <button
             type="button"
             onClick={() => setSubTab('orders')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
-              subTab === 'orders'
-                ? 'bg-[#24263e] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${subTab === 'orders'
+              ? 'bg-[#24263e] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <Percent className="w-3.5 h-3.5" />
             <span>Hoa hồng theo đơn hàng / sản phẩm</span>
@@ -513,11 +511,10 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
           <button
             type="button"
             onClick={() => setSubTab('other-revenues')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
-              subTab === 'other-revenues'
-                ? 'bg-[#24263e] text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${subTab === 'other-revenues'
+              ? 'bg-[#24263e] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <Package className="w-3.5 h-3.5" />
             <span>Doanh thu Gói nạp &amp; Credit</span>
@@ -560,11 +557,10 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
                   setOtherRevenueType(opt.value);
                   setOtherPage(0);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                  otherRevenueType === opt.value
-                    ? 'bg-[#24263e] text-white border-[#24263e]'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${otherRevenueType === opt.value
+                  ? 'bg-[#24263e] text-white border-[#24263e]'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
               >
                 {opt.label}
               </button>
@@ -604,7 +600,7 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
                     <th className="py-2.5 px-3">Người bán</th>
                     <th className="py-2.5 px-3 text-right">Cơ sở tính HH</th>
                     <th className="py-2.5 px-3">Quy tắc &amp; Tỷ lệ Snapshot</th>
-                    <th className="py-2.5 px-3 text-right">Hoa hồng sàn</th>
+                    <th className="py-2.5 px-3 text-right">Doanh thu</th>
                     <th className="py-2.5 px-3 text-right">Thực nhận Seller</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">Ngày quyết toán</th>
                   </tr>
@@ -730,11 +726,10 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              isPackage
-                                ? 'bg-violet-50 text-violet-800 border-violet-200'
-                                : 'bg-sky-50 text-sky-800 border-sky-200'
-                            }`}
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${isPackage
+                              ? 'bg-violet-50 text-violet-800 border-violet-200'
+                              : 'bg-sky-50 text-sky-800 border-sky-200'
+                              }`}
                           >
                             {isPackage ? 'Gói nạp (Topup Package)' : 'Credit lẻ (Credit Purchase)'}
                           </span>

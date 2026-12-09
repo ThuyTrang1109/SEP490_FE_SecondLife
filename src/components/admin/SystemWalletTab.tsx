@@ -321,16 +321,17 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
           baseFilter.orderId = orderQuery;
         }
 
-        // Composite type filters (combine regular + inspection variants accurately from DB)
-        if (filterType === 'REFUND' || filterType === 'RETURN_SHIPPING_FEE') {
-          const types =
-            filterType === 'REFUND'
-              ? ['REFUND', 'INSPECTION_REFUND']
-              : ['RETURN_SHIPPING_FEE', 'INSPECTION_RETURN_SHIPPING'];
-          const [resA, resB] = await Promise.all([
-            systemWalletService.getTransactions({ ...baseFilter, type: types[0] }),
-            systemWalletService.getTransactions({ ...baseFilter, type: types[1] }),
-          ]);
+        // Composite type/category filters (combine regular + inspection or package + credit revenue variants)
+        if (filterType === 'REFUND' || filterType === 'RETURN_SHIPPING_FEE' || filterType === 'PACKAGE_REVENUE') {
+          const [resA, resB] = filterType === 'PACKAGE_REVENUE'
+            ? await Promise.all([
+                systemWalletService.getTransactions({ ...baseFilter, fundCategory: 'PACKAGE_REVENUE' }),
+                systemWalletService.getTransactions({ ...baseFilter, fundCategory: 'CREDIT_PURCHASE_REVENUE' }),
+              ])
+            : await Promise.all([
+                systemWalletService.getTransactions({ ...baseFilter, type: filterType === 'REFUND' ? 'REFUND' : 'RETURN_SHIPPING_FEE' }),
+                systemWalletService.getTransactions({ ...baseFilter, type: filterType === 'REFUND' ? 'INSPECTION_REFUND' : 'INSPECTION_RETURN_SHIPPING' }),
+              ]);
           if (request !== historyRequest.current) return;
           const mergedMap = new Map<string, SystemWalletTransaction>();
           for (const tx of [...resA.items, ...resB.items]) {
@@ -347,7 +348,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
         const filter: SystemWalletTransactionFilter = { ...baseFilter };
         if (
-          filterType === 'PACKAGE_REVENUE' ||
           filterType === 'COMMISSION' ||
           filterType === 'PRODUCT_ESCROW' ||
           filterType === 'HUB_PAYOUT' ||
@@ -481,7 +481,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     if (category === 'CARRIER_PAYOUT' || type === 'LALAMOVE_SETTLEMENT') {
       return 'bg-teal-100 text-teal-900 border-teal-300';
     }
-    if (category === 'PACKAGE_REVENUE') return 'bg-violet-100 text-violet-800 border-violet-200';
+    if (category === 'PACKAGE_REVENUE' || category === 'CREDIT_PURCHASE_REVENUE') return 'bg-violet-100 text-violet-800 border-violet-200';
     if (category === 'COMMISSION') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
     if (category === 'HUB_PAYOUT') return 'bg-purple-100 text-purple-800 border-purple-300';
     switch (type) {
@@ -511,11 +511,10 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
   }, [transactions, inspectionOrders]);
 
   const displayedUnifiedItems = useMemo(() => {
-    // Hoa hồng sàn và doanh thu bán gói được quản lý riêng tại tab "Doanh thu & Hoa hồng", không hiển thị lẫn trong sổ biến động quỹ này
+    // Hoa hồng sàn tách sang tab "Doanh thu & Hoa hồng"; doanh thu gói/credit vẫn hiển thị dòng cộng (+) trong ví tổng hệ thống
     let list = unifiedTransactions.filter(
       (item) =>
         item.fundCategory !== 'COMMISSION' &&
-        item.fundCategory !== 'PACKAGE_REVENUE' &&
         item.typeLabel !== 'Hoa hồng sàn'
     );
 
@@ -532,7 +531,11 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
         item.fundCategory === 'CARRIER_PAYOUT' || item.type === 'LALAMOVE_SETTLEMENT'
       );
     } else if (activeFilter === 'PACKAGE_REVENUE') {
-      list = list.filter((item) => item.fundCategory === 'PACKAGE_REVENUE');
+      list = list.filter((item) =>
+        item.fundCategory === 'PACKAGE_REVENUE' ||
+        item.fundCategory === 'CREDIT_PURCHASE_REVENUE' ||
+        item.type === 'CREDIT_PURCHASE_REVENUE'
+      );
     } else if (activeFilter === 'USER_SHIPPING' || activeFilter === 'SHIPPING') {
       list = list.filter((item) =>
         Number(item.transaction.shippingDelta) !== 0 || item.fundCategory === 'CARRIER_PAYOUT'
@@ -806,7 +809,18 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     return formatDelta(item.signedDelta);
   };
 
-  const renderDetailButton = (item: UnifiedPlatformItem) => item.orderId && (
+  const renderDetailButton = (item: UnifiedPlatformItem) =>
+    item.source === 'PACKAGE' ? (
+      <button
+        type="button"
+        onClick={() => setWorkspace('revenue-commission')}
+        className="w-[104px] h-7 px-2 rounded-lg font-bold text-[10px] transition cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"
+        title="Mở tab Doanh thu & Hoa hồng để xem chi tiết gói/credit"
+      >
+        <TrendingUp className="w-3 h-3 shrink-0" />
+        <span>Doanh thu gói</span>
+      </button>
+    ) : item.orderId && (
     <button
       type="button"
       onClick={() => void handleOpenOrderDetail(item)}
@@ -1331,6 +1345,18 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               >
                 Quyết toán Lalamove
               </button>
+
+              <button
+                type="button"
+                onClick={() => handleFilterChange('PACKAGE_REVENUE')}
+                className={`h-7 px-2.5 rounded-full font-bold transition cursor-pointer border inline-flex items-center whitespace-nowrap focus:outline-none ${activeFilter === 'PACKAGE_REVENUE'
+                  ? 'bg-violet-600 text-white border-violet-600 shadow-2xs'
+                  : 'bg-white text-violet-900 border-violet-200 hover:bg-violet-50'
+                  }`}
+                title="Lọc các giao dịch thu tiền bán gói dịch vụ và mua lẻ credit"
+              >
+                Gói dịch vụ &amp; Credit
+              </button>
             </div>
           </div>
 
@@ -1389,7 +1415,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                             <td className="py-3 px-3.5 whitespace-nowrap">
                               {item.source === 'PACKAGE' ? (
                                 <span className="inline-flex items-center justify-center gap-1 min-w-[124px] w-fit min-h-6 px-2.5 py-1 rounded-md text-[10px] font-bold bg-violet-50 text-violet-800 border border-violet-200 whitespace-nowrap">
-                                  Gói dịch vụ
+                                  {item.transaction.type === 'CREDIT_PURCHASE_REVENUE' || item.transaction.creditPurchaseId ? 'Mua lẻ credit' : 'Gói dịch vụ'}
                                 </span>
                               ) : item.source === 'ESCROW' ? (
                                 <span className="inline-flex items-center justify-center gap-1 min-w-[124px] w-fit min-h-6 px-2.5 py-1 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">

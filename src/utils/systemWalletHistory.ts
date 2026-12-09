@@ -18,6 +18,7 @@ const transactionLabels: Record<string, string> = {
   INSPECTION_REFUND: 'Hoàn phí kiểm định',
   INSPECTION_RETURN_SHIPPING: 'Cước trả hàng kiểm định',
   PACKAGE_REVENUE: 'Doanh thu bán gói',
+  CREDIT_PURCHASE_REVENUE: 'Doanh thu mua lẻ credit',
   LALAMOVE_SETTLEMENT: 'Quyết toán Lalamove',
 };
 
@@ -96,10 +97,10 @@ export function parseBreakdownDescription(
 export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) {
   const { heldDelta, shippingDelta, revenueDelta, type, inspectionOrderId } = transaction;
   const isInspection = Boolean(inspectionOrderId) || type.startsWith('INSPECTION_');
-  const isPackage = type === 'PACKAGE_REVENUE';
+  const isPackage = type === 'PACKAGE_REVENUE' || type === 'CREDIT_PURCHASE_REVENUE';
   const source = isPackage ? 'PACKAGE' as const : isInspection ? 'INSPECTION' as const : 'ESCROW' as const;
   const orderId = inspectionOrderId || transaction.orderId || '';
-  const referenceId = transaction.topupPackagePurchaseId || orderId;
+  const referenceId = transaction.topupPackagePurchaseId || transaction.creditPurchaseId || orderId;
   const entryId = transaction.entryId || String(transaction.id);
   const fundCategory = transaction.fundCategory ?? (
     type === 'LALAMOVE_SETTLEMENT'
@@ -138,7 +139,12 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
       breakdownItems.push({ label: 'Cước vận chuyển', delta: shippingDelta });
     }
     if (revenueDelta !== 0) {
-      breakdownItems.push({ label: isPackage ? 'Doanh thu bán gói' : 'Hoa hồng sàn', delta: revenueDelta });
+      breakdownItems.push({
+        label: isPackage
+          ? (type === 'CREDIT_PURCHASE_REVENUE' || transaction.creditPurchaseId ? 'Doanh thu mua lẻ credit' : 'Doanh thu bán gói')
+          : 'Hoa hồng sàn',
+        delta: revenueDelta,
+      });
     }
   }
 

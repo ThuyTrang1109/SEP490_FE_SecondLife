@@ -690,15 +690,6 @@ export const StaffOverviewDashboard: React.FC<StaffOverviewDashboardProps> = ({
         gradientTo: 'to-slate-500'
       },
       {
-        key: 'listing-reports',
-        tabId: 'reports-support',
-        label: 'Báo cáo tin',
-        sub: 'Chờ/Đang xử lý',
-        count: reportAnalytics.activeListingReports,
-        gradientFrom: 'from-indigo-600',
-        gradientTo: 'to-indigo-400'
-      },
-      {
         key: 'disputes',
         tabId: 'disputes',
         label: 'Tranh chấp',
@@ -1306,7 +1297,7 @@ export const StaffOverviewDashboard: React.FC<StaffOverviewDashboardProps> = ({
                 {onNavigateTab && (
                   <button
                     type="button"
-                    onClick={() => onNavigateTab('reports-support')}
+                    onClick={() => onNavigateTab('disputes')}
                     className="text-xs font-bold text-[#c34c36] hover:underline flex items-center gap-0.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <span>Chi tiết</span>
@@ -1734,7 +1725,7 @@ export const StaffOverviewDashboard: React.FC<StaffOverviewDashboardProps> = ({
                 {onNavigateTab && (
                   <button
                     type="button"
-                    onClick={() => onNavigateTab('reports-support')}
+                    onClick={() => onNavigateTab('disputes')}
                     className="text-xs font-bold text-[#c34c36] hover:underline flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     <span>Xem tất cả</span>
@@ -1872,34 +1863,6 @@ export const StaffOverviewDashboard: React.FC<StaffOverviewDashboardProps> = ({
                     className="text-[#c34c36] hover:underline font-bold cursor-pointer"
                   >
                     Kiểm duyệt tin →
-                  </button>
-                </td>
-              </tr>
-
-              <tr className="hover:bg-slate-50/70 transition">
-                <td className="py-3 px-4 font-bold text-slate-800">Báo cáo vi phạm & Hỗ trợ</td>
-                <td className="py-3 px-4 text-slate-600">Báo cáo tin đăng đang mở / Tổng báo cáo</td>
-                <td className="py-3 px-4 text-right font-mono font-black text-indigo-900">
-                  {reportAnalytics.activeListingReports} mở / {reportAnalytics.listingReportsCount} tổng
-                </td>
-                <td className="py-3 px-4 text-center">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                      reportAnalytics.activeListingReports > 0
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    }`}
-                  >
-                    {reportAnalytics.activeListingReports > 0 ? 'Đang chờ thẩm định' : 'Ổn định'}
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-right">
-                  <button
-                    type="button"
-                    onClick={() => onNavigateTab?.('reports-support')}
-                    className="text-[#c34c36] hover:underline font-bold cursor-pointer"
-                  >
-                    Xem báo cáo →
                   </button>
                 </td>
               </tr>

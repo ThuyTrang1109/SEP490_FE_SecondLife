@@ -417,7 +417,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           <div className="flex items-center flex-wrap gap-2 min-w-0">
             <span className="bg-white text-[#24263e] text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
               <ShieldCheck className="w-3 h-3 text-[#24263e]" />
-              {listing.conditionGrade === 'Like New' ? 'Grade A+ (99%)' : 'Grade A (95%)'}
+              {conditionLabel || formatConditionGrade(listing.conditionGrade, lang) || (lang === 'vi' ? 'Đã qua sử dụng' : 'Used')}
             </span>
             {isInspected && (
               <span className="bg-emerald-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs border border-emerald-400/30">

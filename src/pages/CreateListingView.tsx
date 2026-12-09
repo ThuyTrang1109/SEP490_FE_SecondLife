@@ -228,7 +228,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
   // Basic Form State
   const [title, setTitle] = useState('');
-  const [isSuggestingTitle, setIsSuggestingTitle] = useState(false);
   const [pickupCoords, setPickupCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [pickupAddressDisplay, setPickupAddressDisplay] = useState<string>('');
   const [isLoadingPickup, setIsLoadingPickup] = useState<boolean>(false);
@@ -1718,56 +1717,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     }
 
     return [itmName, brandName, modelName, keySpec].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-  };
-
-  // =========================================================================
-  // Gợi ý tiêu đề bài đăng bằng AI (-1 credit AI)
-  // =========================================================================
-  const handleSuggestTitleWithAi = async () => {
-    if ((credits?.chatCredits ?? 0) < 1) {
-      showToast(lang === 'vi'
-        ? 'Bạn đã hết lượt dùng AI chat (cần 1 credit). Vui lòng nạp thêm credit để AI gợi ý tiêu đề.'
-        : 'Insufficient AI Chat credits. Please top up to use AI title suggestion.');
-      return;
-    }
-    if (!postId) {
-      const smartTitle = buildSmartProductTitle();
-      setTitle(smartTitle);
-      return;
-    }
-
-    setIsSuggestingTitle(true);
-    try {
-      const contextInfo = [
-        brand ? `Hãng: ${brand}` : '',
-        model ? `Model: ${model}` : '',
-        itemCondition ? `Tình trạng: ${itemCondition}` : '',
-        aiVisualReport ? `Ngoại quan: ${aiVisualReport.slice(0, 100)}` : ''
-      ].filter(Boolean).join(', ');
-
-      const res = await postService.suggestTitle(postId, contextInfo);
-      if (res && res.title) {
-        setTitle(res.title);
-        await loadCredits();
-        showToast(lang === 'vi' ? 'Đã tạo tiêu đề gợi ý từ AI (-1 credit)!' : 'Generated title suggestion with AI (-1 credit)!');
-      } else {
-        const smartTitle = buildSmartProductTitle();
-        setTitle(smartTitle);
-      }
-    } catch (err: any) {
-      const errMsg = String(err?.message || '');
-      if (errMsg.toLowerCase().includes('insufficient') || errMsg.toLowerCase().includes('credit')) {
-        showToast(lang === 'vi' ? 'Bạn đã hết lượt dùng AI chat (hết credit).' : 'Insufficient AI chat credits.');
-        await loadCredits();
-      } else {
-        // Fallback to client-side smart title generator
-        const smartTitle = buildSmartProductTitle();
-        setTitle(smartTitle);
-        showToast(lang === 'vi' ? 'Không thể kết nối AI, đã tạo tiêu đề mẫu từ thông tin sẵn có.' : 'Used template title.');
-      }
-    } finally {
-      setIsSuggestingTitle(false);
-    }
   };
 
   // Tự động tổng hợp bài mô tả sản phẩm hoàn chỉnh, kết hợp cả ngoại quan từ ảnh và khảo sát thực tế
@@ -5177,28 +5126,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold text-[#24263e]">Tiêu đề bài đăng *</label>
-                <button
-                  type="button"
-                  onClick={handleSuggestTitleWithAi}
-                  disabled={isSuggestingTitle || (credits?.chatCredits ?? 0) < 1}
-                  className="text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-amber-100/90 hover:bg-amber-200 px-3 py-1 rounded-xl border border-amber-300 flex items-center gap-1.5 transition cursor-pointer shadow-xs disabled:opacity-50"
-                  title="Sử dụng AI để đặt tiêu đề hấp dẫn chuẩn sàn TMĐT (-1 credit AI chat)"
-                >
-                  {isSuggestingTitle ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-700" />
-                      <span>AI đang tạo tiêu đề...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      <span>AI Gợi Ý Tiêu Đề</span>
-                      <span className="text-[10px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded-md font-bold">
-                        -1 credit ({credits?.chatCredits ?? 0})
-                      </span>
-                    </>
-                  )}
-                </button>
               </div>
               <input
                 id="title-input"
@@ -5592,9 +5519,6 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   Kết quả định giá thành công từ mô hình AI
                 </span>
-                <span className="text-[11px] text-emerald-700 font-bold font-mono">
-                  Mã Y/c: {valuationRequestId ? valuationRequestId.slice(0, 8) : 'Live'}
-                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -5606,7 +5530,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 </div>
 
                 <div className="p-4 bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl border border-amber-300 shadow-sm ring-2 ring-amber-400/30 flex flex-col justify-center items-center text-center">
-                  <span className="text-[11px] text-amber-800 font-bold block uppercase tracking-wider mb-1">Giá đề xuất dễ bán nhất:</span>
+                  <span className="text-[11px] text-amber-800 font-bold block uppercase tracking-wider mb-1">Giá đề xuất:</span>
                   <div className="text-2xl font-black text-[#c34c36]">
                     {formatVND(valuationResult.suggestedPrice)}
                   </div>

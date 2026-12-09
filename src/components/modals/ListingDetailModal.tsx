@@ -128,18 +128,19 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
   const effectiveStatus = (sellerDetail?.status || activeDetail?.status || listing.backendStatus || listing.status || 'ACTIVE').toUpperCase();
   const effectiveRejectionReason = formatInspectionFailureReason(sellerDetail?.rejectionReason ?? listing.rejectionReason, lang);
-  const rawReviewReason = String((sellerDetail as any)?.reviewReason ?? (activeDetail as any)?.reviewReason ?? (listing as any)?.reviewReason ?? '').trim();
+  const rawReviewReason = String(sellerDetail?.reviewReason ?? listing.reviewReason ?? (activeDetail as any)?.reviewReason ?? '').trim();
   const effectivePendingReviewNotice = React.useMemo(() => {
     if (effectiveStatus !== 'PENDING') return '';
+    if (!rawReviewReason && isLoadingSellerDetail && !sellerDetail) return '';
     if (/duplicate/i.test(rawReviewReason)) {
       return lang === 'vi'
-        ? 'Hệ thống phát hiện ảnh hoặc nội dung có dấu hiệu trùng lặp với bài đăng khác — tin đang chờ Nhân viên hệ thống kiểm duyệt trước khi hiển thị.'
-        : 'Possible duplicate images or listing content detected — awaiting Staff review.';
+        ? 'Bài đăng đang chờ nhân viên duyệt trước khi hiển thị do ảnh hoặc nội dung có dấu hiệu giống với bài đăng khác.'
+        : 'This listing is awaiting staff review because its photos or content look similar to another listing.';
     }
-    return rawReviewReason || (lang === 'vi'
-      ? 'Tin đăng đang chờ Nhân viên hệ thống kiểm duyệt trước khi hiển thị.'
-      : 'Listing is awaiting Staff review before publication.');
-  }, [effectiveStatus, rawReviewReason, lang]);
+    return lang === 'vi'
+      ? 'Bài đăng đang chờ nhân viên duyệt trước khi hiển thị.'
+      : 'This listing is awaiting staff review before it goes live.';
+  }, [effectiveStatus, rawReviewReason, isLoadingSellerDetail, sellerDetail, lang]);
   const effectiveCreditCharged = sellerDetail?.listingCreditCharged ?? listing.listingCreditCharged;
   const effectiveSellerAddress = cleanFullAddress(
     activeDetail?.sellerAddress ?? activeDetail?.user?.address ?? listing.sellerAddress ?? ''
@@ -795,7 +796,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                     {isLoadingSellerDetail && (
                       <div className="flex items-center gap-1.5 text-[10px] text-blue-700 font-medium pt-0.5">
                         <Loader2 className="w-3 h-3 animate-spin text-blue-600" />
-                        <span>{lang === 'vi' ? 'Đang đồng bộ chi tiết mới nhất từ server...' : 'Syncing latest details from server...'}</span>
+                        <span>{lang === 'vi' ? 'Đang cập nhật thông tin bài đăng...' : 'Updating listing details...'}</span>
                       </div>
                     )}
                   </div>

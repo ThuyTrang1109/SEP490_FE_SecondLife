@@ -118,6 +118,7 @@ export interface Listing {
   };
   backendStatus?: string;
   rejectionReason?: string;
+  reviewReason?: string | null;
   listingCreditCharged?: boolean;
   aiDescription?: string | null;
   sellerActions?: SellerListingActions;
@@ -138,6 +139,7 @@ export interface SellerPostDetailDto {
   aiDescription?: string | null;
   aiSuggestedPrice?: number | null;
   rejectionReason?: string | null;
+  reviewReason?: string | null;
   listingCreditCharged?: boolean;
   isInspected?: boolean;
   tamperSealId?: string | null;

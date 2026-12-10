@@ -619,7 +619,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
   const centerName = resolvedCenter?.name || fallbackCenter.name;
   const centerAddress = resolvedCenter?.address || fallbackCenter.address;
   const centerPhone = resolvedCenter?.phone || fallbackCenter.phone;
-  const inspectorName = inspectionDto?.inspectorName || (isInboundDelivered ? 'Trung tâm kiểm định đang phân công KTV' : 'Chưa có thông tin kỹ thuật viên');
+  const inspectorName = inspectionDto?.inspectorName || (isInboundDelivered ? 'Trung tâm kiểm định đang phân công Kĩ thuật viên' : 'Chưa có thông tin kỹ thuật viên');
   const tamperSealId = inspectionDto?.tamperSealId;
   const conditionGrade = inspectionDto?.conditionGrade || 'Chưa có đánh giá';
   const conditionScore = inspectionDto?.conditionScore;
@@ -2360,7 +2360,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                     ? (hasNoAppt
                                       ? 'Hai bên đã nộp đủ phí kiểm định giai đoạn 1. Đang chờ người bán chọn ngày giờ để Kỹ thuật viên SecondLife đến tận nhà kiểm định thiết bị.'
                                       : isApptPendingApproval
-                                        ? `Lịch hẹn đón KTV đã được gửi${currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt ? `: ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')}` : ''}. Trung tâm đang xem xét điều phối KTV.`
+                                        ? `Lịch hẹn đón Kĩ thuật viên đã được gửi${currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt ? `: ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')}` : ''}. Trung tâm đang xem xét điều phối KTV.`
                                         : isApptCountered
                                           ? 'Trung tâm kiểm định và người bán đang thu xếp lại lịch hẹn phù hợp.'
                                           : `Kỹ thuật viên sẽ có mặt tại nhà người bán vào lúc ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')} để kiểm định thiết bị. Bạn có thể theo dõi tiến trình trực tuyến.`)

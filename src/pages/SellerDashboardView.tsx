@@ -1078,12 +1078,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
   const getHighValueItemStage = React.useCallback((item: Listing): 'pending_payment' | 'inspecting' | 'passed' | 'failed' => {
     const insp = inspectionByPost?.get(item.id);
     const inspStatus = String(insp?.status || '').toUpperCase();
-    if (inspStatus === 'FAILED' || inspStatus === 'REJECTED') return 'failed';
+    if (inspStatus === 'FAILED' || inspStatus === 'REJECTED' || item.backendStatus === 'REJECTED') {
+      return 'failed';
+    }
     if (item.backendStatus === 'READY_TO_PUBLISH' || inspStatus === 'PASSED' || inspStatus === 'COMPLETED' || isListingInspectionPassed(item)) {
       return 'passed';
-    }
-    if (item.backendStatus === 'REJECTED') {
-      return 'failed';
     }
     const appointmentStage = getPreListingHomeAppointmentStage(insp);
     if (appointmentStage === 'awaiting_schedule' || appointmentStage === 'countered') return 'pending_payment';
@@ -1321,15 +1320,19 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       };
     }
 
-    // 2. Kiểm định không đạt
+    // 2. Kiểm định không đạt hoặc bài đăng bị từ chối
+    const inspStatus = String(insp?.status || '').toUpperCase();
     if (stage === 'failed') {
+      const postRejectedAfterPass = item.backendStatus === 'REJECTED'
+        && (inspStatus === 'PASSED' || inspStatus === 'COMPLETED');
       return {
-        label: vi ? '● Không đạt tiêu chuẩn' : '● Inspection Failed',
+        label: postRejectedAfterPass
+          ? (vi ? '● Bị từ chối duyệt tin' : '● Listing Rejected')
+          : (vi ? '● Không đạt tiêu chuẩn' : '● Inspection Failed'),
         colorClass: 'bg-rose-600 text-white shadow-2xs',
       };
     }
 
-    const inspStatus = String(insp?.status || '').toUpperCase();
     if (inspStatus === 'PAYMENT_EXPIRED' || inspStatus === 'CANCELLED') {
       return {
         label: inspStatus === 'PAYMENT_EXPIRED'
@@ -1992,8 +1995,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                 const isClosedPreListing = item.backendStatus === 'PENDING_INSPECTION' && (inspStatus === 'PAYMENT_EXPIRED' || inspStatus === 'CANCELLED');
                 const appointmentStage = getPreListingHomeAppointmentStage(insp);
                 const canPublish = item.backendStatus === 'READY_TO_PUBLISH';
+                const isInspectionFailed = inspStatus === 'FAILED' || inspStatus === 'REJECTED';
                 const canTrackInspection = item.backendStatus === 'PENDING_INSPECTION' || canPublish
-                  || (item.backendStatus === 'REJECTED' && stage === 'failed' && Boolean(insp));
+                  || (item.backendStatus === 'REJECTED' && isInspectionFailed && Boolean(insp));
                 const badgeInfo = getHighValueBadgeInfo(item);
                 const failureReason = stage === 'failed'
                   ? formatInspectionFailureReason(item.rejectionReason, lang) ||

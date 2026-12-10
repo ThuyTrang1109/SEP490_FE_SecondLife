@@ -3,6 +3,11 @@ import { isValidUUID, isSellerOfferId, isNegotiationExpired, isOfficialAcceptedN
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ChatMessage, Listing, Language, UserRole, UserCredit, UserProfile } from '../../types';
 import { translations, formatVND } from '../../utils/translations';
+import {
+  computeNegotiationBounds,
+  NEGOTIATION_MAX_REJECTIONS_PER_ROLE,
+  validateNegotiationOfferInput,
+} from '../../utils/negotiationBounds';
 import { dialogService } from '../../utils/dialogService';
 import {
   Sparkles,
@@ -572,17 +577,22 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   );
   const hasPendingOffer = !!activePendingNegotiation;
 
-  // Danh sách các phiên thương lượng bị từ chối
+  // Danh sách các phiên thương lượng bị từ chối & biên hội tụ (floor, ceiling) tách theo vai trò
   const rejectedNegotiations = Array.from(negotiationMap.values()).filter(
     (n) => n.status === 'REJECTED'
   );
-  // Mức giá cao nhất từng bị từ chối
-  const maxRejectedPrice = rejectedNegotiations.reduce(
-    (max, n) => Math.max(max, n.price),
-    0
+  const negotiationBounds = computeNegotiationBounds(
+    Array.from(negotiationMap.values()),
+    listing.priceVnd,
+    NEGOTIATION_MAX_REJECTIONS_PER_ROLE
   );
-  const maxRejectionsAllowed = 3;
-  const isMaxRejectionsReached = rejectedNegotiations.length >= maxRejectionsAllowed;
+  const maxRejectedPrice = negotiationBounds.floor;
+  const maxRejectionsAllowed = NEGOTIATION_MAX_REJECTIONS_PER_ROLE;
+  const isMaxRejectionsReached =
+    negotiationBounds.isNegotiationClosed ||
+    (isSeller
+      ? negotiationBounds.isSellerMaxRejectionsReached
+      : negotiationBounds.isBuyerMaxRejectionsReached);
 
   // Lấy giá thương lượng được chấp thuận mới nhất (nếu có)
   const acceptedNegotiations = Array.from(negotiationMap.values()).filter(
@@ -783,26 +793,15 @@ export const ChatModal: React.FC<ChatModalProps> = ({
       }
       return;
     }
-    if (offerInput >= listing.priceVnd) {
-      setOfferError(
-        lang === 'vi'
-          ? (isSeller
-            ? 'Mức giá đề xuất bán ưu đãi phải thấp hơn giá niêm yết ban đầu.'
-            : `Mức giá đề xuất phải thấp hơn giá gốc (${formatVND(listing.priceVnd)})`)
-          : `Offer price must be lower than original price (${formatVND(listing.priceVnd)})`
-      );
-      return;
-    }
-    if (offerInput < 1000) {
-      setOfferError(lang === 'vi' ? 'Mức giá đề xuất tối thiểu là 1.000 đ' : 'Minimum offer is 1,000 VND');
-      return;
-    }
-    if (!isSeller && maxRejectedPrice > 0 && offerInput <= maxRejectedPrice) {
-      setOfferError(
-        lang === 'vi'
-          ? `Mức giá mới phải lớn hơn mức giá cao nhất đã bị từ chối (${formatVND(maxRejectedPrice)})`
-          : `Offer must be strictly higher than your highest rejected price (${formatVND(maxRejectedPrice)})`
-      );
+    const validationError = validateNegotiationOfferInput({
+      offerPrice: offerInput,
+      listingPrice: listing.priceVnd,
+      isSeller,
+      bounds: negotiationBounds,
+      lang: lang === 'en' ? 'en' : 'vi',
+    });
+    if (validationError) {
+      setOfferError(validationError);
       return;
     }
 

@@ -70,7 +70,7 @@ export function CenterStaff({ setActiveTab, staffWorkloadMap, staff }: Props) {
             Phạm vi quản lý nhân sự ({staffList.length} kỹ thuật viên trực thuộc Trung tâm)
           </div>
           <p className="text-[11px] text-blue-800 leading-relaxed">
-            Hệ thống phân quyền hiển thị các Kỹ thuật viên do chính Trung tâm của bạn quản lý. Để thêm kỹ thuật viên mới cho trạm, vui lòng bấm nút <strong>"+ cấp tài khoản KTV mới"</strong> bên trên.
+            Hệ thống phân quyền hiển thị các Kỹ thuật viên do chính Trung tâm của bạn quản lý. Để thêm kỹ thuật viên mới cho trạm, vui lòng bấm nút <strong>"+ Cấp tài khoản KTV mới"</strong> bên trên.
           </p>
         </div>
       </div>

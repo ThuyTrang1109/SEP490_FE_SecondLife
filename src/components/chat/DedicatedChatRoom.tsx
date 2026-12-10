@@ -555,7 +555,21 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           }
           mapped.push(chatMsg);
         }
-        setMessages(mapped);
+        setMessages((prev) => {
+          const pendingOptimistic = prev.filter(
+            (m) =>
+              (m.id.startsWith('temp-') || m.id.startsWith('msg-')) &&
+              !mapped.some((serverMsg) => serverMsg.senderId === m.senderId && serverMsg.text.trim() === m.text.trim())
+          );
+          const next = pendingOptimistic.length > 0 ? [...mapped, ...pendingOptimistic] : mapped;
+          if (
+            prev.length === next.length &&
+            prev.every((m, idx) => m.id === next[idx].id && m.text === next[idx].text && m.offerStatus === next[idx].offerStatus)
+          ) {
+            return prev;
+          }
+          return next;
+        });
       }
     } catch (err) {
       console.warn('[DedicatedChatRoom] Failed to load messages:', err);
@@ -767,34 +781,58 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     };
   }, [refreshCurrentInspectionOrder, reloadMessages, loadRoomNegotiations, inspectionReader, currentInspectionOrder?.id, onRoomActivity]);
 
-  // Fallback heartbeat while an inspection order is in negotiation or payment stage
+  // Fallback & resource-change synchronization for messages, offers, and inspection orders
   useEffect(() => {
-    const activeStatuses = [
+    const syncRoomState = () => {
+      void reloadMessages();
+      void loadRoomNegotiations();
+      if (currentInspectionOrder?.id) {
+        void refreshCurrentInspectionOrder();
+      }
+    };
+
+    const stopObserver = observeResourceChanges(
+      ['CHAT', 'NEGOTIATION', 'INSPECTION'],
+      syncRoomState
+    );
+
+    const activeInspectionStatuses = [
       'WAITING_SELLER_APPROVAL',
       'WAITING_BUYER_APPROVAL',
       'WAITING_FEE_PAYMENT',
       'CONFIRMED_PENDING_DISPATCH',
     ];
-    if (!currentInspectionOrder?.id || !activeStatuses.includes(currentInspectionOrder.status)) {
-      return;
-    }
+    const hasActiveInspection = Boolean(
+      currentInspectionOrder?.id && activeInspectionStatuses.includes(currentInspectionOrder.status)
+    );
+    const isActivelyNegotiatingInspection =
+      currentInspectionOrder?.status === 'WAITING_SELLER_APPROVAL' ||
+      currentInspectionOrder?.status === 'WAITING_BUYER_APPROVAL';
 
-    // During active negotiation/approval, poll rapidly (4s) so both parties stay 100% in sync
-    const isActivelyNegotiating = currentInspectionOrder.status === 'WAITING_SELLER_APPROVAL' || currentInspectionOrder.status === 'WAITING_BUYER_APPROVAL';
-    const intervalMs = isActivelyNegotiating ? 4_000 : (notificationWsClient.isConnected() ? 30_000 : 12_000);
-    let timer: any = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
+
     const scheduleNext = () => {
       if (stopped) return;
+      const wsConnected = chatService.isWebSocketConnected();
+      const intervalMs = isActivelyNegotiatingInspection
+        ? 4_000
+        : !wsConnected
+          ? 4_000
+          : hasActiveInspection
+            ? 12_000
+            : 10_000;
+
       timer = setTimeout(() => {
         if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
           scheduleNext();
           return;
         }
-        Promise.allSettled([
-          refreshCurrentInspectionOrder(),
-          reloadMessages(),
-        ]).finally(() => {
+        const tasks: Promise<unknown>[] = [reloadMessages(), loadRoomNegotiations()];
+        if (hasActiveInspection) {
+          tasks.push(refreshCurrentInspectionOrder());
+        }
+        Promise.allSettled(tasks).finally(() => {
           scheduleNext();
         });
       }, intervalMs);
@@ -803,9 +841,17 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
     return () => {
       stopped = true;
+      stopObserver();
       if (timer) clearTimeout(timer);
     };
-  }, [currentInspectionOrder?.id, currentInspectionOrder?.status, refreshCurrentInspectionOrder, reloadMessages]);
+  }, [
+    room.id,
+    currentInspectionOrder?.id,
+    currentInspectionOrder?.status,
+    reloadMessages,
+    loadRoomNegotiations,
+    refreshCurrentInspectionOrder,
+  ]);
 
   // Analyze negotiation offers from messages
   const negotiationMap = useMemo(() => {

@@ -1267,77 +1267,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         }
       }
 
-      // Fallback: Nếu BE chưa có checklist được duyệt cho loại sản phẩm (409) hoặc lỗi định giá,
-      // gọi trực tiếp Lalamove tính cước từ người bán tới Trung tâm kiểm định để không để 0 đ
-      const activeCenter = inspectionCenters.find((c) => c.id === selectedCenterId) || selectedCenter;
-      if (inspectionMethod === 'AT_CENTER' && activeCenter && activeCenter.latitude && activeCenter.longitude) {
-        try {
-          const centerShipping = await shippingService.getShippingQuote({
-            postId: listing.id,
-            deliveryAddress: {
-              address: activeCenter.address,
-              latitude: activeCenter.latitude,
-              longitude: activeCenter.longitude,
-              name: activeCenter.name,
-              phone: activeCenter.phone || '0875456654',
-            }
-          }, { signal: controller.signal });
-
-          if (requestId === inspectionQuoteRequestIdRef.current && centerShipping?.shippingFee) {
-            const outboundFee = Number(centerShipping.shippingFee);
-            const returnFee = Math.round(outboundFee * 1.15);
-            const baseFee = 200000;
-            const total = baseFee + outboundFee + returnFee;
-            setInspectionQuote({
-              postId: listing.id,
-              baseInspectionFee: baseFee,
-              baseFee,
-              shippingToCenterFee: outboundFee,
-              returnShippingReserveFee: returnFee,
-              atCenterTotalFee: total,
-              atCenterSplitOptions: {
-                BUYER_PAYS: total,
-                SELLER_PAYS: total,
-                SPLIT_50_50: Math.round(total / 2),
-              },
-              atCenterPackage: {
-                shippingToCenterFee: outboundFee,
-                returnReserveFee: returnFee,
-                totalFee: total,
-                suggestedSplit50: Math.round(total / 2),
-              },
-              shippingQuote: {
-                id: centerShipping.quoteId,
-                inspectionCenterId: selectedCenterId || activeCenter.id,
-                expiresAt: centerShipping.expiresAt || new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-                outbound: {
-                  leg: 'SELLER_TO_CENTER',
-                  provider: 'LALAMOVE',
-                  shippingFee: outboundFee,
-                  serviceType: centerShipping.serviceType,
-                  providerQuotationId: centerShipping.providerQuotationId,
-                  expiresAt: centerShipping.expiresAt,
-                  vehicleSelection: centerShipping.vehicleSelection,
-                },
-                returnReserve: {
-                  leg: 'CENTER_TO_SELLER',
-                  provider: 'LALAMOVE',
-                  shippingFee: returnFee,
-                  serviceType: centerShipping.serviceType,
-                  providerQuotationId: undefined,
-                  expiresAt: centerShipping.expiresAt,
-                  vehicleSelection: undefined,
-                }
-              }
-            } as any);
-            setInspectionQuoteError(null);
-            return;
-          }
-        } catch (centerShipErr) {
-          console.warn('Fallback center shipping quote failed:', centerShipErr);
-        }
-      }
-
       setInspectionQuote(null);
 
       const code = err?.code || (err as any)?.response?.data?.code;
@@ -1417,19 +1346,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     inspectionQuote?.baseInspectionFee ||
     inspectionQuote?.baseFee ||
     atCenterBaseFee ||
-    200000
+    0
   );
   const atHomeTravelFee = Number(
     inspectionQuote?.atHomePackage?.travelFeeRoundTrip
     ?? inspectionQuote?.travelFeeRoundTrip
     ?? (inspectionQuote?.atHomePackage?.travelFeeOneWay ? inspectionQuote.atHomePackage.travelFeeOneWay * 2 : undefined)
     ?? inspectionQuote?.travelFeeOneWay
-    ?? (atHomeFee > atHomeBaseFee ? atHomeFee - atHomeBaseFee : (atHomeFee > 0 ? atHomeFee : 22150))
+    ?? (atHomeFee > atHomeBaseFee ? atHomeFee - atHomeBaseFee : 0)
   );
   const atHomeTravelDistance = Number(
     inspectionQuote?.atHomePackage?.distanceKm
     ?? inspectionQuote?.travelDistanceKm
-    ?? 5.4
+    ?? 0
   );
 
   const baseInspectionFee = isInspected ? (inspectionMethod === 'AT_HOME' ? atHomeFee : atCenterFee) : 0;
@@ -2986,7 +2915,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                   <Loader2 className="w-3 h-3 text-blue-600 animate-spin" />
                                 )}
                                 <span className="text-[10px] font-black text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full border border-blue-200">
-                                  {loadingInspectionQuote ? '...' : formatVND(atCenterFee)}
+                                  {loadingInspectionQuote ? '...' : (inspectionQuote ? formatVND(atCenterFee) : '--')}
                                 </span>
                               </div>
                             </div>
@@ -3122,7 +3051,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                   <Loader2 className="w-3 h-3 text-purple-600 animate-spin" />
                                 )}
                                 <span className="text-[10px] font-black text-purple-800 bg-purple-100 px-2 py-0.5 rounded-full border border-purple-200">
-                                  {loadingInspectionQuote ? '...' : formatVND(atHomeFee)}
+                                  {loadingInspectionQuote ? '...' : (inspectionQuote ? formatVND(atHomeFee) : '--')}
                                 </span>
                               </div>
                             </div>
@@ -3132,6 +3061,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               <div className="py-2.5 flex items-center gap-2 text-[10px] text-slate-500 animate-pulse">
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-600 shrink-0" />
                                 <span>{lang === 'vi' ? 'Đang tính phụ phí di chuyển theo khoảng cách...' : 'Calculating travel fee...'}</span>
+                              </div>
+                            ) : inspectionQuoteError || !inspectionQuote ? (
+                              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10px] text-rose-800 space-y-1.5">
+                                <p className="font-semibold flex items-start gap-1.5 leading-snug">
+                                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                                  <span>{inspectionQuoteError || (lang === 'vi' ? 'Chưa có báo giá kiểm định tại nhà từ hệ thống.' : 'On-site inspection quote unavailable.')}</span>
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    fetchInspectionQuote(deliveryLatitude, deliveryLongitude);
+                                  }}
+                                  className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-[9px] font-bold cursor-pointer transition flex items-center gap-1"
+                                >
+                                  <RefreshCw className="w-2.5 h-2.5" />
+                                  <span>{lang === 'vi' ? 'Thử tải lại báo giá' : 'Retry'}</span>
+                                </button>
                               </div>
                             ) : (
                               <div className="space-y-1.5 text-[10px] text-slate-600">
@@ -3175,7 +3122,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               <span>{showTierBreakdown ? 'Ẩn chi tiết cước khứ hồi' : 'Xem cước khứ hồi (x2)'}</span>
                               {showTierBreakdown ? <ChevronUp className="w-3 h-3 text-purple-600" /> : <ChevronDown className="w-3 h-3 text-purple-600" />}
                             </button>
-                            {inspectionMethod === 'AT_HOME' && (
+                            {inspectionMethod === 'AT_HOME' && inspectionQuote && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-black text-purple-700 bg-purple-100/90 px-2 py-0.5 rounded-full border border-purple-300">
                                 <Check className="w-3 h-3 text-purple-600" />
                                 <span>{lang === 'vi' ? 'Đang chọn' : 'Selected'}</span>
@@ -4039,7 +3986,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </div>
                       )}
 
-                      {inspectionMethod === 'AT_HOME' && (
+                      {inspectionMethod === 'AT_HOME' && inspectionQuote && (
                         <div className="pt-1.5 border-t border-emerald-200/60 space-y-1 text-[10px] text-emerald-950 font-medium">
                           <div className="flex justify-between">
                             <span className="text-slate-600">• {lang === 'vi' ? 'Phí kiểm định cơ sở:' : 'Base inspection:'}</span>

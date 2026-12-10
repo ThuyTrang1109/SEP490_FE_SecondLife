@@ -497,6 +497,68 @@ async function startServer() {
       console.log(`  \x1b[36m➜\x1b[0m  \x1b[1mAI API:\x1b[0m  \x1b[90mhttp://localhost:${currentPort}/api/health\x1b[0m\n`);
     });
 
+    server.on('upgrade', (req, socket, head) => {
+      if (!req.url || !req.url.startsWith('/ws')) return;
+
+      const targetHost = parsedBackendUrl.hostname;
+      const targetPort = Number(parsedBackendUrl.port) || (parsedBackendUrl.protocol === 'https:' ? 443 : 80);
+
+      const forwardHeaders: http.OutgoingHttpHeaders = {
+        ...req.headers,
+        host: `${targetHost}:${targetPort}`,
+        origin: 'http://localhost:3000',
+      };
+
+      const proxyReq = http.request({
+        hostname: targetHost,
+        port: targetPort,
+        path: req.url,
+        method: req.method || 'GET',
+        headers: forwardHeaders,
+      });
+
+      proxyReq.on('upgrade', (proxyRes, proxySocket, proxyHead) => {
+        const statusCode = proxyRes.statusCode || 101;
+        const statusMessage = proxyRes.statusMessage || 'Switching Protocols';
+        let rawHeaders = `HTTP/1.1 ${statusCode} ${statusMessage}\r\n`;
+        for (const [key, value] of Object.entries(proxyRes.headers)) {
+          if (value === undefined) continue;
+          const values = Array.isArray(value) ? value : [value];
+          for (const v of values) {
+            rawHeaders += `${key}: ${v}\r\n`;
+          }
+        }
+        rawHeaders += '\r\n';
+
+        socket.write(rawHeaders);
+        if (proxyHead.length > 0) socket.write(proxyHead);
+        if (head.length > 0) proxySocket.write(head);
+
+        proxySocket.pipe(socket);
+        socket.pipe(proxySocket);
+
+        const cleanup = () => {
+          proxySocket.destroy();
+          socket.destroy();
+        };
+        proxySocket.on('error', cleanup);
+        socket.on('error', cleanup);
+      });
+
+      proxyReq.on('response', (proxyRes) => {
+        proxyRes.resume();
+        if (!socket.destroyed) {
+          socket.end(`HTTP/1.1 ${proxyRes.statusCode || 400} ${proxyRes.statusMessage || 'Bad Request'}\r\n\r\n`);
+        }
+      });
+
+      proxyReq.on('error', () => {
+        if (!socket.destroyed) socket.destroy();
+      });
+
+      proxyReq.end();
+    });
+
     server.on('error', (err: any) => {
       if (err.code === 'EADDRINUSE') {
         console.warn(`\x1b[33m[Thông báo] Cổng ${currentPort} đang bận, tự động chuyển sang cổng ${currentPort + 1}...\x1b[0m`);

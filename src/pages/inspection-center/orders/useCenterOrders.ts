@@ -238,7 +238,7 @@ export function useCenterOrders({ currentUser, initialOrders, lang, loadingShipm
           counterShift,
           counterNote,
           appointmentRejectionReason,
-          inspectionFee: o.inspectionFeeVnd || (o.inspectionMethod === 'AT_HOME' ? 200000 : 120000),
+          inspectionFee: o.inspectionFeeVnd ?? (o as any).inspectionFee ?? 0,
           createdAt: o.createdAt || new Date().toISOString(),
         };
       });
@@ -617,7 +617,7 @@ export function useCenterOrders({ currentUser, initialOrders, lang, loadingShipm
               counterShift,
               counterNote,
               appointmentRejectionReason,
-              inspectionFee: o.inspectionFeeVnd || (o.inspectionMethod === 'AT_HOME' ? 200000 : 120000),
+              inspectionFee: o.inspectionFeeVnd ?? (o as any).inspectionFee ?? 0,
               createdAt: o.createdAt || new Date().toISOString(),
             };
           });

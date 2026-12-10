@@ -308,7 +308,7 @@ export const InspectionProductQRModal: React.FC<InspectionProductQRModalProps> =
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>Quy trình kiểm định 20+ chỉ tiêu kỹ thuật tiêu chuẩn ISO/IEC 17025</span>
+              <span>Quy trình kiểm định các chỉ tiêu kỹ thuật chuẩn SecondLife</span>
             </div>
             <div className="font-mono text-slate-400 font-semibold">
               REF: {intakeCode}

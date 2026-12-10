@@ -14,7 +14,6 @@ import {
   Store
 } from 'lucide-react';
 import { Language, UserRole } from '../types';
-import { CountUp } from '../components/react-bits/CountUp';
 import { soundFx } from '../utils/soundEffects';
 import { Appliance3DViewer } from '../components/3d/Appliance3DViewer';
 import logoImg from '../assets/logo.png';
@@ -174,26 +173,26 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  <CountUp to={3} duration={1} />
+                  {lang === 'vi' ? 'Chuyên nghiệp' : 'Certified'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Trung tâm kiểm định' : 'Flagship Hubs'}
+                  {lang === 'vi' ? 'Trung tâm kiểm định' : 'Inspection Centers'}
                 </div>
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  &lt; <CountUp to={3} duration={1.5} />%
+                  {lang === 'vi' ? 'Thông minh' : 'Smart AI'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Sai số giá AI' : 'AI Deviation'}
+                  {lang === 'vi' ? 'Định giá hỗ trợ AI' : 'AI Price Valuation'}
                 </div>
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  <CountUp to={24} duration={1.2} />h
+                  {lang === 'vi' ? 'Minh bạch' : 'Verified'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Kiểm định trung tâm kiểm định' : 'Inspection Time'}
+                  {lang === 'vi' ? 'Tem niêm phong điện tử' : 'Digital Tamper Seal'}
                 </div>
               </div>
             </div>

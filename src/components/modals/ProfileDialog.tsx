@@ -2491,7 +2491,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                           </li>
                           <li className="flex items-start gap-1.5">
                             <Check className="w-3.5 h-3.5 text-purple-500 shrink-0 mt-0.5" />
-                            <span>{lang === 'vi' ? 'Hỗ trợ kiểm định 48 bước & chính sách bảo vệ hoàn tiền khi có khiếu nại.' : '48-step inspection & transparent refund policies.'}</span>
+                            <span>{lang === 'vi' ? 'Hỗ trợ kiểm định kỹ thuật & chính sách bảo vệ hoàn tiền khi có khiếu nại.' : 'Technical inspection & transparent refund policies.'}</span>
                           </li>
                         </ul>
                       </div>
@@ -3213,8 +3213,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                   </div>
                   <p className="text-xs text-slate-500">
                     {lang === 'vi'
-                      ? 'Quản lý thông tin gian hàng và địa chỉ kho lấy hàng để đăng bán thiết bị qua trung tâm kiểm định kiểm định 48 bước và nhận tiền bảo lãnh qua Escrow.'
-                      : 'Manage your store profile and warehouse pickup location for 48-point Hub inspection and secure Escrow payouts.'}
+                      ? 'Quản lý thông tin gian hàng và địa chỉ kho lấy hàng để đăng bán thiết bị qua trung tâm kiểm định và nhận tiền bảo lãnh qua Escrow.'
+                      : 'Manage your store profile and warehouse pickup location for Hub inspection and secure Escrow payouts.'}
                   </p>
                 </div>
 

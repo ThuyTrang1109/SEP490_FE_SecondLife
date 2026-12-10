@@ -195,10 +195,10 @@ function InspectionOrderFeeDetails({
   const [isExpanded, setIsExpanded] = useState(true);
 
   const isAtCenter = order.orderType === 'AT_CENTER';
-  const baseFee = Number(order.inspectionFee || feeDetails?.baseFee || 0);
-  const shippingFee = Number(order.shippingFee || (feeDetails as any)?.shippingToCenter || (isAtCenter ? 35000 : 0));
-  const returnReserve = Number(order.returnShippingReserveFee || (feeDetails as any)?.returnReserve || (isAtCenter ? 35000 : 0));
-  const travelFee = Number(order.travelFeeRoundTrip || order.travelFee || (feeDetails as any)?.travelFee || (!isAtCenter ? 50000 : 0));
+  const baseFee = Number(order.inspectionFee ?? feeDetails?.baseFee ?? 0);
+  const shippingFee = Number(order.shippingFee ?? (feeDetails as any)?.shippingToCenter ?? 0);
+  const returnReserve = Number(order.returnShippingReserveFee ?? (feeDetails as any)?.returnReserve ?? 0);
+  const travelFee = Number(order.travelFeeRoundTrip ?? order.travelFee ?? (feeDetails as any)?.travelFee ?? 0);
 
   const calculatedTotal = isAtCenter ? (baseFee + shippingFee + returnReserve) : (baseFee + travelFee);
   const totalPaid = Number(order.sellerFeeShare) > 0 ? Number(order.sellerFeeShare) : calculatedTotal;
@@ -1306,7 +1306,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-slate-600">
-                        <span>Dự phòng cước trả hàng về cho người bạn:</span>
+                        <span>Dự phòng cước trả hàng về cho người bán:</span>
                         <span className="font-bold text-slate-900">
                           {formatVND((feeDetails as any).returnReserve)}
                         </span>
@@ -1383,30 +1383,84 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600">Hình thức kiểm định:</span>
-                <span className="font-bold text-slate-900">
-                  {order.orderType === 'AT_HOME' ? 'Kiểm định tại nhà' : 'Tại trung tâm'}
-                </span>
-              </div>
-              {order.orderType === 'AT_CENTER' && confirmedCenterAddress && (
-                <div className="space-y-1">
-                  <p className="font-bold text-slate-900">{order.inspectionCenterName || quotedCenterName || 'SecondLife Hub'}</p>
-                  <p className="text-slate-600">{confirmedCenterAddress}</p>
+            {(() => {
+              const isAtHome = order.orderType === 'AT_HOME';
+              const baseFee = Number(order.inspectionFee ?? feeDetails?.baseFee ?? 0);
+              const travelFee = Number(order.travelFeeRoundTrip ?? order.travelFee ?? (feeDetails as any)?.travelFee ?? 0);
+              const travelDistanceKm = Number(order.travelDistanceKm ?? (feeDetails as any)?.distanceKm ?? 0);
+              const shippingFee = Number(order.shippingFee ?? (feeDetails as any)?.shippingToCenter ?? 0);
+              const returnReserve = Number(order.returnShippingReserveFee ?? (feeDetails as any)?.returnReserve ?? 0);
+              const totalDue = Number(
+                order.sellerFeeShare ?? (isAtHome ? baseFee + travelFee : baseFee + shippingFee + returnReserve)
+              );
+
+              return (
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">Hình thức kiểm định:</span>
+                    <span className="font-bold text-slate-900">
+                      {isAtHome ? 'Kiểm định tại nhà' : 'Tại trung tâm kiểm định'}
+                    </span>
+                  </div>
+                  {!isAtHome && confirmedCenterAddress && (
+                    <div className="space-y-0.5 text-[11px] bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+                      <p className="font-bold text-slate-900">{order.inspectionCenterName || quotedCenterName || 'Trung tâm kiểm định SecondLife'}</p>
+                      <p className="text-slate-600">{confirmedCenterAddress}</p>
+                    </div>
+                  )}
+
+                  {/* Chi tiết từng khoản phí */}
+                  <div className="p-3 rounded-xl bg-white border border-slate-200/80 space-y-2">
+                    <div className="text-[11px] font-bold text-slate-700 pb-1.5 border-b border-slate-100 flex items-center gap-1.5">
+                      <Receipt className="w-3.5 h-3.5 text-[#c34c36]" />
+                      <span>Chi tiết các khoản phí</span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Phí kiểm định cơ bản:</span>
+                      <span className="font-bold text-slate-900">{formatVND(baseFee)}</span>
+                    </div>
+
+                    {isAtHome ? (
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>
+                          Phí kỹ thuật viên di chuyển (2 chiều)
+                          {travelDistanceKm > 0 && (
+                            <span className="text-[11px] text-slate-400 ml-1">
+                              (~{new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(travelDistanceKm)} km)
+                            </span>
+                          )}
+                          :
+                        </span>
+                        <span className="font-bold text-slate-900">{formatVND(travelFee)}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Cước vận chuyển tới trung tâm (Lalamove):</span>
+                          <span className="font-bold text-slate-900">{formatVND(shippingFee)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Dự phòng cước trả hàng về cho người bán:</span>
+                          <span className="font-bold text-slate-900">{formatVND(returnReserve)}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="font-bold text-slate-800">Khoản phí người bán cần nộp:</span>
+                    <span className="font-black text-[#c34c36] text-base">
+                      {formatVND(totalDue)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 italic pt-2 border-t border-slate-200">
+                    Số tiền sẽ được trích từ Ví SecondLife của bạn và tạm giữ trong quỹ ký quỹ cho tới khi hoàn tất
+                    kiểm định.
+                  </p>
                 </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="text-slate-600">Khoản phí người bán cần nộp:</span>
-                <span className="font-black text-[#c34c36] text-base">
-                  {formatVND(order.sellerFeeShare || order.inspectionFee || 0)}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 italic pt-1 border-t border-slate-200">
-                Số tiền sẽ được trích từ Ví SecondLife của bạn và tạm giữ trong quỹ ký quỹ cho tới khi hoàn tất
-                kiểm định.
-              </p>
-            </div>
+              );
+            })()}
 
             {paymentError && (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">

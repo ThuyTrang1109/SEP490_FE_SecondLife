@@ -7,7 +7,6 @@ import {
   Power,
   History,
   ArrowRightLeft,
-  Info,
   AlertCircle,
   CheckCircle2,
   X,
@@ -278,21 +277,7 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
   ).length;
 
   return (
-    <div className="flex flex-col space-y-3">
-      {/* System-recorded disclaimer banner */}
-      <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-950 shrink-0">
-        <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-        <div className="space-y-0.5">
-          <div className="font-bold">
-            Chưa tích hợp API số dư ngân hàng thời gian thực — số liệu tổng hợp từ giao dịch đã ghi nhận
-          </div>
-          <p className="text-[11px] text-amber-800/90">
-            Tài khoản nguồn tiền không bị xóa cứng để bảo toàn lịch sử đối soát; chỉ chuyển trạng thái{' '}
-            <strong>ACTIVE / INACTIVE</strong> kèm lý do kiểm toán.
-          </p>
-        </div>
-      </div>
-
+    <div className="flex flex-col space-y-3 min-w-0 w-full">
       {/* Top toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
@@ -337,43 +322,43 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
 
       {/* Recorded Fund Flow vs User Wallet Liability Overview */}
       {flowSummary && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 shrink-0">
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 px-3.5 py-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+          <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/40 px-3 py-2.5">
             <div className="text-[10.5px] font-bold text-emerald-800">Tổng tiền vào ghi nhận</div>
-            <div className="text-sm font-black font-mono text-emerald-950 mt-0.5">
+            <div className="text-sm font-black font-mono tabular-nums text-emerald-950 mt-0.5 break-words">
               +{formatVND(Number(flowSummary.actualBankInflow ?? 0))}
             </div>
-            <div className="text-[10px] text-emerald-800/80 mt-0.5">
+            <div className="text-[10px] text-emerald-800/80 mt-0.5 leading-snug">
               Nạp ví &amp; thanh toán đơn qua SePay
             </div>
           </div>
-          <div className="rounded-xl border border-rose-200 bg-rose-50/40 px-3.5 py-2.5">
+          <div className="min-w-0 rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2.5">
             <div className="text-[10.5px] font-bold text-rose-800">Tổng tiền ra ghi nhận</div>
-            <div className="text-sm font-black font-mono text-rose-950 mt-0.5">
+            <div className="text-sm font-black font-mono tabular-nums text-rose-950 mt-0.5 break-words">
               -{formatVND(Number(flowSummary.actualBankOutflow ?? 0))}
             </div>
-            <div className="text-[10px] text-rose-800/80 mt-0.5">
+            <div className="text-[10px] text-rose-800/80 mt-0.5 leading-snug">
               Rút tiền thủ công &amp; chi trả Lalamove
             </div>
           </div>
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 px-3.5 py-2.5">
+          <div className="min-w-0 rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2.5">
             <div className="text-[10.5px] font-bold text-indigo-800">Dòng tiền ròng ghi nhận</div>
-            <div className="text-sm font-black font-mono text-indigo-950 mt-0.5">
+            <div className="text-sm font-black font-mono tabular-nums text-indigo-950 mt-0.5 break-words">
               {formatVND(Number(flowSummary.netBankFlow ?? 0))}
             </div>
-            <div className="text-[10px] text-indigo-800/80 mt-0.5">
+            <div className="text-[10px] text-indigo-800/80 mt-0.5 leading-snug">
               Tổng vào − Tổng ra (không phải số dư ngân hàng thời gian thực)
             </div>
           </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/40 px-3.5 py-2.5">
+          <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50/40 px-3 py-2.5">
             <div className="text-[10.5px] font-bold text-amber-900">Tổng nghĩa vụ ví người dùng</div>
-            <div className="text-sm font-black font-mono text-amber-950 mt-0.5">
+            <div className="text-sm font-black font-mono tabular-nums text-amber-950 mt-0.5 break-words">
               {formatVND(
                 Number(flowSummary.userWalletAvailableTotal ?? 0) +
                   Number(flowSummary.userWalletReservedTotal ?? 0),
               )}
             </div>
-            <div className="text-[10px] text-amber-900/80 mt-0.5">
+            <div className="text-[10px] text-amber-900/80 mt-0.5 leading-snug">
               Khả dụng {formatVND(Number(flowSummary.userWalletAvailableTotal ?? 0))} · Phong tỏa{' '}
               {formatVND(Number(flowSummary.userWalletReservedTotal ?? 0))}
             </div>
@@ -407,186 +392,337 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
             </button>
           </div>
         ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[10.5px] font-bold uppercase tracking-wider">
-                  <th className="py-2.5 px-3">Mã / Ngân hàng</th>
-                  <th className="py-2.5 px-3">Số TK & Chủ TK</th>
-                  <th className="py-2.5 px-3">Loại & Mục đích</th>
-                  <th className="py-2.5 px-3">Trạng thái</th>
-                  <th className="py-2.5 px-3 text-right">Tổng vào / ra đã ghi nhận</th>
-                  <th className="py-2.5 px-3 text-center">Giao dịch & Đối soát</th>
-                  <th className="py-2.5 px-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {accounts.map((acc) => {
-                  const isActive = acc.status === 'ACTIVE';
-                  return (
-                    <tr key={acc.id} className="hover:bg-slate-50/70 transition align-top">
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="font-mono font-black text-slate-900 text-xs">
+          <>
+            {/* Mobile & Tablet (< lg): Stacked Responsive Cards */}
+            <div className="lg:hidden divide-y divide-slate-100">
+              {accounts.map((acc) => {
+                const isActive = acc.status === 'ACTIVE';
+                return (
+                  <div key={acc.id} className="p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono font-black text-slate-900 break-all">
                           {acc.internalCode}
                         </div>
-                        <div className="text-[11px] font-semibold text-slate-700 mt-0.5">
-                          {acc.bankName}
+                        <div className="text-[11px] font-semibold text-slate-700 leading-snug">
+                          {acc.bankName} <span className="font-mono text-slate-400">({acc.bankCode})</span>
                         </div>
-                        <div className="text-[10px] font-mono text-slate-400">{acc.bankCode}</div>
-                      </td>
+                      </div>
+                      <span
+                        className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap ${
+                          isActive
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-300'
+                        }`}
+                      >
+                        {isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
+                      </span>
+                    </div>
 
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="font-mono font-bold text-slate-900">
-                          {acc.accountNumberMasked}
-                        </div>
-                        <div className="text-[11px] font-semibold text-slate-600 uppercase mt-0.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50/70 rounded-lg p-2.5 border border-slate-100">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Số TK &amp; Chủ TK</div>
+                        <div className="font-mono font-bold text-slate-900 mt-0.5">{acc.accountNumberMasked}</div>
+                        <div className="text-[11px] font-semibold text-slate-700 uppercase break-words">
                           {acc.accountHolderName}
                         </div>
-                        {acc.note && (
-                          <div
-                            className="text-[10px] text-slate-400 truncate max-w-[200px] mt-0.5"
-                            title={acc.note}
-                          >
-                            {acc.note}
-                          </div>
-                        )}
-                      </td>
+                        {acc.note && <div className="text-[10px] text-slate-500 mt-0.5 break-words">{acc.note}</div>}
+                      </div>
 
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-slate-800">
-                          {FUND_SOURCE_ACCOUNT_TYPE_LABELS[acc.accountType] || acc.accountType}
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Loại &amp; Dòng tiền</div>
+                        <div className="font-semibold text-slate-800 mt-0.5">
+                          {FUND_SOURCE_ACCOUNT_TYPE_LABELS[acc.accountType] || acc.accountType} ·{' '}
+                          <span className="font-normal text-slate-600">
+                            {FUND_SOURCE_PURPOSE_LABELS[acc.purpose] || acc.purpose}
+                          </span>
                         </div>
-                        <div className="text-[10.5px] text-slate-500 mt-0.5">
-                          {FUND_SOURCE_PURPOSE_LABELS[acc.purpose] || acc.purpose}
+                        <div className="mt-1 font-mono tabular-nums space-y-0.5">
+                          {acc.purpose === 'OUTFLOW_ONLY' ? (
+                            <div className="text-rose-700 font-bold">
+                              Đã chi: -{formatVND(Number(acc.totalOutflow || 0))}
+                            </div>
+                          ) : (
+                            <>
+                              <div className="text-emerald-700 font-bold">
+                                Vào: +{formatVND(Number(acc.totalInflow || 0))}
+                              </div>
+                              <div className="text-rose-700 font-bold">
+                                Ra: -{formatVND(Number(acc.totalOutflow || 0))}
+                              </div>
+                              <div className="text-[10.5px] font-sans text-slate-600">
+                                Ròng:{' '}
+                                <span className="font-mono font-bold text-indigo-900">
+                                  {formatVND(
+                                    Number(
+                                      acc.netRecordedFlow ??
+                                        Number(acc.totalInflow || 0) - Number(acc.totalOutflow || 0),
+                                    ),
+                                  )}
+                                </span>
+                              </div>
+                            </>
+                          )}
                         </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-bold text-slate-800">{acc.transactionCount} GD</span>
                         {acc.allowStaffWithdrawal && (
-                          <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold">
                             <ShieldCheck className="w-3 h-3" />
                             <span>Staff chi rút</span>
                           </span>
                         )}
-                      </td>
+                        {acc.pendingReconciliationCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">
+                            Chờ ĐS: {acc.pendingReconciliationCount}
+                          </span>
+                        )}
+                        {acc.mismatchCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-bold">
+                            Lệch: {acc.mismatchCount}
+                          </span>
+                        )}
+                      </div>
 
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => onViewTransactions(acc.id)}
+                          className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ArrowRightLeft className="w-3 h-3" />
+                          <span>Xem giao dịch</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openEditModal(acc)}
+                          className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>Sửa</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openStatusModal(acc)}
+                          className={`px-2 py-1 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer border ${
                             isActive
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-slate-100 text-slate-600 border-slate-300'
+                              ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
                           }`}
                         >
-                          {isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
-                        </span>
-                      </td>
+                          <Power className="w-3 h-3" />
+                          <span>{isActive ? 'Ngừng dùng' : 'Bật lại'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openAuditModal(acc)}
+                          className="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <History className="w-3 h-3" />
+                          <span>Lịch sử</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-                      <td className="py-3 px-3 text-right whitespace-nowrap font-mono">
-                        {acc.purpose === 'OUTFLOW_ONLY' ? (
-                          <div>
-                            <div className="text-[10px] font-sans font-semibold text-slate-500">
-                              Tổng đã chi trả
-                            </div>
-                            <div className="text-rose-700 font-bold flex items-center justify-end gap-0.5 mt-0.5">
-                              <ArrowUpRight className="w-3 h-3" />
-                              <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
-                            </div>
-                            <div className="text-[9.5px] font-sans text-slate-400 mt-0.5">
-                              Chỉ ghi chiều chi (thu từ khách ở nguồn chính)
-                            </div>
+            {/* Desktop (lg+): Full-Width Fit-to-Screen Table (zero horizontal clipping) */}
+            <div className="hidden lg:block w-full">
+              <table className="w-full table-auto text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wider">
+                    <th className="py-2.5 px-2.5">Mã / Ngân hàng</th>
+                    <th className="py-2.5 px-2.5">Số TK &amp; Chủ TK</th>
+                    <th className="py-2.5 px-2">Loại &amp; Mục đích</th>
+                    <th className="py-2.5 px-2 whitespace-nowrap">Trạng thái</th>
+                    <th className="py-2.5 px-2.5 text-right">Tổng vào / ra đã ghi nhận</th>
+                    <th className="py-2.5 px-2 text-center">Giao dịch &amp; Đối soát</th>
+                    <th className="py-2.5 px-2.5 text-right w-[178px]">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {accounts.map((acc) => {
+                    const isActive = acc.status === 'ACTIVE';
+                    return (
+                      <tr key={acc.id} className="hover:bg-slate-50/70 transition align-top">
+                        <td className="py-3 px-2.5 min-w-0">
+                          <div className="font-mono font-black text-slate-900 text-[11.5px] break-all">
+                            {acc.internalCode}
                           </div>
-                        ) : (
-                          <div>
-                            <div className="text-emerald-700 font-bold flex items-center justify-end gap-0.5">
-                              <ArrowDownLeft className="w-3 h-3" />
-                              <span>+{formatVND(Number(acc.totalInflow || 0))}</span>
-                            </div>
-                            <div className="text-rose-700 font-bold flex items-center justify-end gap-0.5 mt-0.5">
-                              <ArrowUpRight className="w-3 h-3" />
-                              <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
-                            </div>
-                            <div className="text-[10px] font-sans text-slate-500 mt-0.5">
-                              Ròng:{' '}
-                              <span className="font-mono font-bold text-indigo-900">
-                                {formatVND(Number(acc.netRecordedFlow ?? Number(acc.totalInflow || 0) - Number(acc.totalOutflow || 0)))}
-                              </span>
-                            </div>
+                          <div className="text-[11px] font-semibold text-slate-700 mt-0.5 leading-snug break-words">
+                            {acc.bankName}
                           </div>
-                        )}
-                      </td>
+                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">{acc.bankCode}</div>
+                        </td>
 
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <div className="font-mono font-bold text-slate-800">
-                          {acc.transactionCount} GD
-                        </div>
-                        <div className="flex items-center justify-center gap-1 mt-1 flex-wrap">
-                          {acc.pendingReconciliationCount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">
-                              Chờ ĐS: {acc.pendingReconciliationCount}
+                        <td className="py-3 px-2.5 min-w-0">
+                          <div className="font-mono font-bold text-slate-900 whitespace-nowrap">
+                            {acc.accountNumberMasked}
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-600 uppercase mt-0.5 leading-snug break-words">
+                            {acc.accountHolderName}
+                          </div>
+                          {acc.note && (
+                            <div
+                              className="text-[10px] text-slate-400 line-clamp-2 mt-0.5 leading-snug break-words"
+                              title={acc.note}
+                            >
+                              {acc.note}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-2 min-w-0">
+                          <div className="font-semibold text-slate-800 text-[11.5px] leading-snug">
+                            {FUND_SOURCE_ACCOUNT_TYPE_LABELS[acc.accountType] || acc.accountType}
+                          </div>
+                          <div className="text-[10.5px] text-slate-500 mt-0.5 leading-snug">
+                            {FUND_SOURCE_PURPOSE_LABELS[acc.purpose] || acc.purpose}
+                          </div>
+                          {acc.allowStaffWithdrawal && (
+                            <span className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold whitespace-nowrap">
+                              <ShieldCheck className="w-3 h-3 shrink-0" />
+                              <span>Staff chi rút</span>
                             </span>
                           )}
-                          {acc.mismatchCount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-bold">
-                              Lệch: {acc.mismatchCount}
-                            </span>
-                          )}
-                          {acc.pendingReconciliationCount === 0 && acc.mismatchCount === 0 && (
-                            <span className="text-[10px] text-slate-400">Không có tồn đọng</span>
-                          )}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => onViewTransactions(acc.id)}
-                            className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                            title="Xem lịch sử dòng tiền của tài khoản này"
-                          >
-                            <ArrowRightLeft className="w-3 h-3" />
-                            <span>Xem giao dịch</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => void openEditModal(acc)}
-                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                            title="Chỉnh sửa thông tin tài khoản"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                            <span>Sửa</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => openStatusModal(acc)}
-                            className={`px-2 py-1 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer border ${
+                        <td className="py-3 px-2 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
                               isActive
-                                ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-300'
                             }`}
-                            title={isActive ? 'Ngừng sử dụng tài khoản' : 'Kích hoạt lại tài khoản'}
                           >
-                            <Power className="w-3 h-3" />
-                            <span>{isActive ? 'Ngừng dùng' : 'Bật lại'}</span>
-                          </button>
+                            {isActive ? 'Đang hoạt động' : 'Tạm ngưng'}
+                          </span>
+                        </td>
 
-                          <button
-                            type="button"
-                            onClick={() => void openAuditModal(acc)}
-                            className="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                            title="Xem lịch sử thay đổi cấu hình"
-                          >
-                            <History className="w-3 h-3" />
-                            <span>Lịch sử</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <td className="py-3 px-2.5 text-right font-mono tabular-nums min-w-0">
+                          {acc.purpose === 'OUTFLOW_ONLY' ? (
+                            <div className="flex flex-col items-end">
+                              <div className="text-[10px] font-sans font-semibold text-slate-500">
+                                Tổng đã chi trả
+                              </div>
+                              <div className="text-rose-700 font-bold inline-flex items-center justify-end gap-0.5 mt-0.5 whitespace-nowrap">
+                                <ArrowUpRight className="w-3 h-3 shrink-0" />
+                                <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
+                              </div>
+                              <div className="text-[9.5px] font-sans text-slate-400 mt-0.5 leading-snug max-w-[155px]">
+                                Chỉ ghi chiều chi (thu từ khách ở nguồn chính)
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-end">
+                              <div className="text-emerald-700 font-bold inline-flex items-center justify-end gap-0.5 whitespace-nowrap">
+                                <ArrowDownLeft className="w-3 h-3 shrink-0" />
+                                <span>+{formatVND(Number(acc.totalInflow || 0))}</span>
+                              </div>
+                              <div className="text-rose-700 font-bold inline-flex items-center justify-end gap-0.5 mt-0.5 whitespace-nowrap">
+                                <ArrowUpRight className="w-3 h-3 shrink-0" />
+                                <span>-{formatVND(Number(acc.totalOutflow || 0))}</span>
+                              </div>
+                              <div className="text-[10px] font-sans text-slate-500 mt-0.5 whitespace-nowrap">
+                                Ròng:{' '}
+                                <span className="font-mono font-bold text-indigo-900">
+                                  {formatVND(
+                                    Number(
+                                      acc.netRecordedFlow ??
+                                        Number(acc.totalInflow || 0) - Number(acc.totalOutflow || 0),
+                                    ),
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-2 text-center min-w-0">
+                          <div className="font-mono font-bold text-slate-800 whitespace-nowrap">
+                            {acc.transactionCount} GD
+                          </div>
+                          <div className="flex items-center justify-center gap-1 mt-1 flex-wrap">
+                            {acc.pendingReconciliationCount > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold whitespace-nowrap">
+                                Chờ ĐS: {acc.pendingReconciliationCount}
+                              </span>
+                            )}
+                            {acc.mismatchCount > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-bold whitespace-nowrap">
+                                Lệch: {acc.mismatchCount}
+                              </span>
+                            )}
+                            {acc.pendingReconciliationCount === 0 && acc.mismatchCount === 0 && (
+                              <span className="text-[10px] text-slate-400 leading-snug">
+                                Không có tồn đọng
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-2.5 text-right w-[178px]">
+                          <div className="flex flex-col items-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onViewTransactions(acc.id)}
+                              className="w-full justify-center px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              title="Xem lịch sử dòng tiền của tài khoản này"
+                            >
+                              <ArrowRightLeft className="w-3 h-3 shrink-0" />
+                              <span>Xem giao dịch</span>
+                            </button>
+
+                            <div className="grid grid-cols-3 gap-1 w-full">
+                              <button
+                                type="button"
+                                onClick={() => void openEditModal(acc)}
+                                className="justify-center px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                                title="Chỉnh sửa thông tin tài khoản"
+                              >
+                                <Edit3 className="w-2.5 h-2.5 shrink-0" />
+                                <span>Sửa</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => openStatusModal(acc)}
+                                className={`justify-center px-1.5 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer border whitespace-nowrap ${
+                                  isActive
+                                    ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                }`}
+                                title={isActive ? 'Ngừng sử dụng tài khoản' : 'Kích hoạt lại tài khoản'}
+                              >
+                                <Power className="w-2.5 h-2.5 shrink-0" />
+                                <span>{isActive ? 'Ngừng' : 'Bật'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => void openAuditModal(acc)}
+                                className="justify-center px-1.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                                title="Xem lịch sử thay đổi cấu hình"
+                              >
+                                <History className="w-2.5 h-2.5 shrink-0" />
+                                <span>Lịch sử</span>
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

@@ -899,7 +899,7 @@ export const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
                           Đã khóa
                         </span>
                         <span className="text-xs font-black text-slate-900">
-                          {resolvedBankName} ({bankCode})
+                          {resolvedBankName}
                         </span>
                       </div>
                       <div className="text-xs font-mono font-black text-slate-800">
@@ -1370,7 +1370,7 @@ export const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               <div className="flex justify-between">
                 <span className="text-slate-500">Ngân hàng:</span>
                 <strong>
-                  {resolvedBankName} ({bankCode})
+                  {resolvedBankName}
                 </strong>
               </div>
               <div className="flex justify-between">
@@ -1431,7 +1431,7 @@ export const WithdrawalModal: React.FC<WithdrawalModalProps> = ({
               <div className="flex justify-between">
                 <span className="text-slate-500">Ngân hàng nhận tiền:</span>
                 <strong>
-                  {resolvedBankName} ({bankCode})
+                  {resolvedBankName}
                 </strong>
               </div>
               <div className="flex justify-between">

@@ -6216,17 +6216,9 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             </div>
           )}
 
-          {/* Navigation & Submit Button */}
+          {/* Submit Button */}
           {!submitResult && (
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-gray-100">
-              <div
-                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-slate-50 text-slate-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed select-none opacity-70 w-full sm:w-auto"
-                title="Không thể quay lại bước trước sau khi đã chuyển bước"
-              >
-                <Lock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Không thể quay lại Bước 4</span>
-              </div>
-
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3 pt-4 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => {

@@ -4,7 +4,6 @@ import {
   X,
   User,
   ShieldCheck,
-  CreditCard,
   Lock,
   Camera,
   CheckCircle2,
@@ -44,8 +43,6 @@ import {
 import { UserProfile, UserRole, Language } from '../../types';
 import { formatVND } from '../../utils/translations';
 import {
-  BANK_ACCOUNT_NUMBER_MAX_LENGTH,
-  BANK_ACCOUNT_NUMBER_MIN_LENGTH,
   sanitizeBankAccountHolder,
   sanitizeBankAccountNumber,
   validateBankAccountFields,
@@ -467,16 +464,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
     setWarehouseDraft(null);
   }, [isOpen, currentUser.id]);
   const [idCardNumber, setIdCardNumber] = useState(currentUser.idCardNumber || '');
-  const [sellerBankName, setSellerBankName] = useState(
-    currentUser.bankAccount?.bankName || ''
-  );
-  const [isCustomSellerBank, setIsCustomSellerBank] = useState(false);
-  const [sellerAccountNumber, setSellerAccountNumber] = useState(
-    sanitizeBankAccountNumber(currentUser.bankAccount?.accountNumber || '')
-  );
-  const [sellerAccountHolder, setSellerAccountHolder] = useState(
-    sanitizeBankAccountHolder(currentUser.bankAccount?.accountHolder || currentUser.name || '')
-  );
   const [sellerProductTypes, setSellerProductTypes] = useState(currentUser.productTypes || '');
   const [sellerTermsAgreed, setSellerTermsAgreed] = useState(false);
   const [isSellerPolicyModalOpen, setIsSellerPolicyModalOpen] = useState(false);
@@ -1403,16 +1390,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
       setSellerFormError('Vui lòng nhập hoặc xác nhận địa chỉ kho trên bản đồ.');
       return;
     }
-    const sellerBankError = validateBankAccountFields({
-      bankName: sellerBankName,
-      accountNumber: sellerAccountNumber,
-      accountHolder: sellerAccountHolder,
-      lang,
-    });
-    if (sellerBankError) {
-      setSellerFormError(sellerBankError);
-      return;
-    }
 
     // NẾU ĐÃ LÀ NGƯỜI BÁN ĐÃ XÁC THỰC (Cập nhật thông tin gian hàng & kho không cần gọi lại eKYC)
     const isAlreadySeller = Boolean(
@@ -1462,11 +1439,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
           latitude: savedPickupLat,
           longitude: savedPickupLng,
           idCardNumber: idCardNumber.trim(),
-          bankAccount: {
-            bankName: sellerBankName.trim() || bankName,
-            accountNumber: sellerAccountNumber.trim() || accountNumber,
-            accountHolder: sellerAccountHolder.trim() || accountHolder,
-          },
         };
 
         setIsSellerRegistered(true);
@@ -1573,11 +1545,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
           pickupAddress: pickupAddress.trim(),
           phone: sellerPhone.trim(),
           idCardNumber: idCardNumber.trim(),
-          bankAccount: {
-            bankName: sellerBankName.trim() || bankName,
-            accountNumber: sellerAccountNumber.trim() || accountNumber,
-            accountHolder: sellerAccountHolder.trim() || accountHolder,
-          },
         };
 
         setIsSellerRegistered(true);
@@ -1597,11 +1564,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
           pickupAddress: pickupAddress.trim(),
           phone: sellerPhone.trim(),
           idCardNumber: idCardNumber.trim(),
-          bankAccount: {
-            bankName: sellerBankName.trim() || bankName,
-            accountNumber: sellerAccountNumber.trim() || accountNumber,
-            accountHolder: sellerAccountHolder.trim() || accountHolder,
-          },
         };
 
         setIsSellerRegistered(true);
@@ -3417,18 +3379,10 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="p-2.5 bg-white rounded-xl border border-gray-200/80">
+                      <div className="p-2.5 bg-white rounded-xl border border-gray-200/80 sm:col-span-2">
                         <span className="text-[10px] text-slate-400 block mb-0.5">{lang === 'vi' ? 'Số CCCD định danh' : 'Citizen ID number'}</span>
                         <span className="font-bold text-slate-800">
                           {idCardNumber || (lang === 'vi' ? 'Chưa cập nhật' : 'Not updated')}
-                        </span>
-                      </div>
-                      <div className="p-2.5 bg-white rounded-xl border border-gray-200/80">
-                        <span className="text-[10px] text-slate-400 block mb-0.5">{lang === 'vi' ? 'Tài khoản nhận tiền Escrow' : 'Escrow payout account'}</span>
-                        <span className="font-bold text-slate-800">
-                          {sellerBankName && sellerAccountNumber
-                            ? `${sellerBankName} - ${sellerAccountNumber}`
-                            : (lang === 'vi' ? 'Chưa cập nhật' : 'Not updated')}
                         </span>
                       </div>
                     </div>
@@ -3944,103 +3898,6 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                 </div>
                               )}
                             </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Bank Information for Payout */}
-                      <div className="p-3 rounded-2xl bg-white border border-gray-200 space-y-2.5">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                          <CreditCard className="w-3.5 h-3.5 text-[#24263e]" />
-                          <span>{lang === 'vi' ? 'Tài khoản ngân hàng nhận tiền bán (Giải ngân Escrow)' : 'Bank Account for Escrow Payout'}</span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">{lang === 'vi' ? 'Ngân hàng' : 'Bank name'}</label>
-                            {isCustomSellerBank ? (
-                              <div className="relative flex items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={sellerBankName}
-                                  onChange={(e) => setSellerBankName(e.target.value)}
-                                  placeholder={lang === 'vi' ? 'Nhập tên ngân hàng...' : 'Enter bank name...'}
-                                  autoFocus
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-[#c34c36] text-xs outline-none font-semibold text-slate-900"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsCustomSellerBank(false);
-                                    setSellerBankName(POPULAR_VIETNAM_BANKS[0].name);
-                                  }}
-                                  className="px-2 py-1.5 rounded-lg border border-gray-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-[10px] font-semibold whitespace-nowrap cursor-pointer transition shadow-sm"
-                                >
-                                  {lang === 'vi' ? 'Chọn lại' : 'Select'}
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="relative">
-                                <select
-                                  value={getMatchedBankName(sellerBankName)}
-                                  onChange={(e) => {
-                                    if (e.target.value === '__OTHER__') {
-                                      setIsCustomSellerBank(true);
-                                      setSellerBankName('');
-                                    } else {
-                                      setSellerBankName(e.target.value);
-                                    }
-                                  }}
-                                  className="w-full px-2.5 py-1.5 pr-8 rounded-lg border border-gray-200 text-xs font-semibold text-slate-900 outline-none focus:border-[#c34c36] appearance-none cursor-pointer bg-white"
-                                >
-                                  <option value="">{lang === 'vi' ? '-- Chọn ngân hàng --' : '-- Select bank --'}</option>
-                                  {POPULAR_VIETNAM_BANKS.map((b) => (
-                                    <option key={b.code} value={b.name}>
-                                      {b.name} - {b.fullName} ({b.code})
-                                    </option>
-                                  ))}
-                                  {Boolean(sellerBankName && !POPULAR_VIETNAM_BANKS.some((b) => b.name.toLowerCase() === sellerBankName.trim().toLowerCase())) && (
-                                    <option value={sellerBankName}>{sellerBankName}</option>
-                                  )}
-                                  <option value="__OTHER__">{lang === 'vi' ? '+ Ngân hàng khác...' : '+ Other bank...'}</option>
-                                </select>
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 flex items-center justify-between mb-0.5">
-                              <span>{lang === 'vi' ? 'Số tài khoản' : 'Account number'}</span>
-                              <span className="font-semibold text-slate-400 tabular-nums">
-                                {sellerAccountNumber.length}/{BANK_ACCOUNT_NUMBER_MAX_LENGTH}
-                              </span>
-                            </label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              minLength={BANK_ACCOUNT_NUMBER_MIN_LENGTH}
-                              maxLength={BANK_ACCOUNT_NUMBER_MAX_LENGTH}
-                              value={sellerAccountNumber}
-                              onChange={(e) => setSellerAccountNumber(sanitizeBankAccountNumber(e.target.value))}
-                              placeholder={lang === 'vi' ? 'Nhập 8–16 chữ số...' : '8–16 digits'}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 font-mono text-xs outline-none focus:border-[#c34c36]"
-                            />
-                            <span className="mt-1 block text-[10px] text-slate-400">
-                              {lang === 'vi' ? 'Chỉ nhập số, từ 8 đến 16 chữ số.' : 'Digits only, 8 to 16 digits.'}
-                            </span>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">{lang === 'vi' ? 'Chủ tài khoản' : 'Account holder'}</label>
-                            <input
-                              type="text"
-                              value={sellerAccountHolder}
-                              onChange={(e) => setSellerAccountHolder(sanitizeBankAccountHolder(e.target.value))}
-                              placeholder={sanitizeBankAccountHolder(currentUser.name || '') || (lang === 'vi' ? 'NGUYEN VAN A' : 'ACCOUNT HOLDER NAME')}
-                              className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs uppercase outline-none focus:border-[#c34c36]"
-                            />
-                            <span className="mt-1 block text-[10px] text-slate-400">
-                              {lang === 'vi' ? 'Tự động in hoa, chỉ chữ không dấu, không ký tự đặc biệt.' : 'Auto uppercase, unaccented letters only.'}
-                            </span>
                           </div>
                         </div>
                       </div>

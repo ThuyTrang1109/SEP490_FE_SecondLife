@@ -32,6 +32,7 @@ export interface ResolvedProductMeta {
 let memoryCategories: CategoryBackend[] = [];
 let memoryItems: ItemBackend[] = [];
 let isCatalogInitialized = false;
+let catalogInitPromise: Promise<void> | null = null;
 
 // Known brand lists
 export const KNOWN_FURNITURE_BRANDS = [
@@ -124,43 +125,52 @@ export async function initCatalogCache(): Promise<void> {
   if (isCatalogInitialized && memoryCategories.length > 0 && memoryItems.length > 0) {
     return;
   }
-
-  // 1. Load từ localStorage nếu có
-  try {
-    const rawCats = localStorage.getItem('secondlife_cached_categories');
-    if (rawCats) {
-      memoryCategories = JSON.parse(rawCats);
-    }
-    const rawItems = localStorage.getItem('secondlife_cached_items');
-    if (rawItems) {
-      memoryItems = JSON.parse(rawItems);
-    }
-  } catch {}
-
-  // 2. Fetch danh mục & vật phẩm mới nhất từ Backend (chỉ thực hiện ngầm)
-  try {
-    const [cats, items] = await Promise.all([
-      categoryService.getCategories().catch(() => []),
-      itemService.getItems().catch(() => [])
-    ]);
-
-    if (Array.isArray(cats) && cats.length > 0) {
-      memoryCategories = cats;
-      try {
-        localStorage.setItem('secondlife_cached_categories', JSON.stringify(cats));
-      } catch {}
-    }
-
-    if (Array.isArray(items) && items.length > 0) {
-      memoryItems = items;
-      try {
-        localStorage.setItem('secondlife_cached_items', JSON.stringify(items));
-      } catch {}
-    }
-    isCatalogInitialized = true;
-  } catch (err) {
-    console.warn('Không tải được catalog mới nhất từ BE, dùng cache nội bộ:', err);
+  if (catalogInitPromise) {
+    return catalogInitPromise;
   }
+
+  catalogInitPromise = (async () => {
+    // 1. Load từ localStorage nếu có
+    try {
+      const rawCats = localStorage.getItem('secondlife_cached_categories');
+      if (rawCats) {
+        memoryCategories = JSON.parse(rawCats);
+      }
+      const rawItems = localStorage.getItem('secondlife_cached_items');
+      if (rawItems) {
+        memoryItems = JSON.parse(rawItems);
+      }
+    } catch {}
+
+    // 2. Fetch danh mục & vật phẩm mới nhất từ Backend (chỉ thực hiện ngầm)
+    try {
+      const [cats, items] = await Promise.all([
+        categoryService.getCategories().catch(() => []),
+        itemService.getItems().catch(() => [])
+      ]);
+
+      if (Array.isArray(cats) && cats.length > 0) {
+        memoryCategories = cats;
+        try {
+          localStorage.setItem('secondlife_cached_categories', JSON.stringify(cats));
+        } catch {}
+      }
+
+      if (Array.isArray(items) && items.length > 0) {
+        memoryItems = items;
+        try {
+          localStorage.setItem('secondlife_cached_items', JSON.stringify(items));
+        } catch {}
+      }
+      isCatalogInitialized = true;
+    } catch (err) {
+      console.warn('Không tải được catalog mới nhất từ BE, dùng cache nội bộ:', err);
+    } finally {
+      catalogInitPromise = null;
+    }
+  })();
+
+  return catalogInitPromise;
 }
 
 /**

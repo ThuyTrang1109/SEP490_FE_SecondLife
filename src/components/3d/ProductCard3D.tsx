@@ -5,6 +5,7 @@ import { formatVND } from '../../utils/translations';
 import { soundFx } from '../../utils/soundEffects';
 import { extractWardAndCity } from '../../utils/addressUtils';
 import { extractSellerOriginalPrice } from '../../utils/catalogCache';
+import { optimizeCloudinaryImageUrl } from '../../utils/imageUrl';
 import {
   getListingInspectionBadgeText,
   getListingInspectionRecency,
@@ -23,6 +24,7 @@ interface ProductCard3DProps {
   lang: Language;
   onSelectListing: (listing: Listing) => void;
   onOpen3DViewer?: (listing: Listing) => void;
+  onPrefetchDetail?: () => void;
 }
 
 export const ProductCard3D: React.FC<ProductCard3DProps> = ({
@@ -31,7 +33,8 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
   sellerAddress,
   lang,
   onSelectListing,
-  onOpen3DViewer
+  onOpen3DViewer,
+  onPrefetchDetail,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [rotateX, setRotateX] = useState(0);
@@ -68,6 +71,7 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
 
   const handleMouseEnter = () => {
     setIsHovered(true);
+    onPrefetchDetail?.();
   };
 
   const handleMouseLeave = () => {
@@ -78,8 +82,32 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
 
   const [sellerRep, setSellerRep] = useState<SellerReputationDto | null>(null);
   const [sellerReviewSummary, setSellerReviewSummary] = useState<SellerReviewSummaryDto | null>(null);
+  const [hasEnteredViewport, setHasEnteredViewport] = useState(
+    () => typeof IntersectionObserver === 'undefined',
+  );
 
   useEffect(() => {
+    if (hasEnteredViewport) return;
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setHasEnteredViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasEnteredViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '150px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasEnteredViewport]);
+
+  useEffect(() => {
+    if (!hasEnteredViewport) return;
     let mounted = true;
     if (item.sellerId && item.sellerId !== 'me' && item.sellerId !== 'current-user') {
       Promise.all([
@@ -94,7 +122,7 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
     return () => {
       mounted = false;
     };
-  }, [item.sellerId]);
+  }, [hasEnteredViewport, item.sellerId]);
 
   // Lấy dữ liệu đánh giá sao thực tế từ API reviews/summary của người bán
   const { realRating, reviewCount } = useMemo(() => {
@@ -148,10 +176,13 @@ export const ProductCard3D: React.FC<ProductCard3DProps> = ({
       {/* Photo container */}
       <div className="relative aspect-4/3 w-full bg-[#faf8f5] overflow-hidden flex items-center justify-center p-2">
         <img
-          src={item.photoGallery?.[0] || item.photos.front}
+          src={optimizeCloudinaryImageUrl(item.photoGallery?.[0] || item.photos.front, 520)}
           alt={item.title}
+          width={400}
+          height={300}
           className="w-full h-full object-contain transition-transform duration-300"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Top Badges */}

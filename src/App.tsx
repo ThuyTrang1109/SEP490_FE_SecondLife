@@ -2065,7 +2065,7 @@ export default function App() {
   }, [loadListingsFromBackend, activeTab, routeAccess, isRestoringSession]);
 
   useEffect(() => {
-    if (routeAccess !== 'allowed' || isRestoringSession || !['marketplace', 'seller-dashboard'].includes(activeTab)) return;
+    if (routeAccess !== 'allowed' || isRestoringSession || activeTab !== 'seller-dashboard') return;
     const preload = () => { void loadListingDetail().catch(() => { }); };
     if (typeof window.requestIdleCallback === 'function') {
       const idle = window.requestIdleCallback(preload, { timeout: 1000 });
@@ -3178,6 +3178,7 @@ export default function App() {
                   mapListing={mapBackendPostToListing}
                   refreshVersion={marketplaceRefreshVersion}
                   onSelectListing={(listing) => openProduct(listing)}
+                  onPrefetchDetail={() => { void loadListingDetail().catch(() => { }); }}
                   lang={lang}
                 />
               )}

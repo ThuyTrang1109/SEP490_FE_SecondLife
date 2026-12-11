@@ -109,8 +109,8 @@ export const AtHomeIntakeBarcode: React.FC<AtHomeIntakeBarcodeProps> = ({
           </div>
           <p className="text-[11px] text-emerald-700 mt-0.5 leading-relaxed">
             {lang === 'vi'
-              ? `${inspectorName ? `KTV ${inspectorName}` : 'Kỹ thuật viên'} đã quét mã tiếp nhận và đang tiến hành quy trình đo kiểm 5 bước tại chỗ.`
-              : 'Technician has scanned intake barcode and is performing 5-step on-site inspection.'}
+              ? `${inspectorName ? `Kỹ thuật viên ${inspectorName}` : 'Kỹ thuật viên'} đã quét mã tiếp nhận và đang tiến hành quy trình đo kiểm kỹ thuật tại chỗ.`
+              : 'Technician has scanned intake barcode and is performing on-site technical inspection.'}
           </p>
         </div>
       </div>

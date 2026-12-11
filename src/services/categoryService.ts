@@ -12,16 +12,47 @@ export interface ItemPayload {
   description?: string;
 }
 
+const CATEGORIES_CACHE_TTL_MS = 60_000;
+let categoriesCache: { data: CategoryBackend[]; timestamp: number } | null = null;
+let categoriesInFlight: Promise<CategoryBackend[]> | null = null;
+
+function invalidateCategoriesCache(): void {
+  categoriesCache = null;
+}
+
 export const categoryService = {
   /**
    * Lấy danh sách toàn bộ danh mục sản phẩm từ Backend
    * GET /api/v1/categories
+   * Tích hợp deduplication in-flight và cache ngắn 60s tránh gọi trùng lặp khi mount nhiều component
    */
-  async getCategories(): Promise<CategoryBackend[]> {
-    const response = await requestGet<CategoryBackend[]>('/v1/categories', {
-      requiresAuth: false,
-    });
-    return (response as any)?.data || response;
+  async getCategories(bypassCache = false): Promise<CategoryBackend[]> {
+    if (!bypassCache && categoriesCache && Date.now() - categoriesCache.timestamp < CATEGORIES_CACHE_TTL_MS) {
+      return categoriesCache.data;
+    }
+    if (!bypassCache && categoriesInFlight) {
+      return categoriesInFlight;
+    }
+
+    const fetchPromise = (async () => {
+      try {
+        const response = await requestGet<CategoryBackend[]>('/v1/categories', {
+          requiresAuth: false,
+        });
+        const list = ((response as any)?.data || response) as CategoryBackend[];
+        if (Array.isArray(list)) {
+          categoriesCache = { data: list, timestamp: Date.now() };
+        }
+        return list;
+      } finally {
+        categoriesInFlight = null;
+      }
+    })();
+
+    if (!bypassCache) {
+      categoriesInFlight = fetchPromise;
+    }
+    return fetchPromise;
   },
 
   /**
@@ -46,6 +77,7 @@ export const categoryService = {
       body: JSON.stringify(data),
       requiresAuth: true,
     });
+    invalidateCategoriesCache();
     return (response as any)?.data || response;
   },
 
@@ -59,6 +91,7 @@ export const categoryService = {
       body: JSON.stringify(data),
       requiresAuth: true,
     });
+    invalidateCategoriesCache();
     return (response as any)?.data || response;
   },
 
@@ -71,6 +104,7 @@ export const categoryService = {
       method: 'DELETE',
       requiresAuth: true,
     });
+    invalidateCategoriesCache();
   },
 
   /**

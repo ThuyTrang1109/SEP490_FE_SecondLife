@@ -579,78 +579,78 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
     Number(summary?.underReviewCount ?? 0);
 
   return (
-    <div className="flex flex-col space-y-3">
+    <div className="flex flex-col space-y-2.5 min-w-0">
       {/* 1. Summary Strip — Actual Bank Flow vs Reconciliation */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 shrink-0">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-1">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
-            <span className="flex items-center gap-1.5">
-              <ArrowDownLeft className="w-3.5 h-3.5" />
-              <span>Tiền thực vào ngân hàng</span>
+            <span className="flex items-center gap-1.5 truncate">
+              <ArrowDownLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Tiền thực vào ngân hàng</span>
             </span>
           </div>
-          <div className="text-base font-black font-mono text-emerald-950">
+          <div className="text-base font-black font-mono tabular-nums text-emerald-950 truncate">
             {formatVND(actualBankInflow)}
           </div>
-          <div className="text-[10px] text-emerald-800/80">
-            Nạp ví SePay: <strong className="font-mono">{formatVND(userDepositInflow)}</strong>
+          <div className="text-[10px] text-emerald-800/80 truncate">
+            Nạp ví SePay: <strong className="font-mono tabular-nums">{formatVND(userDepositInflow)}</strong>
           </div>
         </div>
 
-        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3 space-y-1">
+        <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-2.5 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between text-[11px] font-bold text-rose-800">
-            <span className="flex items-center gap-1.5">
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>Tiền thực ra ngân hàng</span>
+            <span className="flex items-center gap-1.5 truncate">
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Tiền thực ra ngân hàng</span>
             </span>
           </div>
-          <div className="text-base font-black font-mono text-rose-950">
+          <div className="text-base font-black font-mono tabular-nums text-rose-950 truncate">
             {formatVND(actualBankOutflow)}
           </div>
           <div className="text-[10px] text-rose-800/90 space-y-0.5">
             <div className="flex flex-wrap gap-x-2">
               <span>
-                Rút tiền User: <strong className="font-mono">{formatVND(withdrawalOutflow)}</strong>
+                Rút tiền User: <strong className="font-mono tabular-nums">{formatVND(withdrawalOutflow)}</strong>
               </span>
               <span>
-                Lalamove: <strong className="font-mono">{formatVND(lalamoveOutflow)}</strong>
+                Lalamove: <strong className="font-mono tabular-nums">{formatVND(lalamoveOutflow)}</strong>
               </span>
             </div>
-            <div className="text-rose-700/80">
+            <div className="text-rose-700/80 truncate">
               {summary?.totalRecordedOutflowTransactions ?? 0} lệnh chi · Chờ chuyển:{' '}
-              <strong className="font-mono">{formatVND(Number(summary?.pendingWithdrawalLiability ?? 0))}</strong>
+              <strong className="font-mono tabular-nums">{formatVND(Number(summary?.pendingWithdrawalLiability ?? 0))}</strong>
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-1">
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-2.5 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
-            <span className="flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5" />
-              <span>Dòng tiền thuần ngân hàng</span>
+            <span className="flex items-center gap-1.5 truncate">
+              <Scale className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Dòng tiền thuần ngân hàng</span>
             </span>
           </div>
           <div
-            className={`text-base font-black font-mono ${
+            className={`text-base font-black font-mono tabular-nums truncate ${
               netBankFlow >= 0 ? 'text-indigo-950' : 'text-rose-700'
             }`}
           >
             {netBankFlow >= 0 ? '+' : ''}
             {formatVND(netBankFlow)}
           </div>
-          <div className="text-[10px] text-indigo-800/80">
+          <div className="text-[10px] text-indigo-800/80 truncate">
             Tiền thực vào − Tiền thực ra ngân hàng
           </div>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-1">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-2.5 space-y-0.5 min-w-0">
           <div className="flex items-center justify-between text-[11px] font-bold text-amber-900">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-              <span>Chờ đối soát / Sai lệch</span>
+            <span className="flex items-center gap-1.5 truncate">
+              <ShieldCheck className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span className="truncate">Chờ đối soát / Sai lệch</span>
             </span>
           </div>
-          <div className="text-base font-black font-mono text-amber-950">
+          <div className="text-base font-black font-mono tabular-nums text-amber-950">
             {attentionReconciliationCount} GD
           </div>
           <div className="text-[10px] text-amber-900/85 flex flex-wrap gap-x-2 gap-y-0.5">
@@ -668,30 +668,30 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
       </div>
 
       {/* 1b. Visual Cash Flow Diagram (Sơ đồ trực quan dòng tiền nguồn) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 sm:p-3.5 space-y-2.5 shrink-0">
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-3 space-y-2 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div className="w-6 h-6 rounded-lg bg-[#24263e] text-white flex items-center justify-center shrink-0">
               <Layers className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-xs font-extrabold text-slate-900 tracking-tight truncate">
                 Sơ đồ trực quan dòng tiền nguồn (Cash Flow Visualization)
               </h3>
-              <p className="text-[10.5px] text-slate-500">
+              <p className="text-[10.5px] text-slate-500 truncate">
                 Phân tách dòng tiền thực qua tài khoản ngân hàng với lớp kế toán ví nội bộ
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
             <Info className="w-3 h-3 text-slate-500" />
             <span>Dòng tiền thuần NH = Vào thực tế − Ra thực tế</span>
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-11 gap-2 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)_auto_minmax(0,1fr)] gap-2 items-stretch">
           {/* Cột 1: Tiền thực vào NH (Actual Bank Inflow) */}
-          <div className="lg:col-span-3 rounded-xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-emerald-50/30 p-3 flex flex-col justify-between space-y-2.5">
+          <div className="min-w-0 rounded-xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-emerald-50/30 p-2.5 flex flex-col justify-between space-y-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-900">
@@ -748,15 +748,15 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
           </div>
 
           {/* Arrow 1 -> 2 */}
-          <div className="lg:col-span-1 flex items-center justify-center py-0.5 lg:py-0">
-            <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center shadow-2xs">
-              <ArrowRight className="w-4 h-4 hidden lg:block text-emerald-600" />
-              <ArrowDown className="w-4 h-4 lg:hidden text-emerald-600" />
+          <div className="flex items-center justify-center py-0.5 lg:py-0">
+            <div className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center shadow-2xs">
+              <ArrowRight className="w-3.5 h-3.5 hidden lg:block text-emerald-600" />
+              <ArrowDown className="w-3.5 h-3.5 lg:hidden text-emerald-600" />
             </div>
           </div>
 
           {/* Cột 2: Trung tâm điều phối & Phân lớp kế toán */}
-          <div className="lg:col-span-3 rounded-xl border border-indigo-200/90 bg-gradient-to-br from-indigo-50/60 via-white to-slate-50/70 p-3 flex flex-col justify-between space-y-2.5">
+          <div className="min-w-0 rounded-xl border border-indigo-200/90 bg-gradient-to-br from-indigo-50/60 via-white to-slate-50/70 p-2.5 flex flex-col justify-between space-y-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-indigo-950">
@@ -845,15 +845,15 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
           </div>
 
           {/* Arrow 2 -> 3 */}
-          <div className="lg:col-span-1 flex items-center justify-center py-0.5 lg:py-0">
-            <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center shadow-2xs">
-              <ArrowRight className="w-4 h-4 hidden lg:block text-rose-600" />
-              <ArrowDown className="w-4 h-4 lg:hidden text-rose-600" />
+          <div className="flex items-center justify-center py-0.5 lg:py-0">
+            <div className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center shadow-2xs">
+              <ArrowRight className="w-3.5 h-3.5 hidden lg:block text-rose-600" />
+              <ArrowDown className="w-3.5 h-3.5 lg:hidden text-rose-600" />
             </div>
           </div>
 
           {/* Cột 3: Tiền thực ra NH (Actual Bank Outflow) */}
-          <div className="lg:col-span-3 rounded-xl border border-rose-200/90 bg-gradient-to-br from-rose-50/70 via-white to-orange-50/30 p-3 flex flex-col justify-between space-y-2.5">
+          <div className="min-w-0 rounded-xl border border-rose-200/90 bg-gradient-to-br from-rose-50/70 via-white to-orange-50/30 p-2.5 flex flex-col justify-between space-y-2">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-rose-900">
@@ -968,15 +968,15 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
       </div>
 
       {/* 2. Filters & Search Bar */}
-      <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2 text-xs shrink-0">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 text-xs shrink-0">
+        <div className="relative col-span-2 sm:col-span-2 lg:col-span-2 min-w-0">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm mã GD, SLWD-..., Bank Ref, chủ TK nhận..."
-            className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-[#24263e]"
+            placeholder="Tìm mã GD, SLWD-..., Bank Ref, chủ TK..."
+            className="w-full min-w-0 pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-[#24263e]"
           />
           {searchInput && (
             <button
@@ -995,7 +995,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setDirection(e.target.value as FundFlowDirection | 'ALL');
             setPage(0);
           }}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi chiều</option>
           <option value="INFLOW">Tiền vào</option>
@@ -1008,7 +1008,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setTransactionType(e.target.value as FundSourceTransactionType | 'ALL');
             setPage(0);
           }}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi loại GD</option>
           {(Object.keys(FUND_SOURCE_TRANSACTION_TYPE_LABELS) as FundSourceTransactionType[]).map(
@@ -1026,7 +1026,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setSourceAccountId(e.target.value);
             setPage(0);
           }}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 max-w-[190px]"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi tài khoản nguồn</option>
           {sourceAccounts.map((acc) => (
@@ -1042,7 +1042,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setRelatedRole(e.target.value);
             setPage(0);
           }}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi vai trò</option>
           <option value="BUYER">Người mua</option>
@@ -1056,7 +1056,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setReconciliationStatus(e.target.value as FundReconciliationStatus | 'ALL');
             setPage(0);
           }}
-          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700"
         >
           <option value="ALL">Mọi đối soát</option>
           {(Object.keys(FUND_RECONCILIATION_META) as FundReconciliationStatus[]).map((status) => (
@@ -1072,7 +1072,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
           onChange={(e) => setOrderIdInput(e.target.value)}
           placeholder="Lọc Order ID (UUID)..."
           title="Nhập chính xác UUID đơn hàng để lọc"
-          className="w-40 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#24263e]"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#24263e]"
         />
 
         <input
@@ -1081,7 +1081,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
           onChange={(e) => setBankNameInput(e.target.value)}
           placeholder="Lọc ngân hàng..."
           title="Lọc theo tên ngân hàng nguồn hoặc thụ hưởng"
-          className="w-36 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#24263e]"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#24263e]"
         />
 
         <input
@@ -1092,7 +1092,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setPage(0);
           }}
           title="Từ ngày"
-          className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
         />
         <input
           type="date"
@@ -1102,27 +1102,29 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             setPage(0);
           }}
           title="Đến ngày"
-          className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
+          className="w-full min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
         />
 
-        <button
-          type="button"
-          onClick={handleResetFilters}
-          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold inline-flex items-center gap-1 cursor-pointer"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Đặt lại</span>
-        </button>
+        <div className="col-span-2 sm:col-span-1 flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-bold inline-flex items-center justify-center gap-1 cursor-pointer truncate"
+          >
+            <RotateCcw className="w-3 h-3 shrink-0" />
+            <span className="truncate">Đặt lại</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleRefreshAll}
-          disabled={loading}
-          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3 h-3 text-[#c34c36] ${loading ? 'animate-spin' : ''}`} />
-          <span>Làm mới</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleRefreshAll}
+            disabled={loading}
+            className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 truncate"
+          >
+            <RefreshCw className={`w-3 h-3 text-[#c34c36] shrink-0 ${loading ? 'animate-spin' : ''}`} />
+            <span className="truncate">Làm mới</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -1163,160 +1165,250 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
             </div>
           </div>
         ) : (
-          <div className="w-full overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[10.5px] font-bold uppercase tracking-wider">
-                  <th className="py-2.5 px-3">Thời gian thực tế NH</th>
-                  <th className="py-2.5 px-3">Mã GD / Tham chiếu</th>
-                  <th className="py-2.5 px-3">Loại & Chiều</th>
-                  <th className="py-2.5 px-3">Tài khoản nguồn</th>
-                  <th className="py-2.5 px-3">Người nhận & Vai trò</th>
-                  <th className="py-2.5 px-3 text-right">Số tiền</th>
-                  <th className="py-2.5 px-3">NV xác nhận</th>
-                  <th className="py-2.5 px-3">Trạng thái CK / Đối soát</th>
-                  <th className="py-2.5 px-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions.map((tx) => {
-                  const recMeta = getReconciliationMeta(tx.reconciliationStatus);
-                  const isInflow = tx.direction === 'INFLOW';
-                  const primaryTime = tx.occurredAt || tx.transferredAt || tx.createdAt;
-                  const showRecordedNote = Boolean(
-                    tx.occurredAt && tx.createdAt && isDistinctTimestamp(tx.occurredAt, tx.createdAt),
-                  );
-                  return (
-                    <tr key={tx.id} className="hover:bg-slate-50/70 transition align-top">
-                      <td className="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-slate-700">
-                        <div className="font-semibold">
-                          {primaryTime ? new Date(primaryTime).toLocaleDateString('vi-VN') : '—'}
+          <>
+            {/* Mobile / Narrow Laptop (< xl): Responsive Cards */}
+            <div className="xl:hidden divide-y divide-slate-100">
+              {transactions.map((tx) => {
+                const recMeta = getReconciliationMeta(tx.reconciliationStatus);
+                const isInflow = tx.direction === 'INFLOW';
+                const primaryTime = tx.occurredAt || tx.transferredAt || tx.createdAt;
+                return (
+                  <div key={tx.id} className="p-3 space-y-2 hover:bg-slate-50/70 transition">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono font-bold text-xs text-slate-900 truncate">
+                          {tx.transactionCode}
                         </div>
-                        <div className="text-[10px] text-slate-500">
-                          {primaryTime ? new Date(primaryTime).toLocaleTimeString('vi-VN') : ''}
+                        <div className="text-[10.5px] font-mono text-slate-500">
+                          {primaryTime ? new Date(primaryTime).toLocaleString('vi-VN') : '—'}
                         </div>
-                        {showRecordedNote && (
-                          <div
-                            className="text-[9.5px] text-amber-700 font-sans mt-0.5 flex items-center gap-0.5"
-                            title={`Ghi nhận vào hệ thống lúc ${new Date(tx.createdAt).toLocaleString('vi-VN')}`}
-                          >
-                            <Clock className="w-2.5 h-2.5 shrink-0" />
-                            <span>Ghi sổ: {new Date(tx.createdAt).toLocaleDateString('vi-VN')}</span>
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-2.5 px-3 whitespace-nowrap font-mono">
-                        <div className="font-bold text-slate-900">{tx.transactionCode}</div>
-                        {tx.referenceCode && (
-                          <div className="text-[10.5px] text-indigo-700 font-semibold">
-                            {tx.referenceCode}
-                          </div>
-                        )}
-                        {tx.externalBankReference && (
-                          <div className="text-[10px] text-slate-500">
-                            Ref: {tx.externalBankReference}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                            isInflow
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-50 text-rose-800 border-rose-200'
-                          }`}
-                        >
-                          {isInflow ? (
-                            <ArrowDownLeft className="w-3 h-3" />
-                          ) : (
-                            <ArrowUpRight className="w-3 h-3" />
-                          )}
-                          <span>{isInflow ? 'Tiền vào' : 'Tiền ra'}</span>
-                        </span>
-                        <div className="text-[10.5px] text-slate-600 font-medium mt-0.5">
-                          {FUND_SOURCE_TRANSACTION_TYPE_LABELS[tx.transactionType] ||
-                            tx.transactionType}
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        {tx.sourceAccountId ? (
-                          <div>
-                            <div className="font-mono font-bold text-slate-900">
-                              {tx.sourceAccountCode || '—'}
-                            </div>
-                            <div className="text-[10.5px] text-slate-600">
-                              {tx.sourceBankName} · {tx.sourceAccountNumberMasked}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                            NOT_RECORDED
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-2.5 px-3 max-w-[180px]">
-                        <div
-                          className="font-semibold text-slate-900 truncate"
-                          title={tx.relatedUserName || tx.destinationAccountHolder || ''}
-                        >
-                          {tx.relatedUserName || tx.destinationAccountHolder || '—'}
-                        </div>
-                        <div className="text-[10px] text-indigo-700 font-bold">
-                          {tx.relatedUserRole
-                            ? ROLE_LABELS[tx.relatedUserRole.toUpperCase()] || tx.relatedUserRole
-                            : '—'}
-                        </div>
-                        {tx.destinationBankName && (
-                          <div className="text-[10px] text-slate-500 truncate">
-                            {tx.destinationBankName} · {tx.destinationAccountNumberMasked || ''}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap font-mono font-black">
-                        <span className={isInflow ? 'text-emerald-700' : 'text-[#c34c36]'}>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className={`font-mono font-black text-xs tabular-nums ${isInflow ? 'text-emerald-700' : 'text-[#c34c36]'}`}>
                           {isInflow ? '+' : '-'}
                           {formatVND(Number(tx.amount || 0))}
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border mt-0.5 ${recMeta.badgeClass}`}>
+                          {recMeta.label}
                         </span>
-                      </td>
+                      </div>
+                    </div>
 
-                      <td className="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-700">
-                        {tx.confirmedByStaffName || tx.acceptedByStaffName || '—'}
-                      </td>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] bg-slate-50/70 rounded-lg p-2">
+                      <div className="min-w-0">
+                        <span className="text-slate-400">Loại: </span>
+                        <span className="font-semibold text-slate-800">
+                          {FUND_SOURCE_TRANSACTION_TYPE_LABELS[tx.transactionType] || tx.transactionType}
+                        </span>
+                      </div>
+                      <div className="min-w-0 truncate">
+                        <span className="text-slate-400">Nguồn: </span>
+                        <span className="font-mono font-bold text-slate-800">
+                          {tx.sourceAccountCode || 'NOT_RECORDED'}
+                        </span>
+                      </div>
+                      <div className="min-w-0 truncate">
+                        <span className="text-slate-400">Đối tác: </span>
+                        <span className="font-semibold text-slate-800">
+                          {tx.relatedUserName || tx.destinationAccountHolder || '—'}
+                        </span>
+                      </div>
+                      <div className="min-w-0 truncate">
+                        <span className="text-slate-400">NV: </span>
+                        <span className="text-slate-700">
+                          {tx.confirmedByStaffName || tx.acceptedByStaffName || '—'}
+                        </span>
+                      </div>
+                    </div>
 
-                      <td className="py-2.5 px-3 whitespace-nowrap space-y-1">
-                        <div>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[10px] font-mono text-slate-500 truncate">
+                        {tx.referenceCode || ''} {tx.externalBankReference ? `· Ref: ${tx.externalBankReference}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void openTransactionDetail(tx.id)}
+                        className="px-2.5 py-1 rounded-lg bg-[#24263e] hover:bg-[#c34c36] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>Chi tiết</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop (xl+): Full-Width Fit-to-Screen Table (no horizontal overflow) */}
+            <div className="hidden xl:block w-full">
+              <table className="w-full table-fixed text-left text-[11.5px] border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[10px] font-bold uppercase tracking-wide leading-tight">
+                    <th className="py-2 px-2 w-[9%]">Thời gian NH</th>
+                    <th className="py-2 px-2 w-[16%]">Mã GD / Tham chiếu</th>
+                    <th className="py-2 px-2 w-[12%]">Loại &amp; Chiều</th>
+                    <th className="py-2 px-2 w-[14%]">Tài khoản nguồn</th>
+                    <th className="py-2 px-2 w-[13%]">Người nhận &amp; Vai trò</th>
+                    <th className="py-2 px-2 w-[10%] text-right">Số tiền</th>
+                    <th className="py-2 px-2 w-[8%]">NV xác nhận</th>
+                    <th className="py-2 px-2 w-[11%]">Trạng thái CK / ĐS</th>
+                    <th className="py-2 px-2 w-[7%] text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {transactions.map((tx) => {
+                    const recMeta = getReconciliationMeta(tx.reconciliationStatus);
+                    const isInflow = tx.direction === 'INFLOW';
+                    const primaryTime = tx.occurredAt || tx.transferredAt || tx.createdAt;
+                    const showRecordedNote = Boolean(
+                      tx.occurredAt && tx.createdAt && isDistinctTimestamp(tx.occurredAt, tx.createdAt),
+                    );
+                    const sourceDetail = `${tx.sourceBankName || ''} · ${tx.sourceAccountNumberMasked || ''}`;
+                    return (
+                      <tr key={tx.id} className="hover:bg-slate-50/70 transition align-top">
+                        <td className="py-2 px-2 font-mono text-[10.5px] text-slate-700 min-w-0">
+                          <div className="font-semibold truncate">
+                            {primaryTime ? new Date(primaryTime).toLocaleDateString('vi-VN') : '—'}
+                          </div>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {primaryTime ? new Date(primaryTime).toLocaleTimeString('vi-VN') : ''}
+                          </div>
+                          {showRecordedNote && (
+                            <div
+                              className="text-[9.5px] text-amber-700 font-sans mt-0.5 flex items-center gap-0.5 truncate"
+                              title={`Ghi nhận vào hệ thống lúc ${new Date(tx.createdAt).toLocaleString('vi-VN')}`}
+                            >
+                              <Clock className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate">Ghi sổ: {new Date(tx.createdAt).toLocaleDateString('vi-VN')}</span>
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-2 px-2 font-mono min-w-0">
+                          <div className="font-bold text-slate-900 truncate" title={tx.transactionCode}>
+                            {tx.transactionCode}
+                          </div>
+                          {tx.referenceCode && (
+                            <div className="text-[10px] text-indigo-700 font-semibold truncate" title={tx.referenceCode}>
+                              {tx.referenceCode}
+                            </div>
+                          )}
+                          {tx.externalBankReference && (
+                            <div className="text-[9.5px] text-slate-500 truncate" title={`Ref: ${tx.externalBankReference}`}>
+                              Ref: {tx.externalBankReference}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-2 px-2 min-w-0">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${recMeta.badgeClass}`}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold border ${
+                              isInflow
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-rose-50 text-rose-800 border-rose-200'
+                            }`}
                           >
-                            {recMeta.label}
+                            {isInflow ? (
+                              <ArrowDownLeft className="w-2.5 h-2.5 shrink-0" />
+                            ) : (
+                              <ArrowUpRight className="w-2.5 h-2.5 shrink-0" />
+                            )}
+                            <span>{isInflow ? 'Tiền vào' : 'Tiền ra'}</span>
                           </span>
-                        </div>
-                        <div className="text-[10px] text-slate-500 font-mono">
-                          CK: {tx.transferStatus}
-                        </div>
-                      </td>
+                          <div className="text-[10px] text-slate-600 font-medium mt-0.5 leading-snug break-words">
+                            {FUND_SOURCE_TRANSACTION_TYPE_LABELS[tx.transactionType] ||
+                              tx.transactionType}
+                          </div>
+                        </td>
 
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void openTransactionDetail(tx.id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#24263e] hover:bg-[#c34c36] text-white text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>Chi tiết</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <td className="py-2 px-2 min-w-0">
+                          {tx.sourceAccountId ? (
+                            <div className="min-w-0">
+                              <div className="font-mono font-bold text-slate-900 truncate" title={tx.sourceAccountCode || ''}>
+                                {tx.sourceAccountCode || '—'}
+                              </div>
+                              <div className="text-[10px] text-slate-600 truncate" title={sourceDetail}>
+                                {sourceDetail}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                              NOT_RECORDED
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="py-2 px-2 min-w-0">
+                          <div
+                            className="font-semibold text-slate-900 truncate"
+                            title={tx.relatedUserName || tx.destinationAccountHolder || ''}
+                          >
+                            {tx.relatedUserName || tx.destinationAccountHolder || '—'}
+                          </div>
+                          <div className="text-[10px] text-indigo-700 font-bold truncate">
+                            {tx.relatedUserRole
+                              ? ROLE_LABELS[tx.relatedUserRole.toUpperCase()] || tx.relatedUserRole
+                              : '—'}
+                          </div>
+                          {tx.destinationBankName && (
+                            <div
+                              className="text-[9.5px] text-slate-500 truncate"
+                              title={`${tx.destinationBankName} · ${tx.destinationAccountNumberMasked || ''}`}
+                            >
+                              {tx.destinationBankName} · {tx.destinationAccountNumberMasked || ''}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-2 px-2 text-right font-mono font-black tabular-nums min-w-0">
+                          <span className={`block truncate ${isInflow ? 'text-emerald-700' : 'text-[#c34c36]'}`}>
+                            {isInflow ? '+' : '-'}
+                            {formatVND(Number(tx.amount || 0))}
+                          </span>
+                        </td>
+
+                        <td className="py-2 px-2 text-[10.5px] text-slate-700 min-w-0">
+                          <div
+                            className="truncate"
+                            title={tx.confirmedByStaffName || tx.acceptedByStaffName || ''}
+                          >
+                            {tx.confirmedByStaffName || tx.acceptedByStaffName || '—'}
+                          </div>
+                        </td>
+
+                        <td className="py-2 px-2 space-y-0.5 min-w-0">
+                          <div>
+                            <span
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold border max-w-full truncate ${recMeta.badgeClass}`}
+                              title={recMeta.label}
+                            >
+                              {recMeta.label}
+                            </span>
+                          </div>
+                          <div className="text-[9.5px] text-slate-500 font-mono truncate" title={`CK: ${tx.transferStatus}`}>
+                            CK: {tx.transferStatus}
+                          </div>
+                        </td>
+
+                        <td className="py-2 px-2 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => void openTransactionDetail(tx.id)}
+                            className="px-2 py-1 rounded-lg bg-[#24263e] hover:bg-[#c34c36] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Xem chi tiết giao dịch"
+                          >
+                            <Eye className="w-3 h-3 shrink-0" />
+                            <span className="hidden 2xl:inline">Chi tiết</span>
+                            <span className="2xl:hidden">Xem</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* Pagination Footer */}

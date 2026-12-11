@@ -25,9 +25,9 @@ export const Appliance3DViewer: React.FC<Appliance3DViewerProps> = ({
     camera.position.set(0, 0.05, 4.4);
 
     // 2. WebGL Renderer với Tone Mapping & Bóng đổ mềm
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -41,8 +41,8 @@ export const Appliance3DViewer: React.FC<Appliance3DViewerProps> = ({
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
     keyLight.position.set(3, 4, 3);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.mapSize.width = 512;
+    keyLight.shadow.mapSize.height = 512;
     keyLight.shadow.bias = -0.0003;
     scene.add(keyLight);
 
@@ -195,9 +195,15 @@ export const Appliance3DViewer: React.FC<Appliance3DViewerProps> = ({
     window.addEventListener('mouseup', onMouseUp);
     dom.addEventListener('wheel', onWheel, { passive: false });
 
-    // 7. Render Loop
-    let animId: number;
+    // 7. Render Loop (pauses automatically when offscreen or tab hidden)
+    let animId: number | null = null;
+    let isVisible = true;
+
     const animate = () => {
+      if (!isVisible || document.hidden) {
+        animId = null;
+        return;
+      }
       animId = requestAnimationFrame(animate);
 
       if (autoRotate && !isDragging) {
@@ -215,7 +221,45 @@ export const Appliance3DViewer: React.FC<Appliance3DViewerProps> = ({
 
       renderer.render(scene, camera);
     };
-    animate();
+
+    const startLoop = () => {
+      if (animId === null && isVisible && !document.hidden) {
+        animate();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (animId !== null) {
+          cancelAnimationFrame(animId);
+          animId = null;
+        }
+      } else {
+        startLoop();
+      }
+    };
+
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              isVisible = Boolean(entry?.isIntersecting);
+              if (isVisible) {
+                startLoop();
+              } else if (animId !== null) {
+                cancelAnimationFrame(animId);
+                animId = null;
+              }
+            },
+            { threshold: 0.05 },
+          )
+        : null;
+    visibilityObserver?.observe(container);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    // Render one initial frame immediately, then loop while visible
+    renderer.render(scene, camera);
+    startLoop();
 
     // Resize Observer
     const resizeObserver = new ResizeObserver((entries) => {
@@ -231,7 +275,9 @@ export const Appliance3DViewer: React.FC<Appliance3DViewerProps> = ({
     resizeObserver.observe(container);
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId !== null) cancelAnimationFrame(animId);
+      visibilityObserver?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       resizeObserver.disconnect();
       dom.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);

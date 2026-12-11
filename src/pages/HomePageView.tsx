@@ -14,9 +14,8 @@ import {
   Store
 } from 'lucide-react';
 import { Language, UserRole } from '../types';
-import { CountUp } from '../components/react-bits/CountUp';
 import { soundFx } from '../utils/soundEffects';
-import { Appliance3DViewer } from '../components/3d/Appliance3DViewer';
+import { LazyAppliance3DViewer } from '../components/3d/LazyAppliance3DViewer';
 import logoImg from '../assets/logo.png';
 
 interface HomePageViewProps {
@@ -174,26 +173,26 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  <CountUp to={3} duration={1} />
+                  {lang === 'vi' ? 'Chuyên nghiệp' : 'Certified'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Trung tâm kiểm định' : 'Flagship Hubs'}
+                  {lang === 'vi' ? 'Trung tâm kiểm định' : 'Inspection Centers'}
                 </div>
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  &lt; <CountUp to={3} duration={1.5} />%
+                  {lang === 'vi' ? 'Thông minh' : 'Smart AI'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Sai số giá AI' : 'AI Deviation'}
+                  {lang === 'vi' ? 'Định giá hỗ trợ AI' : 'AI Price Valuation'}
                 </div>
               </div>
               <div>
                 <div className="text-lg sm:text-xl font-black text-[#24263e]">
-                  <CountUp to={24} duration={1.2} />h
+                  {lang === 'vi' ? 'Minh bạch' : 'Verified'}
                 </div>
                 <div className="text-[11px] text-[#24263e]/70 font-semibold mt-0.5">
-                  {lang === 'vi' ? 'Kiểm định trung tâm kiểm định' : 'Inspection Time'}
+                  {lang === 'vi' ? 'Tem niêm phong điện tử' : 'Digital Tamper Seal'}
                 </div>
               </div>
             </div>
@@ -201,7 +200,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
 
           {/* 2. CHÍNH LÀ CHỖ NÀY: Khoảng trống ở giữa nhúng Appliance3DViewer */}
           <div className="flex-1 w-full h-[360px] sm:h-[430px] mx-0 lg:mx-4 relative flex items-center justify-center z-10">
-            <Appliance3DViewer type={heroAppliance} autoRotate={autoRotate} />
+            <LazyAppliance3DViewer type={heroAppliance} autoRotate={autoRotate} />
           </div>
 
           {/* 3. Thẻ thông tin SecondLife Hub bên phải */}

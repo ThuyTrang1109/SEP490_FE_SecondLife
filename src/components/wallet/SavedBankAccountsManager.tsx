@@ -266,7 +266,7 @@ export const SavedBankAccountsManager: React.FC<SavedBankAccountsManagerProps> =
                 Đang khóa bảo vệ
               </span>
               <span className="text-xs font-black text-slate-900">
-                {primaryAccount.bankName} ({primaryAccount.bankCode})
+                {primaryAccount.bankName}
               </span>
             </div>
             <div className="text-sm font-mono font-black text-slate-800 tracking-wide">
@@ -410,7 +410,7 @@ export const SavedBankAccountsManager: React.FC<SavedBankAccountsManagerProps> =
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Ngân hàng:</span>
                 <strong className="text-slate-900">
-                  {pendingSubmit.bankName} ({pendingSubmit.bankCode})
+                  {pendingSubmit.bankName}
                 </strong>
               </div>
               <div className="flex justify-between gap-2">

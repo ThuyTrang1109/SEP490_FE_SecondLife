@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Camera,
-  CreditCard,
   FileCheck,
   Edit3,
   ArrowRight,
@@ -42,15 +41,7 @@ import { LiveFaceScannerModal, VnptEkycResultData } from './LiveFaceScannerModal
 import { PolicyModal } from './PolicyModal';
 import { policyService, PolicyVersionDto } from '../../services/policyService';
 import { LalamoveAddressPicker } from '../common/LalamoveAddressPicker';
-import { VietQrBankPicker } from '../common/VietQrBankPicker';
 import { SellerCelebrationOverlay } from '../common/SellerCelebrationOverlay';
-import {
-  BANK_ACCOUNT_NUMBER_MAX_LENGTH,
-  BANK_ACCOUNT_NUMBER_MIN_LENGTH,
-  sanitizeBankAccountHolder,
-  sanitizeBankAccountNumber,
-  validateBankAccountFields,
-} from '../../utils/bankAccountValidation';
 
 interface SellerRegistrationModalProps {
   isOpen: boolean;
@@ -132,15 +123,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
     currentUser.pickupAddress || currentUser.address || ''
   );
   const [idCardNumber, setIdCardNumber] = useState(currentUser.idCardNumber || '');
-  const [sellerBankName, setSellerBankName] = useState(
-    currentUser.bankAccount?.bankName || ''
-  );
-  const [sellerAccountNumber, setSellerAccountNumber] = useState(
-    sanitizeBankAccountNumber(currentUser.bankAccount?.accountNumber || '')
-  );
-  const [sellerAccountHolder, setSellerAccountHolder] = useState(
-    sanitizeBankAccountHolder(currentUser.bankAccount?.accountHolder || currentUser.name || '')
-  );
   const [sellerProductTypes, setSellerProductTypes] = useState(
     currentUser.productTypes || ''
   );
@@ -391,16 +373,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
           ? 'Vui lòng ghim vị trí kho trên bản đồ (hoặc bấm "Dùng vị trí hiện tại của tôi") để hoàn tất Bước 2.'
           : 'Please pin warehouse location on map to complete Step 2.'
       );
-      return false;
-    }
-    const bankError = validateBankAccountFields({
-      bankName: sellerBankName,
-      accountNumber: sellerAccountNumber,
-      accountHolder: sellerAccountHolder,
-      lang,
-    });
-    if (bankError) {
-      setErrorMsg(bankError);
       return false;
     }
     return true;
@@ -853,9 +825,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
         }
         if (d.selectedWardId) setSelectedWardId(d.selectedWardId);
         if (d.idCardNumber) setIdCardNumber(d.idCardNumber);
-        if (d.sellerBankName) setSellerBankName(d.sellerBankName);
-        if (d.sellerAccountNumber) setSellerAccountNumber(sanitizeBankAccountNumber(d.sellerAccountNumber));
-        if (d.sellerAccountHolder) setSellerAccountHolder(sanitizeBankAccountHolder(d.sellerAccountHolder));
         if (d.docFrontUrl) {
           setDocFrontUrl(d.docFrontUrl);
           setFrontPreview(d.docFrontUrl);
@@ -885,13 +854,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
       setSellerPhone((prev) => prev?.trim() ? prev : (currentUser.phone || ''));
       setPickupAddress((prev) => prev?.trim() ? prev : (currentUser.pickupAddress || currentUser.address || ''));
       if (currentUser.idCardNumber) setIdCardNumber((prev) => prev?.trim() ? prev : currentUser.idCardNumber);
-      if (currentUser.bankAccount?.bankName) setSellerBankName((prev) => prev?.trim() ? prev : currentUser.bankAccount.bankName);
-      if (currentUser.bankAccount?.accountNumber) {
-        setSellerAccountNumber((prev) => prev?.trim() ? prev : sanitizeBankAccountNumber(currentUser.bankAccount.accountNumber));
-      }
-      if (currentUser.bankAccount?.accountHolder) {
-        setSellerAccountHolder((prev) => prev?.trim() ? prev : sanitizeBankAccountHolder(currentUser.bankAccount.accountHolder));
-      }
     }
   }, [isOpen, DRAFT_KEY]);
 
@@ -907,9 +869,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
         selectedProvinceId,
         selectedWardId,
         idCardNumber,
-        sellerBankName,
-        sellerAccountNumber,
-        sellerAccountHolder,
         docFrontUrl,
         frontPreview: frontPreview?.startsWith('http') || frontPreview?.startsWith('data:') ? frontPreview : '',
         docBackUrl,
@@ -929,9 +888,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
     selectedProvinceId,
     selectedWardId,
     idCardNumber,
-    sellerBankName,
-    sellerAccountNumber,
-    sellerAccountHolder,
     docFrontUrl,
     frontPreview,
     docBackUrl,
@@ -1238,11 +1194,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
           latitude: savedPickupLat,
           longitude: savedPickupLng,
           idCardNumber: idCardNumber.trim(),
-          bankAccount: {
-            bankName: sellerBankName.trim(),
-            accountNumber: sellerAccountNumber.trim(),
-            accountHolder: sellerAccountHolder.trim(),
-          },
         };
 
         setShowForm(false);
@@ -1531,11 +1482,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
           phone: sellerPhone.trim(),
           pickupAddress: pickupAddress.trim(),
           idCardNumber: idCardNumber.trim(),
-          bankAccount: {
-            bankName: sellerBankName,
-            accountNumber: sellerAccountNumber,
-            accountHolder: sellerAccountHolder,
-          },
           kycStatus: 'pending',
         };
         onUpdateProfile(updated);
@@ -1837,13 +1783,9 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
                   <span className="text-[10px] text-slate-400 block mb-0.5 font-bold uppercase">{lang === 'vi' ? 'Địa chỉ kho bưu tá lấy hàng' : 'Courier pickup warehouse address'}</span>
                   <span className="font-medium text-slate-800">{currentUser.pickupAddress || pickupAddress}</span>
                 </div>
-                <div className="p-3 bg-white rounded-2xl border border-gray-200/80 shadow-xs">
+                <div className="p-3 bg-white rounded-2xl border border-gray-200/80 shadow-xs sm:col-span-2">
                   <span className="text-[10px] text-slate-400 block mb-0.5 font-bold uppercase">{lang === 'vi' ? 'Số CCCD định danh' : 'Citizen ID number'}</span>
                   <span className="font-bold text-slate-800">{currentUser.idCardNumber || idCardNumber}</span>
-                </div>
-                <div className="p-3 bg-white rounded-2xl border border-gray-200/80 shadow-xs">
-                  <span className="text-[10px] text-slate-400 block mb-0.5 font-bold uppercase">{lang === 'vi' ? 'Tài khoản nhận tiền Escrow' : 'Escrow payout account'}</span>
-                  <span className="font-bold text-slate-800">{sellerBankName} - {sellerAccountNumber}</span>
                 </div>
               </div>
 
@@ -2381,52 +2323,6 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
                         : (lang === 'vi' ? 'Hồ sơ chưa có địa chỉ. Bấm "Dùng vị trí hiện tại" hoặc nhấp vào bản đồ để định vị kho lấy hàng.' : 'No profile address. Click "Use Current Location" or pick on map.')
                     }
                   />
-
-                  {!isApprovedSeller && (
-                    <section className="space-y-2.5 rounded-2xl border border-gray-200 bg-white p-3">
-                      <h6 className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                        <CreditCard aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#24263e]" />
-                        {lang === 'vi' ? 'Tài khoản ngân hàng nhận tiền bán (Giải ngân Escrow)' : 'Bank Account for Escrow Payout'}
-                      </h6>
-                      <VietQrBankPicker value={sellerBankName} onChange={setSellerBankName} lang={lang} />
-                      <div className="grid gap-2.5 sm:grid-cols-2">
-                        <label className="block">
-                          <span className="mb-1 flex items-center justify-between text-[10px] font-bold text-slate-600">
-                            <span>{lang === 'vi' ? 'Số tài khoản' : 'Account number'}</span>
-                            <span className="font-semibold text-slate-400 tabular-nums">
-                              {sellerAccountNumber.length}/{BANK_ACCOUNT_NUMBER_MAX_LENGTH}
-                            </span>
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            minLength={BANK_ACCOUNT_NUMBER_MIN_LENGTH}
-                            maxLength={BANK_ACCOUNT_NUMBER_MAX_LENGTH}
-                            value={sellerAccountNumber}
-                            onChange={(e) => setSellerAccountNumber(sanitizeBankAccountNumber(e.target.value))}
-                            placeholder={lang === 'vi' ? 'Nhập 8–16 chữ số...' : '8–16 digits'}
-                            className="min-h-9 w-full rounded-lg border border-gray-200 px-2.5 py-1.5 font-mono text-xs outline-none focus:border-[#c34c36]"
-                          />
-                          <span className="mt-1 block text-[10px] text-slate-400">
-                            {lang === 'vi' ? 'Chỉ nhập số, từ 8 đến 16 chữ số.' : 'Digits only, 8 to 16 digits.'}
-                          </span>
-                        </label>
-                        <label className="block">
-                          <span className="mb-1 block text-[10px] font-bold text-slate-600">{lang === 'vi' ? 'Chủ tài khoản' : 'Account holder'}</span>
-                          <input
-                            type="text"
-                            value={sellerAccountHolder}
-                            onChange={(e) => setSellerAccountHolder(sanitizeBankAccountHolder(e.target.value))}
-                            placeholder={sanitizeBankAccountHolder(currentUser.name || '') || (lang === 'vi' ? 'NGUYEN VAN A' : 'ACCOUNT HOLDER NAME')}
-                            className="min-h-9 w-full rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs uppercase outline-none focus:border-[#c34c36]"
-                          />
-                          <span className="mt-1 block text-[10px] text-slate-400">
-                            {lang === 'vi' ? 'Tự động in hoa, chỉ chữ không dấu, không ký tự đặc biệt.' : 'Auto uppercase, unaccented letters only.'}
-                          </span>
-                        </label>
-                      </div>
-                    </section>
-                  )}
 
                   {/* Inline Error & Success Feedback */}
                   {errorMsg && (

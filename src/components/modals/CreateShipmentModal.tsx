@@ -809,7 +809,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-emerald-100 shadow-2xs text-[11px]">
                   <span className="font-bold text-emerald-700 shrink-0">Kỹ thuật viên:</span>
                   <span className="leading-snug">
-                    Đã hoàn tất đo kiểm 5 bước tại nhà người bán và dán tem niêm phong đạt chuẩn SecondLife.
+                    Đã hoàn tất đo kiểm kỹ thuật tại nhà người bán và dán tem niêm phong đạt chuẩn SecondLife.
                   </span>
                 </div>
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-emerald-100 shadow-2xs text-[11px]">

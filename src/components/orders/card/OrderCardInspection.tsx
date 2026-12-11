@@ -759,7 +759,7 @@ export function OrderCardInspection({
                                       : 'Passed inspection with seal applied. Hub dispatches directly to buyer.')
                                     : (lang === 'vi'
                                       ? 'Sau khi kỹ thuật viên Trung tâm kiểm định kiểm định ĐẠT các bước, Trung tâm kiểm định sẽ tự động chuyển phát tiếp đến tận tay người mua.'
-                                      : 'Once item passes 48-step Hub inspection and seal is applied, Hub dispatches package directly to buyer.')}
+                                      : 'Once item passes Hub inspection and seal is applied, Hub dispatches package directly to buyer.')}
                       </div>
                     </div>
                   </div>

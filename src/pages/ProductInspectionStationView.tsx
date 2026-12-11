@@ -1334,39 +1334,39 @@ export const ProductInspectionStationView: React.FC<ProductInspectionStationView
       desc: isAtCenterOrder ? 'Ảnh chụp hiện trạng máy' : 'Ảnh hiện trạng & vi mạch',
       icon: Camera,
     },
-    { key: 'verdict', title: '5. Rà soát & Kết luận', desc: 'Tổng quan đánh giá & Ký số', icon: ShieldCheck },
+    { key: 'verdict', title: '5. Rà soát & Kết luận', desc: 'Tổng quan đánh giá & Ký', icon: ShieldCheck },
   ];
 
   // Thứ tự bắt buộc tuần tự 5 bước
-const INTAKE_NOTE_MAX = 100;
-const EXTERIOR_NOTE_MAX = 300;
-const INSPECTOR_NOTE_MAX = 300;
-const CHECKLIST_NOTE_MIN_ON_FAIL = 10;
-const CHECKLIST_NOTE_MIN_ON_PASS = 3;
-const CHECKLIST_NOTE_MAX = 300;
+  const INTAKE_NOTE_MAX = 100;
+  const EXTERIOR_NOTE_MAX = 300;
+  const INSPECTOR_NOTE_MAX = 300;
+  const CHECKLIST_NOTE_MIN_ON_FAIL = 10;
+  const CHECKLIST_NOTE_MIN_ON_PASS = 3;
+  const CHECKLIST_NOTE_MAX = 300;
 
-function getEvaluatedChecklistItems(items: InspectionChecklistItem[]): InspectionChecklistItem[] {
-  return items.filter((item) => item.status === 'pass' || item.status === 'fail');
-}
+  function getEvaluatedChecklistItems(items: InspectionChecklistItem[]): InspectionChecklistItem[] {
+    return items.filter((item) => item.status === 'pass' || item.status === 'fail');
+  }
 
-function getChecklistNoteError(item: Pick<InspectionChecklistItem, 'status' | 'testedValue'>): string | null {
-  const trimmed = (item.testedValue || '').trim();
-  if (trimmed.length > CHECKLIST_NOTE_MAX) {
-    return `Đánh giá thực tế tối đa ${CHECKLIST_NOTE_MAX} ký tự.`;
+  function getChecklistNoteError(item: Pick<InspectionChecklistItem, 'status' | 'testedValue'>): string | null {
+    const trimmed = (item.testedValue || '').trim();
+    if (trimmed.length > CHECKLIST_NOTE_MAX) {
+      return `Đánh giá thực tế tối đa ${CHECKLIST_NOTE_MAX} ký tự.`;
+    }
+    if (item.status === 'pending' && trimmed.length > 0) {
+      return 'Vui lòng chọn ĐẠT hoặc LỖI nếu nhập đánh giá thực tế cho tiêu chí này.';
+    }
+    if (item.status === 'fail' && trimmed.length < CHECKLIST_NOTE_MIN_ON_FAIL) {
+      return `Tiêu chí LỖI bắt buộc mô tả cụ thể tối thiểu ${CHECKLIST_NOTE_MIN_ON_FAIL} ký tự.`;
+    }
+    if (item.status === 'pass' && trimmed.length > 0 && trimmed.length < CHECKLIST_NOTE_MIN_ON_PASS) {
+      return `Nếu nhập đánh giá thực tế, vui lòng nhập tối thiểu ${CHECKLIST_NOTE_MIN_ON_PASS} ký tự.`;
+    }
+    return null;
   }
-  if (item.status === 'pending' && trimmed.length > 0) {
-    return 'Vui lòng chọn ĐẠT hoặc LỖI nếu nhập đánh giá thực tế cho tiêu chí này.';
-  }
-  if (item.status === 'fail' && trimmed.length < CHECKLIST_NOTE_MIN_ON_FAIL) {
-    return `Tiêu chí LỖI bắt buộc mô tả cụ thể tối thiểu ${CHECKLIST_NOTE_MIN_ON_FAIL} ký tự.`;
-  }
-  if (item.status === 'pass' && trimmed.length > 0 && trimmed.length < CHECKLIST_NOTE_MIN_ON_PASS) {
-    return `Nếu nhập đánh giá thực tế, vui lòng nhập tối thiểu ${CHECKLIST_NOTE_MIN_ON_PASS} ký tự.`;
-  }
-  return null;
-}
 
-const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs', 'verdict'];
+  const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs', 'verdict'];
 
   // Bước cao nhất đã mở khóa cho đơn hàng hiện tại (0: intake, 1: exterior, 2: technical, 3: proofs, 4: verdict)
   const [maxReachedStepIndex, setMaxReachedStepIndex] = useState<number>(0);
@@ -1428,18 +1428,18 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
         return;
       }
       if (!validateChecklistNotes()) return;
-    if (accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
-      notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
-      return;
-    }
-    if (exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
-      notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
-      return;
-    }
-    if (inspectorNotes.trim().length > INSPECTOR_NOTE_MAX) {
-      notify(`Ghi chú kết luận chi tiết tối đa ${INSPECTOR_NOTE_MAX} ký tự.`, true);
-      return;
-    }
+      if (accessoriesNote.trim().length > INTAKE_NOTE_MAX) {
+        notify(`Phụ kiện đi kèm & ghi chú tiếp nhận tối đa ${INTAKE_NOTE_MAX} ký tự.`, true);
+        return;
+      }
+      if (exteriorNotes.trim().length > EXTERIOR_NOTE_MAX) {
+        notify(`Mô tả chi tiết ngoại quan tối đa ${EXTERIOR_NOTE_MAX} ký tự.`, true);
+        return;
+      }
+      if (inspectorNotes.trim().length > INSPECTOR_NOTE_MAX) {
+        notify(`Ghi chú kết luận chi tiết tối đa ${INSPECTOR_NOTE_MAX} ký tự.`, true);
+        return;
+      }
     }
 
     if (nextStep === 'verdict' && !requireUploadedEvidence()) return;
@@ -1780,7 +1780,7 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                         </span>
                       </div>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Kỹ thuật viên đã hoàn thành biên bản kiểm tra và ký số phát hành. Hồ sơ hiện ở chế độ chỉ đọc.
+                        Kỹ thuật viên đã hoàn thành biên bản kiểm tra và ký phát hành. Hồ sơ hiện ở chế độ chỉ đọc.
                       </p>
                     </div>
                   </div>
@@ -2409,7 +2409,7 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                   <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 flex items-start gap-3 text-xs text-blue-900">
                     <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong>Bước 3 - kiểm định kỹ thuật & bo mạch phòng Lab:</strong> Thử tải điện áp, máy nén, cảm biến nhiệt, motor truyền động và đo đạc chỉ số vận hành thực tế.
+                      <strong>Bước 3 - Kiểm định kỹ thuật & bo mạch phòng Lab:</strong> Thử tải điện áp, máy nén, cảm biến nhiệt, motor truyền động và đo đạc chỉ số vận hành thực tế.
                     </div>
                   </div>
 
@@ -2604,11 +2604,11 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                     <div>
                       {isAtCenterOrder ? (
                         <>
-                          <strong>Bước 4 - ảnh bằng chứng hiện trạng tại trung tâm kiểm định:</strong> Chụp và tải lên từ 1 đến 10 ảnh hiện trạng máy (ảnh toàn cảnh, chi tiết linh kiện, số serial nếu có) trực tiếp tại Trạm kiểm định.
+                          <strong>Bước 4 - Ảnh bằng chứng hiện trạng tại trung tâm kiểm định:</strong> Chụp và tải lên từ 1 đến 10 ảnh hiện trạng máy (ảnh toàn cảnh, chi tiết linh kiện, số serial nếu có) trực tiếp tại Trạm kiểm định.
                         </>
                       ) : (
                         <>
-                          <strong>Bước 4 - ảnh bằng chứng hiện trạng & vi mạch:</strong> Chụp ảnh hiện trạng máy, chi tiết linh kiện và ảnh chụp thực tế theo tiêu chuẩn SecondLife.
+                          <strong>Bước 4 - Ảnh bằng chứng hiện trạng & vi mạch:</strong> Chụp ảnh hiện trạng máy, chi tiết linh kiện và ảnh chụp thực tế theo tiêu chuẩn SecondLife.
                         </>
                       )}
                     </div>
@@ -2773,7 +2773,7 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                   <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200 flex items-start gap-3 text-xs text-blue-900">
                     <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong>Bước 5 - Rà soát tổng quan & Kết luận:</strong> Kiểm tra lại toàn bộ thông tin đã đánh giá từ Bước 1 đến Bước 4 trước khi ký số điện tử để cấp Chứng thư giám định cho đơn hàng.
+                      <strong>Bước 5 - Rà soát tổng quan & Kết luận:</strong> Kiểm tra lại toàn bộ thông tin đã đánh giá từ Bước 1 đến Bước 4 trước khi ký điện tử để cấp Chứng thư giám định cho đơn hàng.
                     </div>
                   </div>
 
@@ -2787,7 +2787,7 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                             : 'Đơn hàng đã có kết quả kiểm định chính thức & niêm phong số hóa'}
                         </strong>
                         <span className="text-[11px] text-emerald-800">
-                          Hồ sơ và kết quả đo kiểm đã được ký số phát hành chứng thư. Không được phép chỉnh sửa hoặc thẩm định lại.
+                          Hồ sơ và kết quả đo kiểm đã được ký phát hành chứng thư. Không được phép chỉnh sửa hoặc thẩm định lại.
                         </span>
                       </div>
                     </div>
@@ -2928,13 +2928,12 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                                 )}
                               </div>
                               <span
-                                className={`shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] border ${
-                                  item.status === 'pass'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                    : item.status === 'fail'
-                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                                }`}
+                                className={`shrink-0 px-2 py-0.5 rounded-md font-bold text-[10px] border ${item.status === 'pass'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : item.status === 'fail'
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                  }`}
                               >
                                 {item.status === 'pass' ? 'ĐẠT' : item.status === 'fail' ? 'LỖI' : 'Chưa đánh giá'}
                               </span>
@@ -3124,8 +3123,8 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
 
                   {/* Digital signature & Seal check */}
                   <div className={`p-4 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${!isDigitalSigned
-                      ? 'bg-amber-50/50 border-amber-300 ring-1 ring-amber-200'
-                      : 'bg-emerald-50/30 border-emerald-300'
+                    ? 'bg-amber-50/50 border-amber-300 ring-1 ring-amber-200'
+                    : 'bg-emerald-50/30 border-emerald-300'
                     }`}>
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl text-white flex items-center justify-center font-bold shrink-0 transition ${isDigitalSigned ? 'bg-emerald-700' : 'bg-[#24263e]'
@@ -3134,7 +3133,7 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                       </div>
                       <div>
                         <div className="font-bold text-slate-900 flex items-center gap-2">
-                          <span>Chữ ký số kiểm định viên: {inspectorName}</span>
+                          <span>Chữ ký kiểm định viên: {inspectorName}</span>
                           {!isDigitalSigned && (
                             <span className="text-[10px] text-amber-700 font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300">
                               Bắt buộc
@@ -3208,20 +3207,20 @@ const STEP_ORDER: InspectionStep[] = ['intake', 'exterior', 'technical', 'proofs
                             onClick={handleSubmitInspection}
                             disabled={isSubmitting || !isDigitalSigned}
                             className={`w-full sm:w-auto px-8 py-3 text-white text-sm font-black rounded-xl shadow-md flex items-center justify-center gap-2 transition ${isSubmitting || !isDigitalSigned
-                                ? 'bg-slate-400 cursor-not-allowed opacity-60'
-                                : 'bg-[#24263e] hover:bg-black cursor-pointer shadow-lg'
+                              ? 'bg-slate-400 cursor-not-allowed opacity-60'
+                              : 'bg-[#24263e] hover:bg-black cursor-pointer shadow-lg'
                               }`}
                             title={!isDigitalSigned ? 'Bắt buộc tích vào "Đính kèm chữ ký" thì mới được đi tiếp' : ''}
                           >
                             {isSubmitting ? (
                               <>
                                 <Loader2 className="w-4 h-4 animate-spin text-white" />
-                                <span>Đang nộp kết quả & ký số...</span>
+                                <span>Đang nộp kết quả & ký...</span>
                               </>
                             ) : (
                               <>
                                 <ShieldCheck className="w-4 h-4 text-[#fce5da]" />
-                                <span>Ký số & phát hành biên bản nghiệm thu</span>
+                                <span>Ký & phát hành biên bản nghiệm thu</span>
                               </>
                             )}
                           </button>

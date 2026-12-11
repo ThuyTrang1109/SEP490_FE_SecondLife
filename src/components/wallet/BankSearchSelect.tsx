@@ -22,18 +22,23 @@ export const BankSearchSelect: React.FC<BankSearchSelectProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
+  const selectableBanks = useMemo(
+    () => withdrawalBanks.filter((b) => b.code.toLowerCase() !== 'momo' && b.bin !== '971025'),
+    [],
+  );
+
   const selectedBank = useMemo(
-    () => withdrawalBanks.find((b) => b.code === value || b.bin === value),
-    [value],
+    () => selectableBanks.find((b) => b.code === value || b.bin === value),
+    [selectableBanks, value],
   );
 
   const filteredBanks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return withdrawalBanks;
-    return withdrawalBanks.filter((b) =>
-      [b.name, b.code, b.bin].some((field) => field.toLowerCase().includes(q)),
+    if (!q) return selectableBanks;
+    return selectableBanks.filter((b) =>
+      [b.name, b.code].some((field) => field.toLowerCase().includes(q)),
     );
-  }, [query]);
+  }, [query, selectableBanks]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,7 +82,7 @@ export const BankSearchSelect: React.FC<BankSearchSelectProps> = ({
                 ? `Ngân hàng khác: ${manualBankName}`
                 : 'Ngân hàng khác (chuyển thủ công)'
               : selectedBank
-                ? `${selectedBank.name} (${selectedBank.code} · BIN ${selectedBank.bin})`
+                ? selectedBank.name
                 : 'Chọn ngân hàng nhận tiền'}
           </span>
         </span>
@@ -114,7 +119,7 @@ export const BankSearchSelect: React.FC<BankSearchSelectProps> = ({
                     setOpen(false);
                   }
                 }}
-                placeholder="Tìm tên ngân hàng, mã (VCB, TPB...) hoặc BIN..."
+                placeholder="Tìm tên ngân hàng..."
                 className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#24263e]"
               />
             </div>
@@ -139,10 +144,7 @@ export const BankSearchSelect: React.FC<BankSearchSelectProps> = ({
                   }`}
                 >
                   <span className="truncate">
-                    <strong>{bank.name}</strong>{' '}
-                    <span className="text-slate-500 font-mono text-[11px]">
-                      ({bank.code} · {bank.bin})
-                    </span>
+                    <strong>{bank.name}</strong>
                   </span>
                   {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
                 </button>

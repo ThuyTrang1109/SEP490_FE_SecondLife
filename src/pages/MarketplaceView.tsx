@@ -31,6 +31,7 @@ import { ProductCard3D } from '../components/3d/ProductCard3D';
 interface MarketplaceViewProps {
   mapListing: (post: MarketplacePost, alreadyAvailable?: boolean) => Listing;
   onSelectListing: (listing: Listing) => void;
+  onPrefetchDetail?: () => void;
   lang: Language;
   refreshVersion: number;
 }
@@ -64,7 +65,7 @@ const CONDITIONS: { value: MarketplaceCondition; vi: string; en: string; legacy?
 ];
 const INPUT_CLASS = 'w-full min-w-0 rounded-xl border border-slate-200 bg-[#faf8f5] px-3 py-2 text-xs sm:text-sm font-medium text-[#24263e] hover:border-slate-300 focus:bg-white focus:border-[#c34c36] focus:ring-2 focus:ring-[#c34c36]/15 focus:outline-none transition-all';
 
-export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVersion }: MarketplaceViewProps) {
+export function MarketplaceView({ mapListing, onSelectListing, onPrefetchDetail, lang, refreshVersion }: MarketplaceViewProps) {
   const vi = lang === 'vi';
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [query, setQuery] = useState(INITIAL_QUERY);
@@ -511,7 +512,7 @@ export function MarketplaceView({ mapListing, onSelectListing, lang, refreshVers
               {productCards.map(({ post, listing }) => (
                 <ProductCard3D key={post.postId} item={listing}
                   conditionLabel={conditionLabel(post.itemCondition)} sellerAddress={post.sellerAddress}
-                  lang={lang} onSelectListing={onSelectListing} />
+                  lang={lang} onSelectListing={onSelectListing} onPrefetchDetail={onPrefetchDetail} />
               ))}
             </div>
           );

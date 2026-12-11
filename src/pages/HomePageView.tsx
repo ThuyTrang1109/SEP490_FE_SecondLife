@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Language, UserRole } from '../types';
 import { soundFx } from '../utils/soundEffects';
-import { Appliance3DViewer } from '../components/3d/Appliance3DViewer';
+import { LazyAppliance3DViewer } from '../components/3d/LazyAppliance3DViewer';
 import logoImg from '../assets/logo.png';
 
 interface HomePageViewProps {
@@ -200,7 +200,7 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
 
           {/* 2. CHÍNH LÀ CHỖ NÀY: Khoảng trống ở giữa nhúng Appliance3DViewer */}
           <div className="flex-1 w-full h-[360px] sm:h-[430px] mx-0 lg:mx-4 relative flex items-center justify-center z-10">
-            <Appliance3DViewer type={heroAppliance} autoRotate={autoRotate} />
+            <LazyAppliance3DViewer type={heroAppliance} autoRotate={autoRotate} />
           </div>
 
           {/* 3. Thẻ thông tin SecondLife Hub bên phải */}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Box, RefreshCw, Cpu, Move3d } from 'lucide-react';
 import { soundFx } from '../../utils/soundEffects';
 import { BlurText } from '../react-bits/BlurText';
-import { Appliance3DViewer } from './Appliance3DViewer';
+import { LazyAppliance3DViewer } from './LazyAppliance3DViewer';
 
 interface ShowroomLobby3DProps {
   lang?: 'vi' | 'en';
@@ -126,7 +126,7 @@ export const ShowroomLobby3D: React.FC<ShowroomLobby3DProps> = ({
 
         {/* 2. CHÍNH LÀ CHỖ NÀY: Khoảng trống ở giữa chỉ cần gọi Component vào */}
         <div className="flex-1 w-full h-[360px] sm:h-[420px] mx-0 lg:mx-4 relative flex items-center justify-center z-10">
-          <Appliance3DViewer type={applianceType} autoRotate={autoRotate} />
+          <LazyAppliance3DViewer type={applianceType} autoRotate={autoRotate} />
         </div>
 
         {/* 3. Thẻ thông tin SecondLife Hub bên phải */}

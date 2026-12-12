@@ -1,17 +1,50 @@
 import { translateApiError } from '../services/apiClient';
 
 /**
+ * Chuẩn hóa số tiền VND trong chuỗi thông báo theo quy chuẩn dấu chấm phân tách hàng nghìn của Việt Nam
+ * (VD: "+940000.00 VND" -> "+940.000 VND", "11550000 VND" -> "11.550.000 VND", "940,000.00 VND" -> "940.000 VND").
+ */
+export function formatVndAmountsInText(text: string): string {
+  if (!text) return text;
+  return text.replace(
+    /([+-]?)(\d[\d,.]*)(?=\s*(?:VND|VNĐ|vnd|vnđ|đ(?![a-zA-ZÀ-ỹ])))/g,
+    (fullMatch, sign: string, rawNum: string) => {
+      // Đã đúng chuẩn phân tách hàng nghìn bằng dấu chấm (VD: 10.000, 940.000, 1.250.000)
+      if (/^\d{1,3}(?:\.\d{3})+$/.test(rawNum)) {
+        return `${sign}${rawNum}`;
+      }
+      // Đã có dấu chấm hàng nghìn và dấu phẩy thập phân (VD: 940.000,00 -> 940.000)
+      if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(rawNum)) {
+        const [intPart, decPart] = rawNum.split(',');
+        const decClean = decPart.replace(/0+$/, '');
+        return `${sign}${intPart}${decClean ? `,${decClean}` : ''}`;
+      }
+      // Chuẩn BigDecimal / số thô / dấu phẩy hàng nghìn kiểu Anh (VD: 940000, 940000.00, 940,000.00)
+      if (/^\d+(?:,\d{3})*(?:\.\d+)?$/.test(rawNum)) {
+        const normalized = rawNum.replace(/,/g, '');
+        const [intRaw, decRaw = ''] = normalized.split('.');
+        const formattedInt = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const decClean = decRaw.replace(/0+$/, '');
+        return `${sign}${formattedInt}${decClean ? `,${decClean}` : ''}`;
+      }
+      return fullMatch;
+    }
+  );
+}
+
+/**
  * Bảng dịch và chuẩn hóa toàn bộ thông báo, cảnh báo, lỗi và thông điệp hệ thống sang Tiếng Việt.
  */
 export function translateSystemNotification(rawMsg: string | null | undefined): string {
   if (!rawMsg) return 'Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.';
-  const s = String(rawMsg).trim();
-  if (!s) return 'Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.';
+  const rawTrimmed = String(rawMsg).trim();
+  if (!rawTrimmed) return 'Đã xảy ra lỗi không xác định. Vui lòng thử lại sau.';
+  const s = formatVndAmountsInText(rawTrimmed);
 
   // 1. Nếu là thông báo lỗi API chuẩn, chạy qua translateApiError trước
   const apiTranslated = translateApiError(s);
   if (apiTranslated !== s) {
-    return apiTranslated;
+    return formatVndAmountsInText(apiTranslated);
   }
 
   const lower = s.toLowerCase();

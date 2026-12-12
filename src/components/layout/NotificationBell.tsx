@@ -29,6 +29,7 @@ import {
   markScopedLocalNotificationRead,
   pruneDuplicateLocalOrderNotifications,
 } from '../../utils/notificationStorage';
+import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 
 const QUICK_NOTIFICATION_LIMIT = 6;
 
@@ -414,7 +415,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           !item.isRead ? 'font-black text-white' : 'font-semibold text-white/80'
                         }`}
                       >
-                        {item.title}
+                        {translateSystemNotification(item.title)}
                       </h4>
                       <span className="text-[10px] text-white/40 font-medium shrink-0">
                         {formatTimeAgo(item.createdAt)}
@@ -422,7 +423,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                     </div>
 
                     <p className="text-[11px] text-white/65 line-clamp-2 leading-relaxed">
-                      {item.message}
+                      {translateSystemNotification(item.message)}
                     </p>
                   </div>
 

@@ -743,7 +743,7 @@ export function OrderCardInspection({
                               : 'Buyer declined purchase. Center handles return to seller.')
                             : isPendingDecision
                               ? (lang === 'vi'
-                                ? 'KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
+                                ? 'Kĩ thuật viên Trung tâm kiểm định kiểm định ĐẠT chuẩn. Đang chờ người mua xem kết quả và quyết định tiếp tục mua hàng.'
                                 : 'Inspection passed. Awaiting buyer review and decision.')
                               : isLeg2Delivered
                                 ? (lang === 'vi'
@@ -755,7 +755,7 @@ export function OrderCardInspection({
                                     : 'Hub is delivering inspected item to buyer.')
                                   : isInspPassed
                                     ? (lang === 'vi'
-                                      ? 'KTV Trung tâm kiểm định kiểm định ĐẠT chuẩn và dán tem niêm phong. Trung tâm kiểm định tiến hành chuyển phát trực tiếp đến người mua.'
+                                      ? 'Kĩ thuật viên Trung tâm kiểm định kiểm định ĐẠT chuẩn và dán tem niêm phong. Trung tâm kiểm định tiến hành chuyển phát trực tiếp đến người mua.'
                                       : 'Passed inspection with seal applied. Hub dispatches directly to buyer.')
                                     : (lang === 'vi'
                                       ? 'Sau khi kỹ thuật viên Trung tâm kiểm định kiểm định ĐẠT các bước, Trung tâm kiểm định sẽ tự động chuyển phát tiếp đến tận tay người mua.'

@@ -1707,7 +1707,7 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
                                 {ord.appointmentScheduledAt ? (
                                   <p className="text-blue-600 font-bold flex items-center gap-1">
                                     <Clock className="w-3 h-3 text-blue-500 shrink-0" />
-                                    <span>Hẹn đón KTV: {new Date(ord.appointmentScheduledAt).toLocaleString('vi-VN')}</span>
+                                    <span>Hẹn đón Kĩ thuật viên: {new Date(ord.appointmentScheduledAt).toLocaleString('vi-VN')}</span>
                                   </p>
                                 ) : (
                                   <p className="text-purple-700 font-semibold flex items-center gap-1">

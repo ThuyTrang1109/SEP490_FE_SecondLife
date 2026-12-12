@@ -450,7 +450,7 @@ export function OrderDeliveryJourney({
                           </span>
                         ) : isInspectorArrivedForOrder(detailModalOrder.id, detailModalOrder) ? (
                           <span className="text-amber-800 font-bold bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300 animate-pulse">
-                            KTV đang kiểm tra
+                            Kĩ thuật viên đang kiểm tra
                           </span>
                         ) : isModalWaitingBuyerApproval ? (
                           <span className="text-purple-800 font-bold bg-purple-100/90 px-2 py-0.5 rounded border border-purple-300">
@@ -737,21 +737,21 @@ export function OrderDeliveryJourney({
                             return `Trung tâm đề xuất dời lịch sang ${formatted}. Đang chờ Người bán phản hồi thống nhất lịch mới.`;
                           }
                           return modalAppointmentScheduledAt
-                            ? `Lịch hẹn KTV: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. Đang chờ Trung tâm kiểm định xem và phê duyệt.`
-                            : 'Chờ người bán hẹn lịch đón KTV trong khung giờ hành chính (8h-12h, 13h-17h).';
+                            ? `Lịch hẹn Kĩ thuật viên: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. Đang chờ Trung tâm kiểm định xem và phê duyệt.`
+                            : 'Chờ người bán hẹn lịch đón Kĩ thuật viên trong khung giờ hành chính (8h-12h, 13h-17h).';
                         }
                         if ((modalSavedAppointment?.status === 'PENDING_CENTER_CONFIRMATION' || modalSavedAppointment?.status === 'PENDING_CONFIRMATION') && modalAppointmentScheduledAt) {
-                          return `Lịch hẹn KTV: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. Đang chờ Trung tâm kiểm định xem và phê duyệt.`;
+                          return `Lịch hẹn Kĩ thuật viên: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. Đang chờ Trung tâm kiểm định xem và phê duyệt.`;
                         }
                         if (modalAppointmentScheduledAt) {
-                          return `Lịch hẹn KTV: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. ${effectiveInspectorName ? `KTV ${effectiveInspectorName} sẽ đến kiểm tra máy. Xuất trình mã tiếp nhận cho KTV khi đến.` : 'Trung tâm SecondLife đang xử lý và phân công KTV theo ca.'}`;
+                          return `Lịch hẹn Kĩ thuật viên: ${new Date(modalAppointmentScheduledAt).toLocaleString('vi-VN')} tại nhà người bán. ${effectiveInspectorName ? `KTV ${effectiveInspectorName} sẽ đến kiểm tra máy. Xuất trình mã tiếp nhận cho KTV khi đến.` : 'Trung tâm SecondLife đang xử lý và phân công KTV theo ca.'}`;
                         }
                         if (isModalCancelled && !isModalInspPassed && !isModalInspFailed) {
                           return 'Đơn hàng đã bị hủy. Lịch hẹn và quy trình kiểm định đã kết thúc.';
                         }
                         return isOrderSeller(detailModalOrder)
-                          ? 'Vui lòng bấm nút "Hẹn lịch đón KTV" bên dưới để chọn ngày giờ làm việc trong khung giờ hành chính (8h-12h, 13h-17h).'
-                          : 'Chờ người bán hẹn lịch đón KTV trong khung giờ hành chính (8h-12h, 13h-17h).';
+                          ? 'Vui lòng bấm nút "Hẹn lịch đón Kĩ thuật viên" bên dưới để chọn ngày giờ làm việc trong khung giờ hành chính (8h-12h, 13h-17h).'
+                          : 'Chờ người bán hẹn lịch đón Kĩ thuật viên trong khung giờ hành chính (8h-12h, 13h-17h).';
                       })()}
                     </span>
                   </div>
@@ -868,7 +868,7 @@ export function OrderDeliveryJourney({
                                 : isModalCancelled
                                   ? 'Đơn hàng đã bị hủy. Hệ thống không tạo vận đơn giao hàng.'
                                   : isModalPendingDecision
-                                    ? 'KTV đã kiểm định ĐẠT chuẩn. Đang chờ người mua xác nhận mua hàng trước khi điều phối bưu tá.'
+                                    ? 'Kĩ thuật viên đã kiểm định ĐẠT chuẩn. Đang chờ người mua xác nhận mua hàng trước khi điều phối bưu tá.'
                                     : atHomeDeliveryApproved
                                       ? 'Người mua đã xác nhận mua. Đang chờ tạo vận đơn.'
                                       : 'Chờ sản phẩm đạt kiểm định và người mua xác nhận mua để chuẩn bị giao hàng.'}

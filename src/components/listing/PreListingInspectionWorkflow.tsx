@@ -1578,33 +1578,10 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                     );
                   })}
                 </div>
-
-                {/* Fine-tune custom time picker */}
-                <div className="pt-1 flex items-center justify-between text-[11px]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-slate-500 font-medium">
-                      {lang === 'vi' ? 'Hoặc chỉnh giờ chi tiết:' : 'Or custom time:'}
-                    </span>
-                    <input
-                      type="time"
-                      min={INSPECTION_SHIFT_HOURS[appointmentShift].min}
-                      max={INSPECTION_SHIFT_HOURS[appointmentShift].max}
-                      value={appointmentTime}
-                      onChange={(e) => {
-                        setAppointmentTime(e.target.value);
-                        setSchedulingError(null);
-                      }}
-                      className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-800 focus:border-[#c34c36] outline-none bg-white"
-                    />
-                  </div>
-                  <span className="text-[10px] text-slate-400">
-                    ({INSPECTION_SHIFT_HOURS[appointmentShift].min} - {INSPECTION_SHIFT_HOURS[appointmentShift].max})
-                  </span>
-                </div>
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Ghi chú thêm cho KTV (tùy chọn)</label>
+                <label className="font-bold text-slate-700 block mb-1">Ghi chú thêm cho Kĩ thuật viên (tùy chọn)</label>
                 <textarea
                   rows={2}
                   value={appointmentNote}
@@ -2138,7 +2115,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 </button>
               ) : (
                 <span className="text-[11px] text-slate-500 italic">
-                  {lang === 'vi' ? 'Chọn ngày & giờ để KTV qua kiểm định.' : 'Select date & time for technician visit.'}
+                  {lang === 'vi' ? 'Chọn ngày & giờ để Kĩ thuật viên qua kiểm định.' : 'Select date & time for technician visit.'}
                 </span>
               )}
               <button

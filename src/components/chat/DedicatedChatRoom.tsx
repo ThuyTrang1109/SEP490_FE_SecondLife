@@ -52,6 +52,7 @@ import { createChatInspectionReader, getChatInspectionOrderId, getCurrentChatIns
 import { canBuyChatOffer, getChatPostStatusBadge, getChatProductActions, normalizeChatPostStatus, resolveChatPostStatus } from '../../utils/chatProduct';
 import { formatOrderCancellationReason } from '../../utils/inspectionPurchase';
 import { getListingInspectionRecency } from '../../utils/listingInspection';
+import { getCachedItemById } from '../../utils/catalogCache';
 import { dialogService } from '../../utils/dialogService';
 import { UserAvatar } from '../common/UserAvatar';
 
@@ -216,6 +217,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     isInspected?: boolean | null;
     inspectedAt?: string | null;
     inspectionMethod?: string | null;
+    itemId?: string | null;
+    inspectionSupported?: boolean;
   } | null>(null);
   const detailStatus = chatListingMeta?.postId === listing.id && chatListingMeta.roomPostStatus === roomPostStatus
     ? chatListingMeta.status
@@ -230,16 +233,31 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
     let cancelled = false;
     const refresh = async () => {
-      const detail = await postService.getListingDetail(postId, true);
+      const [detail, proposalContext] = await Promise.all([
+        postService.getListingDetail(postId, true),
+        isBuyer && roomPostStatus === 'ACTIVE'
+          ? inspectorService.getProposalContext(postId).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (cancelled) return;
-      if (detail) {
+      const effectiveItemId = detail?.itemId ?? listing.itemId ?? null;
+      const cachedItem = getCachedItemById(effectiveItemId);
+      const supported =
+        typeof proposalContext?.inspectionSupported === 'boolean'
+          ? proposalContext.inspectionSupported
+          : cachedItem
+            ? cachedItem.inspectionSupported !== false
+            : true;
+      if (detail || proposalContext) {
         setChatListingMeta({
           postId,
           roomPostStatus,
-          status: detail.status,
-          isInspected: detail.isInspected,
-          inspectedAt: detail.inspectedAt,
-          inspectionMethod: detail.inspectionMethod,
+          status: detail?.status ?? null,
+          isInspected: detail?.isInspected ?? null,
+          inspectedAt: detail?.inspectedAt ?? null,
+          inspectionMethod: detail?.inspectionMethod ?? null,
+          itemId: effectiveItemId,
+          inspectionSupported: supported,
         });
       }
     };
@@ -308,6 +326,45 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           cancelText: lang === 'vi' ? 'Hủy' : 'Cancel',
         });
         if (!confirmed) return;
+      }
+    }
+
+    if (listing?.id) {
+      try {
+        const proposalContext = await inspectorService.getProposalContext(listing.id);
+        if (proposalContext?.inspectionSupported === false) {
+          await dialogService.warning(
+            lang === 'vi'
+              ? `Loại sản phẩm "${proposalContext.itemName || 'này'}" không áp dụng kiểm định kỹ thuật. Bạn có thể trao đổi và mua trực tiếp qua ví bảo vệ Escrow.`
+              : `This product category (${proposalContext.itemName || 'item'}) does not support technical inspection. Please purchase directly via Escrow protection.`,
+            lang === 'vi' ? 'Không hỗ trợ kiểm định' : 'Inspection Not Supported'
+          );
+          return;
+        }
+        if (proposalContext?.buyerAlreadyProposedOnPost) {
+          await dialogService.warning(
+            lang === 'vi'
+              ? 'Bạn đã gửi đề xuất kiểm định đang chờ xử lý cho sản phẩm này. Vui lòng chờ phản hồi hoặc hoàn tất/hủy đề xuất hiện tại.'
+              : 'You already have a pending inspection proposal for this product.',
+            lang === 'vi' ? 'Đã có đề xuất kiểm định' : 'Proposal Already Exists'
+          );
+          return;
+        }
+        if ((proposalContext?.otherPendingProposalsCount ?? 0) > 0) {
+          const confirmed = await dialogService.confirm(
+            lang === 'vi'
+              ? `Sản phẩm này hiện đang có ${proposalContext.otherPendingProposalsCount} yêu cầu kiểm định khác đang thương lượng với người bán. Nếu người bán hoặc người mua đó bấm xác nhận trước, bài đăng sẽ được khóa cho họ và các đề xuất khác sẽ tự động hủy. Bạn vẫn muốn tiếp tục gửi đề xuất chứ?`
+              : `There are currently ${proposalContext.otherPendingProposalsCount} other pending inspection proposal(s) on this product. If another buyer reaches confirmation first, the listing will be reserved for them. Do you want to continue?`,
+            {
+              title: lang === 'vi' ? 'Đang có yêu cầu kiểm định khác' : 'Competing Inspection Proposals',
+              confirmText: lang === 'vi' ? 'Vẫn tiếp tục' : 'Continue Anyway',
+              cancelText: lang === 'vi' ? 'Quay lại' : 'Cancel',
+            }
+          );
+          if (!confirmed) return;
+        }
+      } catch {
+        // Bỏ qua lỗi mạng/auth tạm thời ở bước pre-check để BE vẫn kiểm soát khi mở modal / submit
       }
     }
 
@@ -922,7 +979,18 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     for (const orderId of latestMsgIdByOrderId.keys()) void inspectionReader.ensure(orderId);
   }, [latestMsgIdByOrderId, inspectionReader]);
 
+  const cachedItemForListing = getCachedItemById(
+    (chatListingMeta?.postId === listing.id ? chatListingMeta.itemId : undefined) ?? listing.itemId
+  );
+  const itemSupportsInspection =
+    chatListingMeta?.postId === listing.id && typeof chatListingMeta.inspectionSupported === 'boolean'
+      ? chatListingMeta.inspectionSupported
+      : cachedItemForListing
+        ? cachedItemForListing.inspectionSupported !== false
+        : true;
+
   const canShowInspectionProposalButton = isBuyer && postStatus === 'ACTIVE' && !isCheckoutBlocked
+    && itemSupportsInspection
     && !(chatInspectionRecency.isInspected && chatInspectionRecency.isWithinCooldown)
     && !loadingMessages && !loadingInspectionOrder
     && Array.from(latestMsgIdByOrderId.keys()).every((orderId) => inspectionOrders.has(orderId));

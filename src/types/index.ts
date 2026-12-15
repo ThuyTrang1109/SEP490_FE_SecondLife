@@ -637,6 +637,8 @@ export interface ItemBackend {
   selectable?: boolean;
   replacementForItemId?: string | null;
   variantCode?: string | null;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
 }
 
 export type InspectionComplexityLevel = 'L1' | 'L2' | 'L3' | 'L4';

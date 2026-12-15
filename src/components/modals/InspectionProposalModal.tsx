@@ -405,8 +405,16 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
       console.warn('Failed to submit inspection request:', err);
       const status = err?.status || err?.response?.status;
       const msg = err?.message || '';
+      const lowerMsg = msg.toLowerCase();
+      const isQuoteDriftError =
+        (status === 409 &&
+          (lowerMsg.includes('báo giá') ||
+            lowerMsg.includes('biểu phí') ||
+            lowerMsg.includes('checklist') ||
+            lowerMsg.includes('quote'))) ||
+        (!status && lowerMsg.includes('báo giá'));
 
-      if (status === 409 || msg.includes('409') || msg.includes('báo giá')) {
+      if (isQuoteDriftError) {
         setIsQuote409(true);
         setSubmitError(
           lang === 'vi'
@@ -778,6 +786,56 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
             </div>
           </div>
 
+          {/* PROPOSAL CONTEXT & COMPETING PROPOSALS NOTICE */}
+          {quote && (() => {
+            const otherPendingCount = quote.otherPendingProposalsCount ?? 0;
+            const alreadyProposed = Boolean(quote.buyerAlreadyProposedOnPost);
+
+            if (!alreadyProposed && otherPendingCount <= 0) {
+              return null;
+            }
+
+            return (
+              <div className="space-y-2">
+                {alreadyProposed && (
+                  <div className="p-3 rounded-xl border text-xs flex items-start gap-2 bg-rose-50 border-rose-200 text-rose-800">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                    <div className="flex-1 leading-snug">
+                      <span className="font-bold">
+                        {lang === 'vi'
+                          ? 'Đã gửi đề xuất kiểm định'
+                          : 'Inspection proposal already submitted'}
+                      </span>
+                      <p className="mt-1 font-medium">
+                        {lang === 'vi'
+                          ? 'Bạn đã gửi một đề xuất kiểm định đang chờ xử lý cho sản phẩm này.'
+                          : 'You already have a pending inspection proposal for this listing.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {otherPendingCount > 0 && !alreadyProposed && (
+                  <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="flex-1 leading-snug">
+                      <span className="font-bold block">
+                        {lang === 'vi'
+                          ? `Hiện đang có ${otherPendingCount} yêu cầu kiểm định khác đang thương lượng`
+                          : `${otherPendingCount} other buyer inspection proposal(s) are currently negotiating`}
+                      </span>
+                      <span className="block mt-0.5">
+                        {lang === 'vi'
+                          ? 'Sản phẩm chỉ khóa cho người mua khi một trong các bên bấm xác nhận phương án kiểm định. Nếu người khác xác nhận trước, đề xuất của bạn sẽ tự động hủy.'
+                          : 'The listing is only locked once a proposal is accepted. If another buyer is accepted first, your proposal will be cancelled automatically.'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* SUBMIT ERROR */}
           {submitError && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-start gap-2">
@@ -811,7 +869,14 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
           <button
             type="button"
             onClick={handleSubmitProposal}
-            disabled={isSubmitting || loadingQuote || !quote || isQuoteExpired || !agreedZinLoss}
+            disabled={
+              isSubmitting ||
+              loadingQuote ||
+              !quote ||
+              isQuoteExpired ||
+              !agreedZinLoss ||
+              Boolean(quote?.buyerAlreadyProposedOnPost)
+            }
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-[#24263e] hover:opacity-95 text-white text-xs font-black transition flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (

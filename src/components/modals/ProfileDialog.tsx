@@ -3198,8 +3198,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         <span className={`text-xs font-black px-2 py-0.5 rounded-md ${currentUser.role === 'seller' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
                           }`}>
                           {currentUser.role === 'seller'
-                            ? (lang === 'vi' ? 'Người Bán (Seller)' : 'Seller')
-                            : (lang === 'vi' ? 'Người Mua (Buyer)' : 'Buyer')}
+                            ? (lang === 'vi' ? 'Người bán' : 'Seller')
+                            : (lang === 'vi' ? 'Người mua' : 'Buyer')}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-0.5">
@@ -3221,7 +3221,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                             onUpdateProfile({ ...currentUser, role: 'buyer', isSellerRegistered: true });
                             setSellerFormSuccess(
                               lang === 'vi'
-                                ? 'Đã chuyển sang vai trò Người Mua (Buyer).'
+                                ? 'Đã chuyển sang vai trò Người mua.'
                                 : 'Switched to Buyer role.'
                             );
                             setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3240,7 +3240,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                             onUpdateProfile({ ...currentUser, role: 'seller', isSellerRegistered: true });
                             setSellerFormSuccess(
                               lang === 'vi'
-                                ? 'Đã chuyển sang vai trò Người Bán (Seller).'
+                                ? 'Đã chuyển sang vai trò Người bán.'
                                 : 'Switched to Seller role.'
                             );
                             setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3306,7 +3306,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                 onUpdateProfile({ ...currentUser, role: 'buyer', isSellerRegistered: true });
                                 setSellerFormSuccess(
                                   lang === 'vi'
-                                    ? 'Đã chuyển sang vai trò Người Mua (Buyer).'
+                                    ? 'Đã chuyển sang vai trò Người mua.'
                                     : 'Switched to Buyer role.'
                                 );
                                 setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3323,7 +3323,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                 onUpdateProfile({ ...currentUser, role: 'seller', isSellerRegistered: true });
                                 setSellerFormSuccess(
                                   lang === 'vi'
-                                    ? 'Đã chuyển sang vai trò Người Bán (Seller).'
+                                    ? 'Đã chuyển sang vai trò Người bán.'
                                     : 'Switched to Seller role.'
                                 );
                                 setTimeout(() => setSellerFormSuccess(null), 3000);

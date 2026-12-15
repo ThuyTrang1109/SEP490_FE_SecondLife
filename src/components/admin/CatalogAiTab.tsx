@@ -29,6 +29,7 @@ import {
 } from '../../services/adminCatalogService';
 import { parseQuestionItem } from '../../utils/questionParser';
 import { dialogService } from '../../utils/dialogService';
+import { refreshCatalogCache } from '../../utils/catalogCache';
 
 interface CatalogAiTabProps {
   lang: Language;
@@ -76,6 +77,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
 
   const [itemName, setItemName] = useState('');
   const [itemCategoryId, setItemCategoryId] = useState('');
+  const [itemInspectionSupported, setItemInspectionSupported] = useState(true);
+  const [itemMandatoryHighValueInspection, setItemMandatoryHighValueInspection] = useState(false);
 
   const [templateCategoryId, setTemplateCategoryId] = useState('');
   const [templateItemId, setTemplateItemId] = useState('');
@@ -278,13 +281,20 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
       await dialogService.warning('Vui lòng nhập tên và chọn danh mục');
       return;
     }
+    const payload = {
+      name: itemName,
+      categoryId: itemCategoryId,
+      inspectionSupported: itemInspectionSupported,
+      mandatoryHighValueInspection: itemInspectionSupported ? itemMandatoryHighValueInspection : false
+    };
     try {
       if (editingItem) {
-        await adminCatalogService.updateItem(editingItem.id, { name: itemName, categoryId: itemCategoryId });
+        await adminCatalogService.updateItem(editingItem.id, payload);
       } else {
-        await adminCatalogService.createItem({ name: itemName, categoryId: itemCategoryId });
+        await adminCatalogService.createItem(payload);
       }
       setIsItemModalOpen(false);
+      void refreshCatalogCache();
       loadItems();
     } catch (err: any) {
       dialogService.error(err?.message || 'Lỗi khi lưu loại sản phẩm');
@@ -310,10 +320,15 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
       setEditingItem(item);
       setItemName(item.name);
       setItemCategoryId(item.category.id);
+      const supported = item.inspectionSupported !== false;
+      setItemInspectionSupported(supported);
+      setItemMandatoryHighValueInspection(supported && Boolean(item.mandatoryHighValueInspection));
     } else {
       setEditingItem(null);
       setItemName('');
       setItemCategoryId(itemCategoryFilter || (categories.length > 0 ? categories[0].id : ''));
+      setItemInspectionSupported(true);
+      setItemMandatoryHighValueInspection(false);
     }
     setIsItemModalOpen(true);
   };
@@ -531,8 +546,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
         <button
           onClick={() => setActiveSubTab('categories')}
           className={`px-4 py-3 text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${activeSubTab === 'categories'
-              ? 'border-[#c34c36] text-[#c34c36]'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            ? 'border-[#c34c36] text-[#c34c36]'
+            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
             }`}
         >
           <FolderTree className="w-4 h-4" />
@@ -542,8 +557,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
         <button
           onClick={() => setActiveSubTab('items')}
           className={`px-4 py-3 text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${activeSubTab === 'items'
-              ? 'border-[#c34c36] text-[#c34c36]'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            ? 'border-[#c34c36] text-[#c34c36]'
+            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
             }`}
         >
           <Tag className="w-4 h-4" />
@@ -553,8 +568,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
         <button
           onClick={() => setActiveSubTab('templates')}
           className={`px-4 py-3 text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${activeSubTab === 'templates'
-              ? 'border-[#c34c36] text-[#c34c36]'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            ? 'border-[#c34c36] text-[#c34c36]'
+            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
             }`}
         >
           <MessageSquareQuote className="w-4 h-4" />
@@ -564,8 +579,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
         <button
           onClick={() => setActiveSubTab('proposals')}
           className={`px-4 py-3 text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${activeSubTab === 'proposals'
-              ? 'border-[#c34c36] text-[#c34c36]'
-              : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            ? 'border-[#c34c36] text-[#c34c36]'
+            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
             }`}
         >
           <Sparkles className="w-4 h-4" />
@@ -676,13 +691,14 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                 <tr className="bg-slate-50 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-gray-200">
                   <th className="p-4">Loại sản phẩm</th>
                   <th className="p-4">Thuộc danh mục</th>
+                  <th className="p-4">Kiểm định</th>
                   <th className="p-4 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.filter(i => !itemCategoryFilter || i.category.id === itemCategoryFilter).length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="p-8 text-center text-gray-500 text-sm">
+                    <td colSpan={4} className="p-8 text-center text-gray-500 text-sm">
                       Chưa có loại sản phẩm nào
                     </td>
                   </tr>
@@ -696,6 +712,21 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                           <span className="px-2 py-1 bg-amber-50 text-amber-800 rounded-md text-xs font-bold border border-amber-100">
                             {item.category.name}
                           </span>
+                        </td>
+                        <td className="p-4 text-xs">
+                          {item.inspectionSupported === false ? (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              Không kiểm định
+                            </span>
+                          ) : item.mandatoryHighValueInspection ? (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              Bắt buộc nếu giá cao
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Tùy nhu cầu người mua
+                            </span>
+                          )}
                         </td>
                         <td className="p-4 flex items-center justify-end gap-2">
                           <button
@@ -784,8 +815,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                         </span>
                         <span
                           className={`px-2 py-0.5 text-[10px] font-black rounded-md uppercase tracking-wider ${tpl.itemId
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-emerald-50 text-emerald-700'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-emerald-50 text-emerald-700'
                             }`}
                         >
                           {itemLabel}
@@ -843,8 +874,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                   key={opt.id}
                   onClick={() => setProposalStatusFilter(opt.id)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${proposalStatusFilter === opt.id
-                      ? 'bg-[#24263e] text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                    ? 'bg-[#24263e] text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                     }`}
                 >
                   {opt.label}
@@ -1090,6 +1121,68 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                   className="w-full p-3 bg-slate-50 border border-gray-200 rounded-xl text-sm font-medium focus:border-amber-400 focus:bg-white focus:outline-none transition"
                   placeholder="VD: Smart tivi, máy lạnh Inverter..."
                 />
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-gray-200 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#24263e]">Cho phép kiểm định</p>
+                    <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                      Tắt với đồ đơn giản (giỏ đồ, gương, nồi chảo...) để mua thẳng qua Escrow.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={itemInspectionSupported}
+                    onClick={() => {
+                      const next = !itemInspectionSupported;
+                      setItemInspectionSupported(next);
+                      if (!next) setItemMandatoryHighValueInspection(false);
+                    }}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${itemInspectionSupported ? 'bg-emerald-600' : 'bg-gray-300'
+                      }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${itemInspectionSupported ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                    />
+                  </button>
+                </div>
+
+                <div className={`flex items-start justify-between gap-3 pt-2.5 border-t border-gray-200 ${!itemInspectionSupported ? 'opacity-50' : ''}`}>
+                  <div>
+                    <p className="text-xs font-bold text-[#24263e]">Bắt buộc kiểm định nếu giá cao</p>
+                    <p className="text-[11px] text-gray-500 leading-snug mt-0.5">
+                      Bật cho điện máy/điện lạnh để bắt buộc kiểm định trước đăng khi vượt ngưỡng giá.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    disabled={!itemInspectionSupported}
+                    aria-checked={itemInspectionSupported && itemMandatoryHighValueInspection}
+                    onClick={() => {
+                      if (!itemInspectionSupported) return;
+                      setItemMandatoryHighValueInspection(!itemMandatoryHighValueInspection);
+                    }}
+                    className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${!itemInspectionSupported
+                      ? 'bg-gray-200 cursor-not-allowed'
+                      : itemMandatoryHighValueInspection
+                        ? 'bg-indigo-600 cursor-pointer'
+                        : 'bg-gray-300 cursor-pointer'
+                      }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${itemInspectionSupported && itemMandatoryHighValueInspection ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                    />
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
+                  Chỉ áp dụng cho bài đăng và yêu cầu kiểm định mới; các đơn đang chạy trước đó vẫn tiếp tục bình thường.
+                </p>
               </div>
             </div>
             <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">

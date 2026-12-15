@@ -182,7 +182,7 @@ export function useCenterChecklists({ catalogItems, categories, getPendingPropos
     );
 
     return catalogItems
-      .filter((itm) => itm.selectable !== false)
+      .filter((itm) => itm.selectable !== false && itm.inspectionSupported !== false)
       .map((itm) => {
         const cat = categories.find((c) => c.id === itm.categoryId);
         const pendingChecklist = checklists.find(

@@ -9,7 +9,6 @@ import {
   Users,
   Tag,
   RefreshCw,
-  Download,
   CheckCircle2,
   Clock,
   Layers,
@@ -22,6 +21,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
 } from 'lucide-react';
+import { adminReportExportService } from '../../services/adminReportExportService';
+import { ReportExportButtons } from './ReportExportButtons';
 import {
   adminOrderService,
   AdminOrderResponse,
@@ -90,156 +91,154 @@ const SvgDonutChart: React.FC<{
   strokeWidth = 20,
   formatValue = (v) => String(v)
 }) => {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const total = useMemo(() => segments.reduce((s, item) => s + Math.max(0, item.value), 0), [segments]);
-  const radius = (size - strokeWidth) / 2 - 4;
-  const circumference = 2 * Math.PI * radius;
-  const center = size / 2;
+    const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+    const total = useMemo(() => segments.reduce((s, item) => s + Math.max(0, item.value), 0), [segments]);
+    const radius = (size - strokeWidth) / 2 - 4;
+    const circumference = 2 * Math.PI * radius;
+    const center = size / 2;
 
-  let cumulativeFraction = 0;
+    let cumulativeFraction = 0;
 
-  return (
-    <div className="flex flex-col xl:flex-row items-center gap-4 min-w-0 w-full overflow-hidden">
-      {/* SVG Ring */}
-      <div className="relative shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 transform">
-          {/* Background track */}
-          <circle
-            cx={center}
-            cy={center}
-            r={radius}
-            fill="transparent"
-            stroke="#f1f5f9"
-            strokeWidth={strokeWidth}
-          />
-          {total > 0 ? (
-            segments.map((seg, idx) => {
-              const val = Math.max(0, seg.value);
-              if (val === 0) return null;
-              const fraction = val / total;
-              const nonZeroCount = segments.filter((s) => s.value > 0).length;
-              const dashLength = Math.max(0, fraction * circumference - (nonZeroCount > 1 ? 2 : 0));
-              const dashOffset = -cumulativeFraction * circumference;
-              cumulativeFraction += fraction;
-              const isHovered = hoveredIdx === idx;
-
-              return (
-                <circle
-                  key={idx}
-                  cx={center}
-                  cy={center}
-                  r={radius}
-                  fill="transparent"
-                  stroke={seg.color}
-                  strokeWidth={isHovered ? strokeWidth + 3 : strokeWidth}
-                  strokeDasharray={`${dashLength} ${circumference}`}
-                  strokeDashoffset={dashOffset}
-                  strokeLinecap="butt"
-                  className="transition-all duration-300 cursor-pointer"
-                  style={{
-                    opacity: hoveredIdx !== null && !isHovered ? 0.45 : 1
-                  }}
-                  onMouseEnter={() => setHoveredIdx(idx)}
-                  onMouseLeave={() => setHoveredIdx(null)}
-                />
-              );
-            })
-          ) : (
+    return (
+      <div className="flex flex-col xl:flex-row items-center gap-4 min-w-0 w-full overflow-hidden">
+        {/* SVG Ring */}
+        <div className="relative shrink-0 flex items-center justify-center" style={{ width: size, height: size }}>
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 transform">
+            {/* Background track */}
             <circle
               cx={center}
               cy={center}
               r={radius}
               fill="transparent"
-              stroke="#cbd5e1"
+              stroke="#f1f5f9"
               strokeWidth={strokeWidth}
-              strokeDasharray={`${circumference} ${circumference}`}
             />
-          )}
-        </svg>
+            {total > 0 ? (
+              segments.map((seg, idx) => {
+                const val = Math.max(0, seg.value);
+                if (val === 0) return null;
+                const fraction = val / total;
+                const nonZeroCount = segments.filter((s) => s.value > 0).length;
+                const dashLength = Math.max(0, fraction * circumference - (nonZeroCount > 1 ? 2 : 0));
+                const dashOffset = -cumulativeFraction * circumference;
+                cumulativeFraction += fraction;
+                const isHovered = hoveredIdx === idx;
 
-        {/* Center Text Overlay */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-          {hoveredIdx !== null && segments[hoveredIdx] ? (
-            <>
-              <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 line-clamp-1 max-w-[105px]">
-                {segments[hoveredIdx].label}
-              </span>
-              <span className="text-xs sm:text-sm font-black font-mono text-slate-900 mt-0.5 truncate max-w-[115px]">
-                {formatValue(segments[hoveredIdx].value)}
-              </span>
-              <span className="text-[10px] font-bold text-[#c34c36]">
-                {total > 0 ? `${Math.round((segments[hoveredIdx].value / total) * 100)}%` : '0%'}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
-                {centerTitle}
-              </span>
-              <span className="text-xs sm:text-sm font-black font-mono text-slate-900 mt-0.5 leading-tight truncate max-w-[115px]">
-                {centerValue}
-              </span>
-              {centerSub && (
-                <span className="text-[9px] font-bold text-emerald-700 mt-0.5">
-                  {centerSub}
+                return (
+                  <circle
+                    key={idx}
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    fill="transparent"
+                    stroke={seg.color}
+                    strokeWidth={isHovered ? strokeWidth + 3 : strokeWidth}
+                    strokeDasharray={`${dashLength} ${circumference}`}
+                    strokeDashoffset={dashOffset}
+                    strokeLinecap="butt"
+                    className="transition-all duration-300 cursor-pointer"
+                    style={{
+                      opacity: hoveredIdx !== null && !isHovered ? 0.45 : 1
+                    }}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  />
+                );
+              })
+            ) : (
+              <circle
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="transparent"
+                stroke="#cbd5e1"
+                strokeWidth={strokeWidth}
+                strokeDasharray={`${circumference} ${circumference}`}
+              />
+            )}
+          </svg>
+
+          {/* Center Text Overlay */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
+            {hoveredIdx !== null && segments[hoveredIdx] ? (
+              <>
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-500 line-clamp-1 max-w-[105px]">
+                  {segments[hoveredIdx].label}
                 </span>
-              )}
-            </>
-          )}
+                <span className="text-xs sm:text-sm font-black font-mono text-slate-900 mt-0.5 truncate max-w-[115px]">
+                  {formatValue(segments[hoveredIdx].value)}
+                </span>
+                <span className="text-[10px] font-bold text-[#c34c36]">
+                  {total > 0 ? `${Math.round((segments[hoveredIdx].value / total) * 100)}%` : '0%'}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {centerTitle}
+                </span>
+                <span className="text-xs sm:text-sm font-black font-mono text-slate-900 mt-0.5 leading-tight truncate max-w-[115px]">
+                  {centerValue}
+                </span>
+                {centerSub && (
+                  <span className="text-[9px] font-bold text-emerald-700 mt-0.5">
+                    {centerSub}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Interactive Legend List */}
+        <div className="flex-1 min-w-0 w-full space-y-2">
+          {segments.map((seg, idx) => {
+            const pct = total > 0 ? Math.round((Math.max(0, seg.value) / total) * 100) : 0;
+            const isHovered = hoveredIdx === idx;
+            return (
+              <div
+                key={idx}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 min-w-0 ${isHovered
+                    ? 'bg-[#24263e] text-white border-[#24263e] shadow-xs'
+                    : 'bg-slate-50/90 hover:bg-slate-100/90 border-slate-200/80 text-slate-800'
+                  }`}
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span
+                    className="w-3 h-3 rounded-sm shrink-0 shadow-2xs"
+                    style={{ backgroundColor: seg.color }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className={`text-xs font-bold truncate ${isHovered ? 'text-white' : 'text-slate-800'}`} title={seg.label}>
+                      {seg.label}
+                    </div>
+                    {seg.subLabel && (
+                      <div className={`text-[10px] truncate ${isHovered ? 'text-slate-300' : 'text-slate-500'}`} title={seg.subLabel}>
+                        {seg.subLabel}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right shrink-0 pl-1">
+                  <div className={`text-xs font-black font-mono whitespace-nowrap ${isHovered ? 'text-[#fce5da]' : 'text-slate-900'}`}>
+                    {formatValue(seg.value)}
+                  </div>
+                  <span
+                    className={`inline-block px-1.5 py-0.2 rounded text-[9px] font-bold ${isHovered ? 'bg-white/15 text-white' : seg.bgBadge
+                      }`}
+                  >
+                    {pct}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
-
-      {/* Interactive Legend List */}
-      <div className="flex-1 min-w-0 w-full space-y-2">
-        {segments.map((seg, idx) => {
-          const pct = total > 0 ? Math.round((Math.max(0, seg.value) / total) * 100) : 0;
-          const isHovered = hoveredIdx === idx;
-          return (
-            <div
-              key={idx}
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 min-w-0 ${
-                isHovered
-                  ? 'bg-[#24263e] text-white border-[#24263e] shadow-xs'
-                  : 'bg-slate-50/90 hover:bg-slate-100/90 border-slate-200/80 text-slate-800'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span
-                  className="w-3 h-3 rounded-sm shrink-0 shadow-2xs"
-                  style={{ backgroundColor: seg.color }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className={`text-xs font-bold truncate ${isHovered ? 'text-white' : 'text-slate-800'}`} title={seg.label}>
-                    {seg.label}
-                  </div>
-                  {seg.subLabel && (
-                    <div className={`text-[10px] truncate ${isHovered ? 'text-slate-300' : 'text-slate-500'}`} title={seg.subLabel}>
-                      {seg.subLabel}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="text-right shrink-0 pl-1">
-                <div className={`text-xs font-black font-mono whitespace-nowrap ${isHovered ? 'text-[#fce5da]' : 'text-slate-900'}`}>
-                  {formatValue(seg.value)}
-                </div>
-                <span
-                  className={`inline-block px-1.5 py-0.2 rounded text-[9px] font-bold ${
-                    isHovered ? 'bg-white/15 text-white' : seg.bgBadge
-                  }`}
-                >
-                  {pct}%
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+    );
+  };
 
 // Semi-Circle Radial Gauge Chart for Real Pass Rate / Completion Rate
 const SvgRadialGauge: React.FC<{
@@ -563,8 +562,8 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
         : orderStats?.heldEscrowAmount !== undefined
           ? Number(orderStats.heldEscrowAmount)
           : adminOrders
-              .filter((o) => o.escrowStatus === 'HELD' || o.escrowStatus === 'FROZEN')
-              .reduce((sum, o) => sum + Number(o.totalAmount || o.finalPrice || 0), 0);
+            .filter((o) => o.escrowStatus === 'HELD' || o.escrowStatus === 'FROZEN')
+            .reduce((sum, o) => sum + Number(o.totalAmount || o.finalPrice || 0), 0);
 
     const shippingPoolBalance = Number(systemWallet?.shippingBalance ?? 0);
 
@@ -956,59 +955,6 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
     };
   }, [users, totalUsersElements, verifications, posts, allTime, isWithinDateRange]);
 
-  // ============================================================================
-  // EXPORT FULL SYSTEM OVERVIEW REPORT CSV (100% REAL DATABASE DATA)
-  // ============================================================================
-  const handleExportReportCSV = () => {
-    const nowStr = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const rows: Array<[string, string, string, string]> = [
-      ['NHÓM CHỈ SỐ', 'TÊN CHỈ SỐ BÁO CÁO (DATABASE)', 'GIÁ TRỊ THỰC TẾ', 'GHI CHÚ / ĐƠN VỊ'],
-      ['THÔNG TIN CHUNG', 'Thời điểm xuất báo cáo', nowStr, `Kỳ lọc: ${periodLabel}`],
-      ['THÔNG TIN CHUNG', 'Phạm vi dữ liệu', hasPartialData ? 'Một phần dữ liệu chưa tải đủ' : 'Dữ liệu báo cáo', 'Số dư ví và ký quỹ là số dư hiện tại'],
-      ['TÀI CHÍNH & DOANH THU', 'Tổng giá trị giao dịch toàn sàn (GMV)', String(financialAnalytics.totalGmv), 'VND'],
-      ['TÀI CHÍNH & DOANH THU', 'Số dư hiện tại của ví hệ thống (System Wallet)', String(financialAnalytics.totalSystemBalance), 'VND'],
-      ['TÀI CHÍNH & DOANH THU', 'Tiền ký quỹ đang giữ hiện tại (Escrow Held)', String(financialAnalytics.heldEscrow), 'VND'],
-      ['TÀI CHÍNH & DOANH THU', 'Số dư hiện tại của quỹ vận chuyển (Shipping Balance)', String(financialAnalytics.shippingPoolBalance), 'VND'],
-      ['TÀI CHÍNH & DOANH THU', 'Doanh thu hoa hồng sàn (Platform Revenue)', String(financialAnalytics.platformRevenue), `Tỷ lệ cấu hình: ${financialAnalytics.effectiveRatePercent}%`],
-      ['TÀI CHÍNH & DOANH THU', 'Tổng tiền đã giải ngân cho Người bán', String(financialAnalytics.releasedAmount), 'VND'],
-      ['TÀI CHÍNH & DOANH THU', 'Tổng tiền đã hoàn trả Người mua', String(financialAnalytics.refundedAmount), 'VND'],
-      ['RÚT TIỀN NGÂN HÀNG', 'Số yêu cầu rút tiền chờ duyệt', String(financialAnalytics.pendingWithdrawalsCount), `${formatVND(financialAnalytics.pendingWithdrawalAmount)}`],
-      ['RÚT TIỀN NGÂN HÀNG', 'Số lệnh rút tiền đã giải ngân', String(financialAnalytics.approvedWithdrawalsCount), `${formatVND(financialAnalytics.approvedWithdrawalAmount)}`],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Tổng số đơn hàng', String(orderAnalytics.total), 'Đơn hàng'],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Đơn hàng hoàn thành (COMPLETED)', String(orderAnalytics.completed), `Tỷ lệ hoàn tất: ${orderAnalytics.completionRate}%`],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Đơn hàng đang xác nhận / xử lý', String(orderAnalytics.confirmed), 'Đơn hàng'],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Đơn hàng đang vận chuyển (SHIPPED)', String(orderAnalytics.shipping), 'Đơn hàng'],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Đơn hàng đã hủy (CANCELLED)', String(orderAnalytics.cancelled), `Tỷ lệ hủy: ${orderAnalytics.cancelRate}%`],
-      ['ĐƠN HÀNG TOÀN SÀN', 'Đơn hàng qua Kiểm định chất lượng', String(orderAnalytics.withInspection), `Tỷ lệ kiểm định: ${orderAnalytics.inspectionAdoptionRate}%`],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Tổng số hồ sơ kiểm định', String(inspectionAnalytics.total), 'Đơn kiểm định'],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Kiểm định tại Trung tâm kiểm định (AT_CENTER)', String(inspectionAnalytics.atCenterCount), 'Đơn'],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Kiểm định tại nhà (AT_HOME)', String(inspectionAnalytics.atHomeCount), 'Đơn'],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Đạt kiểm định (PASSED)', String(inspectionAnalytics.passedCount), `Tỷ lệ đạt: ${inspectionAnalytics.passRate}%`],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Không đạt kiểm định (FAILED)', String(inspectionAnalytics.failedCount), 'Đơn'],
-      ['KIỂM ĐỊNH & TRUNG TÂM KIỂM ĐỊNH', 'Quỹ dự phòng cước hoàn đang giữ', String(inspectionAnalytics.heldReturnReserves), 'VND'],
-      ['NGƯỜI DÙNG & eKYC', 'Tổng số tài khoản người dùng', String(userAndListingAnalytics.totalUsers), `${userAndListingAnalytics.activeUsers} đang hoạt động`],
-      ['NGƯỜI DÙNG & eKYC', 'Số lượng Người bán (SELLER)', String(userAndListingAnalytics.sellersCount), 'Tài khoản'],
-      ['NGƯỜI DÙNG & eKYC', 'Hồ sơ eKYC đã duyệt / Tổng hồ sơ', `${userAndListingAnalytics.ekycApproved}/${userAndListingAnalytics.ekycTotal}`, `Tỷ lệ duyệt: ${userAndListingAnalytics.ekycApprovalRate}%`],
-      ['NGƯỜI DÙNG & eKYC', 'Hồ sơ eKYC đang chờ thẩm định', String(userAndListingAnalytics.ekycPending), 'Hồ sơ'],
-      ['BÀI ĐĂNG & DANH MỤC', 'Tổng số bài đăng chính thức trên sàn', String(userAndListingAnalytics.totalListings), 'Không bao gồm bản nháp'],
-      ['BÀI ĐĂNG & DANH MỤC', 'Bài đăng đang hiển thị (ACTIVE)', String(userAndListingAnalytics.activeListingsCount), 'Tin đăng']
-    ];
-
-    const csvContent =
-      '\uFEFF' +
-      rows
-        .map((r) => r.map((cell) => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `bao_cao_tong_quan_he_thong_secondlife_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   // Pre-compute SVG Area Chart coordinates strictly from real trendSeriesData
   const areaChartGeometry = useMemo(() => {
     const width = 620;
@@ -1189,14 +1135,18 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
               <span>{lang === 'vi' ? 'Làm mới' : 'Refresh'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleExportReportCSV}
-              className="px-4 py-2 rounded-xl bg-[#c34c36] hover:bg-[#a83e2b] text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shadow-xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{lang === 'vi' ? 'Xuất báo cáo CSV' : 'Export CSV'}</span>
-            </button>
+            <ReportExportButtons
+              lang={lang}
+              csvLabel={lang === 'vi' ? 'Xuất báo cáo CSV' : 'Export CSV'}
+              excelLabel={lang === 'vi' ? 'Xuất Excel (.xlsx)' : 'Export Excel (.xlsx)'}
+              onExport={(format) =>
+                adminReportExportService.exportOverviewReport(format, {
+                  fromMs: bounds?.start,
+                  toMs: bounds?.endExclusive,
+                  periodLabel,
+                })
+              }
+            />
           </div>
         </div>
 
@@ -1216,11 +1166,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                   key={sec.id}
                   type="button"
                   onClick={() => setReportSection(sec.id as any)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                    active
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${active
                       ? 'bg-[#fce5da] text-[#24263e] border border-[#24263e]/20 shadow-2xs font-black'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/70'
-                  }`}
+                    }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{sec.label}</span>
@@ -1853,21 +1802,20 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                   <span>Dòng tiền thuần NH</span>
                 </div>
                 <div
-                  className={`text-sm sm:text-base font-black font-mono mt-1 ${
-                    Number(
-                      fundFlowSummary?.netBankFlow ??
-                        Number(fundFlowSummary?.actualBankInflow ?? 0) -
-                          Number(fundFlowSummary?.actualBankOutflow ?? 0),
-                    ) >= 0
+                  className={`text-sm sm:text-base font-black font-mono mt-1 ${Number(
+                    fundFlowSummary?.netBankFlow ??
+                    Number(fundFlowSummary?.actualBankInflow ?? 0) -
+                    Number(fundFlowSummary?.actualBankOutflow ?? 0),
+                  ) >= 0
                       ? 'text-indigo-950'
                       : 'text-rose-700'
-                  }`}
+                    }`}
                 >
                   {(() => {
                     const net = Number(
                       fundFlowSummary?.netBankFlow ??
-                        Number(fundFlowSummary?.actualBankInflow ?? 0) -
-                          Number(fundFlowSummary?.actualBankOutflow ?? 0),
+                      Number(fundFlowSummary?.actualBankInflow ?? 0) -
+                      Number(fundFlowSummary?.actualBankOutflow ?? 0),
                     );
                     return `${net >= 0 ? '+' : ''}${formatVND(net)}`;
                   })()}
@@ -1953,11 +1901,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                       >
                         {/* Top value badge */}
                         <div
-                          className={`mb-1.5 px-2 py-0.5 rounded-lg text-xs font-black font-mono transition-all ${
-                            isHovered
+                          className={`mb-1.5 px-2 py-0.5 rounded-lg text-xs font-black font-mono transition-all ${isHovered
                               ? 'bg-[#24263e] text-white shadow-sm -translate-y-0.5 scale-105'
                               : 'bg-white text-slate-800 border border-slate-200/90 shadow-2xs'
-                          }`}
+                            }`}
                         >
                           {col.count} <span className="text-[10px] font-bold opacity-75">({col.sharePct}%)</span>
                         </div>
@@ -2054,11 +2001,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                       <div
                         className="h-full bg-[#24263e] rounded-full transition-all"
                         style={{
-                          width: `${
-                            inspectionAnalytics.total > 0
+                          width: `${inspectionAnalytics.total > 0
                               ? Math.round((inspectionAnalytics.atCenterCount / inspectionAnalytics.total) * 100)
                               : 0
-                          }%`
+                            }%`
                         }}
                       />
                     </div>
@@ -2073,11 +2019,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                       <div
                         className="h-full bg-[#c34c36] rounded-full transition-all"
                         style={{
-                          width: `${
-                            inspectionAnalytics.total > 0
+                          width: `${inspectionAnalytics.total > 0
                               ? Math.round((inspectionAnalytics.atHomeCount / inspectionAnalytics.total) * 100)
                               : 0
-                          }%`
+                            }%`
                         }}
                       />
                     </div>
@@ -2482,11 +2427,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                 </td>
                 <td className="py-3 px-4 text-center">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                      financialAnalytics.pendingWithdrawalsCount > 0
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${financialAnalytics.pendingWithdrawalsCount > 0
                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    }`}
+                      }`}
                   >
                     {financialAnalytics.pendingWithdrawalsCount > 0 ? 'Cần xử lý rút tiền' : 'Đã xử lý hết'}
                   </span>
@@ -2510,11 +2454,10 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
                 </td>
                 <td className="py-3 px-4 text-center">
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                      userAndListingAnalytics.ekycPending > 0
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${userAndListingAnalytics.ekycPending > 0
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    }`}
+                      }`}
                   >
                     {userAndListingAnalytics.ekycPending} hồ sơ chờ duyệt
                   </span>

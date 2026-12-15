@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   Building2,
   DollarSign,
-  Download,
   Eye,
   X,
   CreditCard,
@@ -27,6 +26,8 @@ import {
 } from 'lucide-react';
 import { adminCommissionService } from '../../services/adminCommissionService';
 import { adminOrderService, AdminOrderResponse, AdminOrderStatsResponse } from '../../services/adminOrderService';
+import { adminReportExportService } from '../../services/adminReportExportService';
+import { ReportExportButtons } from './ReportExportButtons';
 import { formatVND } from '../../utils/translations';
 import { formatPaymentMethodLabel } from '../../utils/enumLabels';
 import { Language, UserProfile } from '../../types';
@@ -171,36 +172,6 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     return totalElements || orders.length;
   }, [stats, totalElements, orders]);
 
-  // Export CSV
-  const handleExportCSV = () => {
-    if (orders.length === 0) return;
-    const headers = ['Mã đơn', 'Ngày tạo', 'Sản phẩm', 'Người mua', 'Email Buyer', 'Người bán', 'Email Seller', 'Tiền hàng', 'Phí ship', 'Tổng tiền', 'Trạng thái đơn', 'Trạng thái Escrow', 'Kiểm định'];
-    const rows = orders.map((o) => [
-      `"${o.id}"`,
-      `"${new Date(o.createdAt).toLocaleString('vi-VN')}"`,
-      `"${(o.postTitle || '').replace(/"/g, '""')}"`,
-      `"${(o.buyerName || '').replace(/"/g, '""')}"`,
-      `"${o.buyerEmail || ''}"`,
-      `"${(o.sellerName || '').replace(/"/g, '""')}"`,
-      `"${o.sellerEmail || ''}"`,
-      o.finalPrice,
-      o.shippingFee,
-      o.totalAmount,
-      `"${o.status}"`,
-      `"${o.escrowStatus}"`,
-      o.hasInspection ? 'Có kiểm định trung tâm kiểm định' : 'Trực tiếp',
-    ]);
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `danh_sach_don_hang_db_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   // Helper: Status badge
   const renderStatusBadge = (status: string) => {
     switch (status) {
@@ -317,7 +288,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             </div>
             <p className="text-xs text-slate-500 mt-1 pl-9">
               {lang === 'vi'
-                ? 'Dữ liệu đơn hàng thực tế từ cơ sở dữ liệu PostgreSQL (Ký quỹ Escrow, vận chuyển và giải ngân).'
+                ? 'Dữ liệu đơn hàng thực tế (Ký quỹ Escrow, vận chuyển và giải ngân).'
                 : 'Authoritative marketplace escrow orders, shipments and payouts from PostgreSQL database.'}
             </p>
           </div>
@@ -348,7 +319,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             {totalCount}
           </div>
           <div className="text-[11px] text-slate-500 mt-1 truncate">
-            Doanh số GMV: <strong className="text-slate-700">{formatVND(stats?.totalGmv || 26995000)}</strong>
+            Doanh số: <strong className="text-slate-700">{formatVND(stats?.totalGmv)}</strong>
           </div>
         </div>
 
@@ -464,24 +435,32 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
             )}
           </div>
 
-          {/* Nút Xuất CSV & Nút Làm Mới */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={handleExportCSV}
-              disabled={orders.length === 0}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#24263e] hover:bg-[#1a1c2d] text-white text-xs font-bold transition shadow-xs disabled:opacity-50"
-              title="Xuất danh sách ra tệp CSV"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Xuất CSV</span>
-            </button>
+          {/* Nút Xuất CSV/Excel & Nút Làm Mới */}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <ReportExportButtons
+              lang={lang}
+              disabled={totalCount === 0}
+              onExport={(format) =>
+                adminReportExportService.exportOrdersReport(format, {
+                  status: statusFilter,
+                  escrowStatus: escrowFilter,
+                  hasInspection:
+                    inspectionFilter === 'INSPECTION_ONLY'
+                      ? true
+                      : inspectionFilter === 'DIRECT_ONLY'
+                        ? false
+                        : undefined,
+                  search: searchQuery.trim() || undefined,
+                })
+              }
+            />
             <button
               onClick={() => {
                 loadOrders();
                 loadStats();
               }}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
               title="Làm mới dữ liệu từ Database"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#24263e]' : ''}`} />
@@ -874,8 +853,8 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   <div className="flex flex-col items-center">
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${selectedOrder.paidAt || selectedOrder.escrowStatus !== 'HELD'
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-slate-200 text-slate-600'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-slate-200 text-slate-600'
                         }`}
                     >
                       {selectedOrder.paidAt ? <Check className="w-3.5 h-3.5" /> : '2'}
@@ -892,10 +871,10 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   <div className="flex flex-col items-center">
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${selectedOrder.sellerConfirmedAt
+                        ? 'bg-emerald-500 text-white'
+                        : selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CONFIRMED'
                           ? 'bg-emerald-500 text-white'
-                          : selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED' || selectedOrder.status === 'CONFIRMED'
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-slate-200 text-slate-600'
+                          : 'bg-slate-200 text-slate-600'
                         }`}
                     >
                       {selectedOrder.sellerConfirmedAt || selectedOrder.status === 'CONFIRMED' ? <Check className="w-3.5 h-3.5" /> : '3'}
@@ -912,8 +891,8 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   <div className="flex flex-col items-center">
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED'
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-slate-200 text-slate-600'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-slate-200 text-slate-600'
                         }`}
                     >
                       {selectedOrder.status === 'SHIPPED' || selectedOrder.status === 'DELIVERED' || selectedOrder.status === 'COMPLETED' ? <Check className="w-3.5 h-3.5" /> : '4'}
@@ -928,10 +907,10 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                   <div className="flex flex-col items-center">
                     <span
                       className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs mb-1 ${selectedOrder.status === 'COMPLETED' || selectedOrder.escrowStatus === 'RELEASED'
-                          ? 'bg-emerald-500 text-white'
-                          : selectedOrder.status === 'CANCELLED'
-                            ? 'bg-rose-500 text-white'
-                            : 'bg-slate-200 text-slate-600'
+                        ? 'bg-emerald-500 text-white'
+                        : selectedOrder.status === 'CANCELLED'
+                          ? 'bg-rose-500 text-white'
+                          : 'bg-slate-200 text-slate-600'
                         }`}
                     >
                       {selectedOrder.status === 'COMPLETED' ? <Check className="w-3.5 h-3.5" /> : selectedOrder.status === 'CANCELLED' ? <X className="w-3.5 h-3.5" /> : '5'}

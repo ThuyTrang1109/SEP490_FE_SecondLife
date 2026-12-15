@@ -20,16 +20,23 @@ export interface AdminItem {
   id: string;
   name: string;
   category: AdminCategory;
+  selectable?: boolean;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
 }
 
 export interface CreateItemRequest {
   name: string;
   categoryId: string;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
 }
 
 export interface UpdateItemRequest {
   name: string;
   categoryId: string;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
 }
 
 export interface AdminCategoryQuestionTemplate {

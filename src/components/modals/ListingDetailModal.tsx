@@ -31,7 +31,7 @@ import {
 } from '../../utils/listingInspection';
 import { formatInspectionFailureReason } from '../../utils/inspectionPurchase';
 import type { AiPriceEstimationResponse } from '../../services/postService';
-import { resolveCategoryAndItem, extractSellerOriginalPrice, getPostMetadata } from '../../utils/catalogCache';
+import { resolveCategoryAndItem, extractSellerOriginalPrice, getPostMetadata, getCachedItemById } from '../../utils/catalogCache';
 import { MarkdownContent } from '../common/MarkdownDescription';
 
 interface ListingDetailModalProps {
@@ -170,6 +170,12 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
       model: activeDetail?.model || listing.model,
     });
   }, [listing, activeDetail]);
+
+  const resolvedCatalogItem = React.useMemo(
+    () => getCachedItemById(activeDetail?.itemId || listing.itemId || resolved.itemId),
+    [activeDetail?.itemId, listing.itemId, resolved.itemId]
+  );
+  const itemSupportsInspection = resolvedCatalogItem ? resolvedCatalogItem.inspectionSupported !== false : true;
 
   const displayBrand = (listing.brand && listing.brand !== 'SecondLife' && listing.brand !== 'Hãng' ? listing.brand : resolved.brand) || 'Chính hãng';
   const displayCategory = listing.itemName || resolved.itemName || listing.category || resolved.displayCategory || 'Đồ gia dụng';
@@ -1118,12 +1124,18 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-[#24263e] text-xs">
-                  {lang === 'vi' ? 'Dịch vụ kiểm định trung tâm Trung tâm kiểm định SecondLife' : 'SecondLife Certified Inspection Service'}
+                  {!itemSupportsInspection && !isInspected
+                    ? (lang === 'vi' ? 'Giao dịch bảo vệ qua ví Escrow SecondLife' : 'SecondLife Escrow Protected Purchase')
+                    : (lang === 'vi' ? 'Dịch vụ kiểm định trung tâm Trung tâm kiểm định SecondLife' : 'SecondLife Certified Inspection Service')}
                 </div>
                 <div className="text-[10px] text-[#24263e]/70 font-medium">
-                  {lang === 'vi'
-                    ? 'Kỹ sư chuyên trách tháo mở máy soi linh kiện (sản phẩm sẽ mất trạng thái zin ban đầu), test vận hành và dán tem niêm phong NFC bảo đảm.'
-                    : 'Certified engineers inspect internal hardware (disassembly voids original "zin" condition) and apply tamper-evident NFC seals.'}
+                  {!itemSupportsInspection && !isInspected
+                    ? (lang === 'vi'
+                        ? 'Loại sản phẩm này không yêu cầu kiểm định kỹ thuật. Tiền hàng được giữ an toàn trong Escrow đến khi bạn nhận và xác nhận.'
+                        : 'Technical inspection is not required for this item type. Payment is held safely in Escrow until you receive and confirm.')
+                    : (lang === 'vi'
+                        ? 'Kỹ sư chuyên trách tháo mở máy soi linh kiện (sản phẩm sẽ mất trạng thái zin ban đầu), test vận hành và dán tem niêm phong NFC bảo đảm.'
+                        : 'Certified engineers inspect internal hardware (disassembly voids original "zin" condition) and apply tamper-evident NFC seals.')}
                 </div>
               </div>
             </div>
@@ -1132,7 +1144,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               <span className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl whitespace-nowrap shadow-xs flex items-center gap-1.5 shrink-0 cursor-not-allowed">
                 <span>{lang === 'vi' ? 'Đang kiểm định / hoàn trả' : 'Under inspection / returning'}</span>
               </span>
-            ) : (!isOwnListing && !isAdmin && !isUnavailableForPurchase) ? (
+            ) : (!isOwnListing && !isAdmin && !isUnavailableForPurchase && itemSupportsInspection) ? (
               <button
                 type="button"
                 onClick={() => onChatClick(currentListing)}

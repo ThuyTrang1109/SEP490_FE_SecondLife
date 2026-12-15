@@ -2081,7 +2081,13 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
   // Pre-Listing High Value Inspection Policy & Workflow Modal
   const [highValueThreshold, setHighValueThreshold] = useState<number | null>(null);
-  const requiresPreListingInspection = highValueThreshold !== null && finalPriceVnd > highValueThreshold;
+  const selectedItemPolicy =
+    backendItems.find(i => i.id === selectedItemId) ?? allItems.find(i => i.id === selectedItemId);
+  const itemAllowsMandatoryInspection = selectedItemPolicy
+    ? (selectedItemPolicy.inspectionSupported !== false && selectedItemPolicy.mandatoryHighValueInspection === true)
+    : true;
+  const requiresPreListingInspection =
+    itemAllowsMandatoryInspection && highValueThreshold !== null && finalPriceVnd > highValueThreshold;
   const needsListingCreditToSubmit =
     highValueThreshold !== null && !requiresPreListingInspection && credits !== null && credits.postCredits < 1;
   const [isPreListingWorkflowOpen, setIsPreListingWorkflowOpen] = useState<boolean>(false);
@@ -3311,8 +3317,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
       backendStatus: effectiveSubmitRes?.status || 'PENDING',
       rejectionReason: effectiveSubmitRes?.reviewReason || effectiveSubmitRes?.message,
       createdAt: new Date().toISOString(),
-      isInspectionGuaranteed: isPostRequiringInspection({ price: finalPriceVnd }, highValueThreshold),
-      requiresInspection: isPostRequiringInspection({ price: finalPriceVnd }, highValueThreshold),
+      isInspectionGuaranteed: requiresPreListingInspection,
+      requiresInspection: requiresPreListingInspection,
       photos: {
         front: photoPreviews[0] || '',
         back: photoPreviews[1] || '',

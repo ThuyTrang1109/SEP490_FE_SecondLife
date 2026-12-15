@@ -30,6 +30,8 @@ import {
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
+import { adminReportExportService } from '../../services/adminReportExportService';
+import { ReportExportButtons } from './ReportExportButtons';
 import {
   systemWalletService,
   orderService,
@@ -917,6 +919,11 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                   <span>{new Date(wallet.updatedAt).toLocaleTimeString('vi-VN')}</span>
                 </span>
               )}
+
+              <ReportExportButtons
+                compact
+                onExport={(format) => adminReportExportService.exportSystemWalletReport(format)}
+              />
 
               <button
                 onClick={handleRefreshAll}

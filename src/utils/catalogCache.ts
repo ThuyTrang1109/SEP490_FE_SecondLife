@@ -173,6 +173,17 @@ export async function initCatalogCache(): Promise<void> {
   return catalogInitPromise;
 }
 
+export function getCachedItemById(itemId?: string | null): ItemBackend | undefined {
+  if (!itemId) return undefined;
+  return memoryItems.find((item) => item.id === itemId);
+}
+
+export function refreshCatalogCache(): Promise<void> {
+  isCatalogInitialized = false;
+  catalogInitPromise = null;
+  return initCatalogCache();
+}
+
 /**
  * Lưu metadata của bài đăng vào cache localStorage
  */

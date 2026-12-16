@@ -260,6 +260,7 @@ export interface InspectionChecklistResponse {
   updatedAt?: string;
   itemId?: string;
   itemName?: string;
+  itemInspectionSupported?: boolean | null;
   complexityLevel?: InspectionComplexityLevel;
   approvalStatus?: InspectionChecklistStatus;
   revision?: number;

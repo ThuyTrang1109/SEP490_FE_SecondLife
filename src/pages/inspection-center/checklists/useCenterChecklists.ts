@@ -200,6 +200,14 @@ export function useCenterChecklists({ catalogItems, categories, getPendingPropos
 
   // Mở modal tạo / cấu hình checklist cho Item cụ thể hoặc theo Level
   const handleOpenCreateChecklistForItem = (item?: ItemBackend, level?: InspectionComplexityLevel) => {
+    if (item?.inspectionSupported === false) {
+      void dialogService.warning(
+        lang === 'vi'
+          ? `Loại sản phẩm "${item.name}" đã bị Admin tắt hỗ trợ kiểm định kỹ thuật nên không thể tạo bộ tiêu chuẩn mới.`
+          : `Item "${item.name}" does not support technical inspection.`
+      );
+      return;
+    }
     if (categories.length === 0 || catalogItems.length === 0) {
       loadCategoriesAndItems();
     }
@@ -300,6 +308,16 @@ export function useCenterChecklists({ catalogItems, categories, getPendingPropos
   const handleSaveChecklist = async () => {
     if (!selectedItemId) {
       await dialogService.warning(lang === 'vi' ? 'Vui lòng chọn loại thiết bị cụ thể (Item) cần lập bộ tiêu chuẩn' : 'Please select specific item');
+      return;
+    }
+
+    const selectedCatalogItem = catalogItems.find((i) => i.id === selectedItemId);
+    if (selectedCatalogItem?.inspectionSupported === false) {
+      await dialogService.warning(
+        lang === 'vi'
+          ? `Loại sản phẩm "${selectedCatalogItem.name}" đã bị Admin tắt kiểm định kỹ thuật nên không thể gửi đề xuất checklist.`
+          : `Item "${selectedCatalogItem.name}" has inspection disabled and cannot accept checklist proposals.`
+      );
       return;
     }
 

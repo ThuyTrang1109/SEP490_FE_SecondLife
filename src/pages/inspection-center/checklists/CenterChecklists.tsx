@@ -295,7 +295,7 @@ export function CenterChecklists({ categories, checklist }: Props) {
                         onClick={() => handleOpenCreateModal()}
                         className="px-4 py-2 rounded-xl bg-[#24263e] text-white text-xs font-bold hover:bg-black transition cursor-pointer"
                       >
-                        + tạo mới ngay
+                        + Tạo mới ngay
                       </button>
                     </div>
                   </td>
@@ -469,11 +469,10 @@ export function CenterChecklists({ categories, checklist }: Props) {
                         key={pageNum}
                         type="button"
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-7 h-7 rounded-lg text-xs font-bold transition cursor-pointer ${
-                          pageNum === safePage
+                        className={`w-7 h-7 rounded-lg text-xs font-bold transition cursor-pointer ${pageNum === safePage
                             ? 'bg-[#24263e] text-white shadow-xs'
                             : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         {pageNum + 1}
                       </button>

@@ -71,6 +71,10 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
     setSelectedItemId,
   } = checklist;
   const { getApprovedFeeForLevel, getPendingProposalForLevel, isLevelFeeApproved } = pricing;
+  const selectedCatalogItem = catalogItems.find((i) => i.id === selectedItemId);
+  const isSelectedItemInspectionDisabled = Boolean(
+    selectedItemId && selectedCatalogItem?.inspectionSupported === false
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fadeIn backdrop-blur-xs">
@@ -182,12 +186,18 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
               >
                 <option value="">-- Chọn loại thiết bị --</option>
                 {catalogItems
-                  .filter(i => (!selectedCategoryId || i.categoryId === selectedCategoryId) && i.selectable !== false)
+                  .filter(
+                    (i) =>
+                      (!selectedCategoryId || i.categoryId === selectedCategoryId) &&
+                      i.selectable !== false &&
+                      (i.inspectionSupported !== false || (Boolean(editingChecklistId) && i.id === selectedItemId))
+                  )
                   .map((itm) => {
                     const hasPending = checklists.some(c => c.itemId === itm.id && c.approvalStatus === 'PENDING_APPROVAL' && c.id !== editingChecklistId);
+                    const disabledByPolicy = itm.inspectionSupported === false;
                     return (
-                      <option key={itm.id} value={itm.id}>
-                        {itm.name}{hasPending ? ' (Đang chờ Admin duyệt)' : ''}
+                      <option key={itm.id} value={itm.id} disabled={disabledByPolicy}>
+                        {itm.name}{disabledByPolicy ? ' (Đã tắt kiểm định)' : hasPending ? ' (Đang chờ Admin duyệt)' : ''}
                       </option>
                     );
                   })}
@@ -239,6 +249,20 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
               </select>
             </div>
           </div>
+
+          {isSelectedItemInspectionDisabled && (
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2 shadow-2xs">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold text-[11px]">
+                  Loại sản phẩm &quot;{selectedCatalogItem?.name}&quot; đã bị Admin tắt hỗ trợ kiểm định kỹ thuật!
+                </p>
+                <p className="text-[10px] text-rose-700 leading-relaxed">
+                  Không thể gửi đề xuất mới hoặc cập nhật bộ tiêu chuẩn cho sản phẩm này. Vui lòng chọn loại sản phẩm khác hoặc rút đề xuất cũ.
+                </p>
+              </div>
+            </div>
+          )}
 
           {!isLevelFeeApproved(selectedComplexityLevel) && (
             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2 shadow-2xs">
@@ -468,17 +492,20 @@ export function ChecklistEditorModal({ catalogItems, categories, checklist, pric
                 isSavingChecklist ||
                 !checklistTitle.trim() ||
                 checklistItems.length === 0 ||
-                !isLevelFeeApproved(selectedComplexityLevel)
+                !isLevelFeeApproved(selectedComplexityLevel) ||
+                isSelectedItemInspectionDisabled
               }
               onClick={handleSaveChecklist}
-              className={`px-5 py-2 rounded-xl font-black shadow-sm transition flex items-center gap-1.5 ${!isLevelFeeApproved(selectedComplexityLevel)
+              className={`px-5 py-2 rounded-xl font-black shadow-sm transition flex items-center gap-1.5 ${!isLevelFeeApproved(selectedComplexityLevel) || isSelectedItemInspectionDisabled
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed opacity-60'
                 : 'bg-[#24263e] hover:bg-black text-white cursor-pointer disabled:opacity-50'
                 }`}
               title={
-                !isLevelFeeApproved(selectedComplexityLevel)
-                  ? `Cấp ${selectedComplexityLevel} chưa có biểu phí được Admin duyệt. Không thể gửi đề xuất.`
-                  : undefined
+                isSelectedItemInspectionDisabled
+                  ? 'Loại sản phẩm này đã tắt kiểm định kỹ thuật, không thể gửi đề xuất checklist.'
+                  : !isLevelFeeApproved(selectedComplexityLevel)
+                    ? `Cấp ${selectedComplexityLevel} chưa có biểu phí được Admin duyệt. Không thể gửi đề xuất.`
+                    : undefined
               }
             >
               {isSavingChecklist ? (

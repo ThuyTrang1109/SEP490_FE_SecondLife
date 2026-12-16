@@ -2084,7 +2084,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
   const selectedItemPolicy =
     backendItems.find(i => i.id === selectedItemId) ?? allItems.find(i => i.id === selectedItemId);
   const itemAllowsMandatoryInspection = selectedItemPolicy
-    ? (selectedItemPolicy.inspectionSupported !== false && selectedItemPolicy.mandatoryHighValueInspection === true)
+    ? selectedItemPolicy.inspectionSupported !== false
     : true;
   const requiresPreListingInspection =
     itemAllowsMandatoryInspection && highValueThreshold !== null && finalPriceVnd > highValueThreshold;

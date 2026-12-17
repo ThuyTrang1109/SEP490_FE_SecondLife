@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'http';
+import https from 'https';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -408,19 +409,21 @@ app.use(['/api', '/oauth2', '/ws'], (req, res, next) => {
     return next();
   }
 
+  const isHttps = parsedBackendUrl.protocol === 'https:';
+  const transport = isHttps ? https : http;
   const targetHost = parsedBackendUrl.hostname;
-  const targetPort = Number(parsedBackendUrl.port) || (parsedBackendUrl.protocol === 'https:' ? 443 : 80);
+  const targetPort = Number(parsedBackendUrl.port) || (isHttps ? 443 : 80);
 
   const forwardHeaders: http.OutgoingHttpHeaders = {
     ...req.headers,
-    host: `${targetHost}:${targetPort}`,
+    host: parsedBackendUrl.host,
     'x-forwarded-for': req.headers['x-forwarded-for'] || req.socket.remoteAddress || '127.0.0.1',
     'x-forwarded-proto': req.protocol || 'http',
     // Present localhost origin to Spring Boot so proxied requests pass CORS validation
     origin: 'http://localhost:3000',
   };
 
-  const proxyReq = http.request(
+  const proxyReq = transport.request(
     {
       hostname: targetHost,
       port: targetPort,
@@ -500,16 +503,18 @@ async function startServer() {
     server.on('upgrade', (req, socket, head) => {
       if (!req.url || !req.url.startsWith('/ws')) return;
 
+      const isHttps = parsedBackendUrl.protocol === 'https:';
+      const transport = isHttps ? https : http;
       const targetHost = parsedBackendUrl.hostname;
-      const targetPort = Number(parsedBackendUrl.port) || (parsedBackendUrl.protocol === 'https:' ? 443 : 80);
+      const targetPort = Number(parsedBackendUrl.port) || (isHttps ? 443 : 80);
 
       const forwardHeaders: http.OutgoingHttpHeaders = {
         ...req.headers,
-        host: `${targetHost}:${targetPort}`,
+        host: parsedBackendUrl.host,
         origin: 'http://localhost:3000',
       };
 
-      const proxyReq = http.request({
+      const proxyReq = transport.request({
         hostname: targetHost,
         port: targetPort,
         path: req.url,

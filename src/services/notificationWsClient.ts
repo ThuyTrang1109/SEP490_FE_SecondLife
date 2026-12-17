@@ -1,4 +1,4 @@
-import { getAccessToken, checkAndRenewSessionOnReturn } from './apiClient';
+import { getAccessToken, checkAndRenewSessionOnReturn, DEFAULT_DEPLOYED_API_ORIGIN } from './apiClient';
 import type { ChatMessageDto } from './chatService';
 import { Client, IMessage, ReconnectionTimeMode } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -6,11 +6,16 @@ import { NotificationItem } from '../types/notification';
 import { normalizeNotificationItem } from './notificationService';
 
 function getWsUrl(): string {
+  const isLocalOrNgrok =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname.includes('ngrok'));
   const rawEnv =
     (import.meta as any).env?.VITE_WS_URL ||
     (import.meta as any).env?.VITE_API_BASE_URL ||
     (import.meta as any).env?.VITE_API_ORIGIN ||
-    (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8080');
+    (isLocalOrNgrok ? window.location.origin : DEFAULT_DEPLOYED_API_ORIGIN);
   const origin = rawEnv.replace(/\/api(\/v1)?\/?$/, '').replace(/\/+$/, '');
   return `${origin}/ws`;
 }

@@ -55,6 +55,8 @@ import { translateSystemNotification } from '../../utils/systemNotificationTrans
 import { formatLalamoveVehicle, formatShippingLeg } from '../../utils/lalamoveVehicle';
 import { getListingInspectionRecency } from '../../utils/listingInspection';
 import { dialogService } from '../../utils/dialogService';
+import { buyerAntiSpamService, BuyerTrustStatusDto } from '../../services/buyerAntiSpamService';
+import { BuyerTrustStatusBanner } from '../common/BuyerTrustStatusBanner';
 
 export const parseLalamoveVehicleLimits = (text: string) => {
   if (!text) return [];
@@ -278,6 +280,41 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'WALLET' | 'BANK_TRANSFER'>('WALLET');
+  const [buyerTrustStatus, setBuyerTrustStatus] = useState<BuyerTrustStatusDto | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    buyerAntiSpamService
+      .getMyTrustStatus()
+      .then((res) => {
+        if (!active) return;
+        setBuyerTrustStatus(res);
+        const vietQrBlocked =
+          res.cooldownActive ||
+          res.activePendingBankTransferOrders >= res.maxPendingBankTransferOrders;
+        if (vietQrBlocked) {
+          setPaymentMethod('WALLET');
+        }
+      })
+      .catch(() => {
+        // Non-blocking: backend still enforces anti-spam rules on submit
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isVietQrBlocked = Boolean(
+    buyerTrustStatus &&
+      (buyerTrustStatus.cooldownActive ||
+        buyerTrustStatus.activePendingBankTransferOrders >= buyerTrustStatus.maxPendingBankTransferOrders)
+  );
+  const vietQrBlockReason = buyerTrustStatus?.cooldownActive
+    ? 'Tài khoản đang trong thời gian hạn chế tạm thời. Vui lòng thanh toán bằng Ví SecondLife.'
+    : buyerTrustStatus &&
+        buyerTrustStatus.activePendingBankTransferOrders >= buyerTrustStatus.maxPendingBankTransferOrders
+      ? `Bạn đã đạt giới hạn ${buyerTrustStatus.activePendingBankTransferOrders}/${buyerTrustStatus.maxPendingBankTransferOrders} đơn VietQR chờ thanh toán. Vui lòng thanh toán bằng Ví hoặc hoàn tất/hủy đơn cũ.`
+      : '';
   const [currentRequestId, setCurrentRequestId] = useState<string>(() => crypto.randomUUID());
   const [bankPaymentInfo, setBankPaymentInfo] = useState<any | null>(null);
   const [createdOrder, setCreatedOrder] = useState<EscrowOrder | null>(null);
@@ -3641,6 +3678,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {/* Payment Method Selector: WALLET vs BANK_TRANSFER (Chỉ hiển thị khi Giao Thẳng Trực Tiếp) */}
               {deliveryOption === 'DIRECT' && (
                 <div className="space-y-3">
+                  {buyerTrustStatus && (
+                    <BuyerTrustStatusBanner status={buyerTrustStatus} />
+                  )}
+
                   <label className="font-extrabold text-[#24263e] uppercase tracking-wider text-[11px] flex items-center justify-between">
                     <span>{lang === 'vi' ? 'Phương thức thanh toán bảo lãnh Escrow:' : 'Payment Method:'}</span>
                     <span className="text-emerald-700 font-bold lowercase">
@@ -3687,34 +3728,52 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     {/* Option 2: Chuyển khoản ngân hàng trực tiếp VietQR */}
                     <div
-                      onClick={() => setPaymentMethod('BANK_TRANSFER')}
-                      className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${paymentMethod === 'BANK_TRANSFER'
-                        ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                      onClick={() => {
+                        if (!isVietQrBlocked) {
+                          setPaymentMethod('BANK_TRANSFER');
+                        }
+                      }}
+                      title={isVietQrBlocked ? vietQrBlockReason : undefined}
+                      className={`p-3.5 rounded-2xl border-2 transition-all flex flex-col justify-between ${
+                        isVietQrBlocked
+                          ? 'border-slate-200 bg-slate-100/80 opacity-65 cursor-not-allowed'
+                          : paymentMethod === 'BANK_TRANSFER'
+                            ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs cursor-pointer'
+                            : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                         }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${isVietQrBlocked ? 'bg-slate-400' : 'bg-blue-600'}`}>
                             <QrCode className="w-4 h-4" />
                           </div>
                           <div>
                             <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
                               {lang === 'vi' ? 'Chuyển khoản trực tiếp' : 'Direct Bank Transfer'}
                             </h5>
-                            <span className="text-[10px] text-blue-700 font-bold block">
-                              {lang === 'vi' ? 'Quét mã VietQR (SePay)' : 'VietQR / SePay'}
+                            <span className={`text-[10px] font-bold block ${isVietQrBlocked ? 'text-rose-700' : 'text-blue-700'}`}>
+                              {isVietQrBlocked
+                                ? 'Tạm khóa (dùng Ví SecondLife)'
+                                : lang === 'vi'
+                                  ? 'Quét mã VietQR (SePay)'
+                                  : 'VietQR / SePay'}
                             </span>
                           </div>
                         </div>
-                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'BANK_TRANSFER' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
+                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'BANK_TRANSFER' && !isVietQrBlocked ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
                           }`}>
-                          {paymentMethod === 'BANK_TRANSFER' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          {paymentMethod === 'BANK_TRANSFER' && !isVietQrBlocked && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </div>
                       </div>
                       <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500">Đối soát tự động:</span>
-                        <span className="text-emerald-700 font-bold">24/7 tức thì</span>
+                        {isVietQrBlocked ? (
+                          <span className="text-rose-700 font-medium leading-snug">{vietQrBlockReason}</span>
+                        ) : (
+                          <>
+                            <span className="text-slate-500">Đối soát tự động:</span>
+                            <span className="text-emerald-700 font-bold">24/7 tức thì</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

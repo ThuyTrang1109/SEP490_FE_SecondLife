@@ -20,11 +20,13 @@ import {
 } from '../../services/walletService';
 import { formatVND } from '../../utils/translations';
 
-type ConnectionMode = 'ngrok' | 'lan' | 'current' | 'custom';
+type ConnectionMode = 'deployed' | 'ngrok' | 'lan' | 'current' | 'custom';
 type RouteTarget = 'backend' | 'frontend';
 
 interface SavedConnectionConfig {
   mode: ConnectionMode;
+  deployedUrl: string;
+  deployedTarget: RouteTarget;
   ngrokUrl: string;
   ngrokTarget: RouteTarget;
   lanIp: string;
@@ -35,17 +37,16 @@ interface SavedConnectionConfig {
   customTarget: RouteTarget;
 }
 
-const STORAGE_KEY = 'sl_staff_mobile_upload_conn_v1';
+const STORAGE_KEY = 'sl_staff_mobile_upload_conn_v2';
+const DEFAULT_DEPLOYED_FE_URL = 'https://sep-490-fe-second-life.vercel.app';
+const DEFAULT_DEPLOYED_BE_URL = 'https://be-secondlife.onrender.com';
 const DEFAULT_NGROK_URL = 'https://clinking-slicing-visibly.ngrok-free.dev';
 
 function loadSavedConfig(): SavedConnectionConfig {
-  const isCurrentPublic =
-    typeof window !== 'undefined' &&
-    window.location.hostname !== 'localhost' &&
-    window.location.hostname !== '127.0.0.1';
-
   const fallback: SavedConnectionConfig = {
-    mode: isCurrentPublic ? 'current' : 'ngrok',
+    mode: 'deployed',
+    deployedUrl: DEFAULT_DEPLOYED_FE_URL,
+    deployedTarget: 'frontend',
     ngrokUrl: DEFAULT_NGROK_URL,
     ngrokTarget: 'backend',
     lanIp: '',
@@ -274,6 +275,14 @@ export const MobileEvidenceQrModal: React.FC<MobileEvidenceQrModalProps> = ({
         ? `/api/v1/wallets/withdrawals/mobile-upload/${encodedToken}/page`
         : `/mobile-upload/withdrawal-evidence?token=${encodedToken}`;
 
+    if (config.mode === 'deployed') {
+      const origin = cleanOrigin(
+        config.deployedTarget === 'backend' ? DEFAULT_DEPLOYED_BE_URL : (config.deployedUrl || DEFAULT_DEPLOYED_FE_URL),
+        'https'
+      );
+      if (!origin) return '';
+      return `${origin}${buildPath(config.deployedTarget)}`;
+    }
     if (config.mode === 'ngrok') {
       const origin = cleanOrigin(config.ngrokUrl, 'https');
       if (!origin) return '';
@@ -410,10 +419,11 @@ export const MobileEvidenceQrModal: React.FC<MobileEvidenceQrModalProps> = ({
             <div className="font-extrabold text-slate-900">
               Chọn cách kết nối điện thoại tới máy chủ:
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {(
                 [
-                  { id: 'ngrok', label: 'Ngrok (4G/Wi-Fi)', icon: Globe },
+                  { id: 'deployed', label: 'Deploy (Mặc định)', icon: Globe },
+                  { id: 'ngrok', label: 'Ngrok (Dự phòng)', icon: Globe },
                   { id: 'lan', label: 'IP Mạng LAN', icon: Wifi },
                   { id: 'current', label: 'Domain hiện tại', icon: Link2 },
                   { id: 'custom', label: 'URL tùy chỉnh', icon: Link2 },
@@ -438,6 +448,39 @@ export const MobileEvidenceQrModal: React.FC<MobileEvidenceQrModalProps> = ({
                 );
               })}
             </div>
+
+            {config.mode === 'deployed' && (
+              <div className="space-y-2.5 pt-1">
+                <div className="text-[11px] text-slate-600">
+                  Mặc định dùng trang deploy công khai để điện thoại quét QR tải ảnh từ mọi mạng (4G/Wi-Fi):
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                  <span className="font-bold text-slate-600">Đích tải ảnh:</span>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-800">
+                    <input
+                      type="radio"
+                      name="deployedTarget"
+                      checked={config.deployedTarget === 'frontend'}
+                      onChange={() =>
+                        updateConfig({ deployedTarget: 'frontend', deployedUrl: DEFAULT_DEPLOYED_FE_URL })
+                      }
+                    />
+                    <span>Web FE Vercel ({DEFAULT_DEPLOYED_FE_URL})</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-800">
+                    <input
+                      type="radio"
+                      name="deployedTarget"
+                      checked={config.deployedTarget === 'backend'}
+                      onChange={() =>
+                        updateConfig({ deployedTarget: 'backend', deployedUrl: DEFAULT_DEPLOYED_BE_URL })
+                      }
+                    />
+                    <span>Backend Render ({DEFAULT_DEPLOYED_BE_URL})</span>
+                  </label>
+                </div>
+              </div>
+            )}
 
             {config.mode === 'ngrok' && (
               <div className="space-y-2.5 pt-1">

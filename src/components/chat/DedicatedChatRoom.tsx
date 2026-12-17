@@ -54,6 +54,8 @@ import { formatOrderCancellationReason } from '../../utils/inspectionPurchase';
 import { getListingInspectionRecency } from '../../utils/listingInspection';
 import { getCachedItemById } from '../../utils/catalogCache';
 import { dialogService } from '../../utils/dialogService';
+import { buyerAntiSpamService, BuyerTrustStatusDto } from '../../services/buyerAntiSpamService';
+import { BuyerTrustStatusBanner } from '../common/BuyerTrustStatusBanner';
 import { UserAvatar } from '../common/UserAvatar';
 
 export interface DedicatedChatRoomProps {
@@ -121,6 +123,23 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           : currentRole === 'seller';
 
   const isBuyer = !isSeller;
+  const [buyerTrustStatus, setBuyerTrustStatus] = useState<BuyerTrustStatusDto | null>(null);
+
+  useEffect(() => {
+    if (!isBuyer) return;
+    let active = true;
+    buyerAntiSpamService
+      .getMyTrustStatus()
+      .then((res) => {
+        if (active) setBuyerTrustStatus(res);
+      })
+      .catch(() => {
+        // Non-blocking: BE enforces anti-spam rules on submit
+      });
+    return () => {
+      active = false;
+    };
+  }, [isBuyer]);
 
   const isNameOfCurrentUser = useCallback((name?: string) => {
     if (!name || !currentUser) return false;
@@ -353,8 +372,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         if ((proposalContext?.otherPendingProposalsCount ?? 0) > 0) {
           const confirmed = await dialogService.confirm(
             lang === 'vi'
-              ? `Sản phẩm này hiện đang có ${proposalContext.otherPendingProposalsCount} yêu cầu kiểm định khác đang thương lượng với người bán. Nếu người bán hoặc người mua đó bấm xác nhận trước, bài đăng sẽ được khóa cho họ và các đề xuất khác sẽ tự động hủy. Bạn vẫn muốn tiếp tục gửi đề xuất chứ?`
-              : `There are currently ${proposalContext.otherPendingProposalsCount} other pending inspection proposal(s) on this product. If another buyer reaches confirmation first, the listing will be reserved for them. Do you want to continue?`,
+              ? `Sản phẩm này hiện đang có ${proposalContext.otherPendingProposalsCount} yêu cầu kiểm định khác đang thương lượng với người bán. Ai hoàn tất đóng phí kiểm định vào Escrow trước sẽ được giữ hàng và các đề xuất khác sẽ tự động hủy. Bạn vẫn muốn tiếp tục gửi đề xuất chứ?`
+              : `There are currently ${proposalContext.otherPendingProposalsCount} other pending inspection proposal(s) on this product. Whoever funds the inspection fee into Escrow first will reserve the item and competing proposals will be cancelled. Do you want to continue?`,
             {
               title: lang === 'vi' ? 'Đang có yêu cầu kiểm định khác' : 'Competing Inspection Proposals',
               confirmText: lang === 'vi' ? 'Vẫn tiếp tục' : 'Continue Anyway',
@@ -2058,8 +2077,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                               : isAccepted
                                 ? (canUseOffer
                                   ? (isBuyer
-                                    ? 'Người bán đã đồng ý mức giá này. Bạn có thể đặt mua qua Escrow.'
-                                    : 'Mức giá đã chốt. Đang chờ người mua thanh toán qua Escrow.')
+                                    ? 'Chưa giữ hàng · Ai thanh toán trước được hàng. Người bán đã đồng ý mức giá này, bạn có thể đặt mua qua Escrow hoặc đề xuất kiểm định.'
+                                    : 'Sản phẩm vẫn mở bán trên sàn cho đến khi người mua thanh toán hoặc đóng phí kiểm định vào Escrow.')
                                   : offerCheckoutBlockMessage)
                                 : isRejected
                                   ? (isProposerMe ? 'Mức giá đề xuất chưa được chấp nhận.' : 'Bạn đã từ chối mức giá đề xuất này.')
@@ -2272,6 +2291,12 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
               <span>{offerError}</span>
             </p>
           )}
+        </div>
+      )}
+
+      {isBuyer && buyerTrustStatus && (showOfferForm || buyerTrustStatus.cooldownActive) && (
+        <div className="px-3 py-2 border-t border-slate-200 bg-slate-50/70 shrink-0">
+          <BuyerTrustStatusBanner status={buyerTrustStatus} compact />
         </div>
       )}
 

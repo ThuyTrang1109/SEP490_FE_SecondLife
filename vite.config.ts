@@ -26,11 +26,11 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
       proxy: {
         '/api': {
-          target: process.env.VITE_API_TARGET || 'http://localhost:8080',
+          target: process.env.VITE_API_TARGET || 'https://be-secondlife.onrender.com',
           changeOrigin: true,
         },
         '/ws': {
-          target: process.env.VITE_API_TARGET || 'http://localhost:8080',
+          target: process.env.VITE_API_TARGET || 'https://be-secondlife.onrender.com',
           changeOrigin: true,
           ws: true,
         },

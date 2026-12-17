@@ -106,6 +106,7 @@ import { SystemWalletTab, SystemWalletWorkspace } from '../components/admin/Syst
 import { CommissionRulesTab } from '../components/admin/CommissionRulesTab';
 import { InspectionGovernanceTab } from '../components/admin/InspectionGovernanceTab';
 import { TermsOfServiceAdminTab } from '../components/admin/TermsOfServiceAdminTab';
+import { AdminBuyerAntiSpamPanel } from '../components/admin/AdminBuyerAntiSpamPanel';
 import { WithdrawalsTab } from '../components/admin/WithdrawalsTab';
 import { PermissionsTab } from '../components/admin/PermissionsTab';
 import { PackageFormModal, PackageFormData } from '../components/admin/PackageFormModal';
@@ -144,7 +145,8 @@ type AdminTab =
   | 'system-wallet'
   | 'commission-rules'
   | 'inspection-governance'
-  | 'terms-of-service';
+  | 'terms-of-service'
+  | 'anti-spam';
 
 
 export const VALID_ADMIN_TABS: AdminTab[] = [
@@ -162,7 +164,8 @@ export const VALID_ADMIN_TABS: AdminTab[] = [
   'system-wallet',
   'commission-rules',
   'inspection-governance',
-  'terms-of-service'
+  'terms-of-service',
+  'anti-spam'
 ];
 
 export const ADMIN_TAB_STORAGE_KEY = 'secondlife_admin_active_tab';
@@ -1301,6 +1304,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       label: lang === 'vi' ? 'ĐIỀU KHOẢN & CHÍNH SÁCH' : 'TERMS & POLICIES',
       icon: FileText,
       badge: null
+    },
+    {
+      id: 'anti-spam' as AdminTab,
+      label: lang === 'vi' ? 'CHỐNG SPAM & UY TÍN' : 'ANTI-SPAM & TRUST',
+      icon: ShieldAlert,
+      badge: 'Mới',
+      badgeColor: 'bg-[#c34c36] text-white'
     }
   ];
 
@@ -3170,6 +3180,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {activeTab === 'terms-of-service' && (
             <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#c34c36] p-5">
               <TermsOfServiceAdminTab currentUser={currentUser} onNotice={triggerNotice} />
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* TAB: ANTI-SPAM & BUYER TRUST MANAGEMENT                  */}
+          {/* ======================================================== */}
+          {activeTab === 'anti-spam' && (
+            <div className="bg-white rounded-xl shadow-xs border border-slate-200 border-t-4 border-t-[#c34c36] p-5">
+              <AdminBuyerAntiSpamPanel />
             </div>
           )}
         </div>

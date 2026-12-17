@@ -826,8 +826,8 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                       </span>
                       <span className="block mt-0.5">
                         {lang === 'vi'
-                          ? 'Sản phẩm chỉ khóa cho người mua khi một trong các bên bấm xác nhận phương án kiểm định. Nếu người khác xác nhận trước, đề xuất của bạn sẽ tự động hủy.'
-                          : 'The listing is only locked once a proposal is accepted. If another buyer is accepted first, your proposal will be cancelled automatically.'}
+                          ? 'Sản phẩm chỉ được giữ chỗ khi có người mua hoàn tất đóng phí kiểm định vào Escrow. Nếu người khác đóng phí trước, đề xuất của bạn sẽ tự động hủy.'
+                          : 'The listing is only reserved once a buyer funds the inspection fee into Escrow. If another buyer pays first, your proposal will be cancelled automatically.'}
                       </span>
                     </div>
                   </div>

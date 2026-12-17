@@ -27,6 +27,8 @@ function isNgrokTargetUrl(targetUrl: string): boolean {
   return targetUrl.includes('ngrok-free.app') || targetUrl.includes('ngrok-free.dev') || targetUrl.includes('.ngrok.io') || targetUrl.includes('.ngrok.');
 }
 
+export const DEFAULT_DEPLOYED_API_ORIGIN = 'https://be-secondlife.onrender.com';
+
 export function resolveApiUrl(endpoint: string): string {
   if (!endpoint) return '';
   if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
@@ -36,18 +38,13 @@ export function resolveApiUrl(endpoint: string): string {
   let rawEnv = (import.meta as any).env?.VITE_API_BASE_URL || (import.meta as any).env?.VITE_API_ORIGIN;
   if (!rawEnv) {
     if (typeof window !== 'undefined') {
-      const isHttps = window.location.protocol === 'https:';
-      const isNgrok = window.location.hostname.includes('ngrok');
-      const isRemote = window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
-      // In HTTPS, ngrok, or remote environments, use relative URL to route through server proxy and prevent Mixed Content blocks
-      if (isHttps || isNgrok || isRemote) {
-        rawEnv = '';
-      } else {
-        // In local HTTP dev (e.g. http://localhost:3000), use same-origin proxy to eliminate all CORS & port mismatches
-        rawEnv = '';
-      }
+      const hostname = window.location.hostname;
+      const isLocalDev = hostname === 'localhost' || hostname === '127.0.0.1';
+      const isNgrok = hostname.includes('ngrok');
+      // On local dev or ngrok tunnel, use same-origin proxy; on deployed FE (e.g. Vercel), point to Render BE
+      rawEnv = isLocalDev || isNgrok ? '' : DEFAULT_DEPLOYED_API_ORIGIN;
     } else {
-      rawEnv = 'http://localhost:8080';
+      rawEnv = DEFAULT_DEPLOYED_API_ORIGIN;
     }
   }
   const origin = rawEnv.replace(/\/api(\/v1)?\/?$/, '').replace(/\/+$/, '');

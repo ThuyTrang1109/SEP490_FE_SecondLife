@@ -399,7 +399,7 @@ app.post('/api/ai/detect-fraud', async (req, res) => {
 });
 
 // Reverse Proxy forwarder for Spring Boot Backend (default port 8080)
-const BACKEND_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:8080';
+const BACKEND_TARGET = process.env.VITE_API_TARGET || 'https://be-secondlife.onrender.com';
 const parsedBackendUrl = new URL(BACKEND_TARGET);
 
 app.use(['/api', '/oauth2', '/ws'], (req, res, next) => {

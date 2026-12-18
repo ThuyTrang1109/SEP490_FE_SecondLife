@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { isPostRequiringInspection } from '../utils/listingInspection';
+import { ValuationEvidenceCard } from '../components/common/ValuationEvidenceCard';
 import {
   Sparkles,
   Camera,
@@ -5575,46 +5576,60 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
 
           {/* AI Valuation Result Card */}
           {valuationResult && (
-            <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-4 animate-fadeIn">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5 uppercase">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Kết quả định giá thành công từ mô hình AI
-                </span>
-              </div>
+            <div
+              className={`p-5 rounded-2xl border space-y-4 animate-fadeIn ${
+                valuationResult.abstained
+                  ? 'bg-rose-50/70 border-rose-200'
+                  : 'bg-emerald-50 border-emerald-200'
+              }`}
+            >
+              {!valuationResult.abstained && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-emerald-900 flex items-center gap-1.5 uppercase">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      Kết quả định giá thành công từ mô hình AI
+                    </span>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-white rounded-xl border border-emerald-100 shadow-xs">
-                  <span className="text-[11px] text-slate-500 font-bold block">Khoảng giá hợp lý:</span>
-                  <div className="text-sm font-black text-slate-800 mt-1">
-                    {formatVND(valuationResult.fairPriceMin)} - {formatVND(valuationResult.fairPriceMax)}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 bg-white rounded-xl border border-emerald-100 shadow-xs">
+                      <span className="text-[11px] text-slate-500 font-bold block">Khoảng giá hợp lý:</span>
+                      <div className="text-sm font-black text-slate-800 mt-1">
+                        {formatVND(valuationResult.fairPriceMin)} - {formatVND(valuationResult.fairPriceMax)}
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl border border-amber-300 shadow-sm ring-2 ring-amber-400/30 flex flex-col justify-center items-center text-center">
+                      <span className="text-[11px] text-amber-800 font-bold block uppercase tracking-wider mb-1">Giá đề xuất:</span>
+                      <div className="text-2xl font-black text-[#c34c36]">
+                        {formatVND(valuationResult.suggestedPrice)}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <ValuationEvidenceCard data={valuationResult} />
+
+              {!valuationResult.abstained && (
+                <div className="flex flex-col gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setFinalPriceVnd(valuationResult.suggestedPrice)}
+                    className="w-full py-3.5 bg-gradient-to-r from-[#c34c36] to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl text-sm font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-md"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    <span>Áp dụng giá gợi ý</span>
+                  </button>
+                  <div className="flex items-start gap-2 bg-white/50 p-3 rounded-xl border border-emerald-100">
+                    <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-emerald-800 italic leading-relaxed">
+                      <strong>Lưu ý:</strong> Mức giá trên được tổng hợp từ bằng chứng thị trường (giao dịch nội sàn, chuẩn giá hệ thống RAG, nguồn web) kết hợp phân tích ngoại quan từ ảnh.
+                    </p>
                   </div>
                 </div>
-
-                <div className="p-4 bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl border border-amber-300 shadow-sm ring-2 ring-amber-400/30 flex flex-col justify-center items-center text-center">
-                  <span className="text-[11px] text-amber-800 font-bold block uppercase tracking-wider mb-1">Giá đề xuất:</span>
-                  <div className="text-2xl font-black text-[#c34c36]">
-                    {formatVND(valuationResult.suggestedPrice)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 mt-4">
-                <button
-                  type="button"
-                  onClick={() => setFinalPriceVnd(valuationResult.suggestedPrice)}
-                  className="w-full py-3.5 bg-gradient-to-r from-[#c34c36] to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-xl text-sm font-black transition cursor-pointer flex items-center justify-center gap-2 shadow-md"
-                >
-                  <Sparkles className="w-5 h-5" />
-                  <span>Áp dụng giá gợi ý</span>
-                </button>
-                <div className="flex items-start gap-2 bg-white/50 p-3 rounded-xl border border-emerald-100">
-                  <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-emerald-800 italic leading-relaxed">
-                    <strong>Lưu ý:</strong> Mức giá trên được AI tính toán độc lập dựa trên tình trạng hao mòn, không phụ thuộc hoàn toàn vào giá mua gốc mà bạn đã nhập.
-                  </p>
-                </div>
-              </div>
+              )}
             </div>
           )}
 

@@ -30,12 +30,14 @@ import {
 import { parseQuestionItem } from '../../utils/questionParser';
 import { dialogService } from '../../utils/dialogService';
 import { refreshCatalogCache } from '../../utils/catalogCache';
+import { AdminAiValuationPanel } from './AdminAiValuationPanel';
+import { ValuationPricingRegime, getPricingRegimeLabel } from '../../services/adminAiValuationService';
 
 interface CatalogAiTabProps {
   lang: Language;
 }
 
-type SubTabType = 'categories' | 'items' | 'templates' | 'proposals';
+type SubTabType = 'categories' | 'items' | 'templates' | 'proposals' | 'ai-valuation';
 type ProposalFilterStatus = 'ALL' | TemplateProposalStatus;
 
 export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
@@ -78,6 +80,8 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
   const [itemName, setItemName] = useState('');
   const [itemCategoryId, setItemCategoryId] = useState('');
   const [itemInspectionSupported, setItemInspectionSupported] = useState(true);
+  const [itemPricingRegime, setItemPricingRegime] = useState<ValuationPricingRegime>('STANDARD_DEPRECIATION');
+  const [itemAnnualDepreciationRate, setItemAnnualDepreciationRate] = useState('');
 
   const [templateCategoryId, setTemplateCategoryId] = useState('');
   const [templateItemId, setTemplateItemId] = useState('');
@@ -173,6 +177,9 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
     } else if (activeSubTab === 'proposals') {
       loadCategories();
       loadProposals(proposalStatusFilter);
+    } else if (activeSubTab === 'ai-valuation') {
+      loadCategories();
+      loadItems();
     }
   }, [activeSubTab, proposalStatusFilter]);
 
@@ -280,11 +287,17 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
       await dialogService.warning('Vui lòng nhập tên và chọn danh mục');
       return;
     }
+    const parsedDepRate =
+      itemPricingRegime === 'STANDARD_DEPRECIATION' && itemAnnualDepreciationRate.trim() !== ''
+        ? Number(itemAnnualDepreciationRate) / 100
+        : null;
     const payload = {
       name: itemName,
       categoryId: itemCategoryId,
       inspectionSupported: itemInspectionSupported,
-      mandatoryHighValueInspection: itemInspectionSupported
+      mandatoryHighValueInspection: itemInspectionSupported,
+      pricingRegime: itemPricingRegime,
+      annualDepreciationRate: parsedDepRate,
     };
     try {
       if (editingItem) {
@@ -321,11 +334,17 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
       setItemCategoryId(item.category.id);
       const supported = item.inspectionSupported !== false;
       setItemInspectionSupported(supported);
+      setItemPricingRegime(item.pricingRegime || 'STANDARD_DEPRECIATION');
+      setItemAnnualDepreciationRate(
+        item.annualDepreciationRate != null ? String(Math.round(item.annualDepreciationRate * 1000) / 10) : ''
+      );
     } else {
       setEditingItem(null);
       setItemName('');
       setItemCategoryId(itemCategoryFilter || (categories.length > 0 ? categories[0].id : ''));
       setItemInspectionSupported(true);
+      setItemPricingRegime('STANDARD_DEPRECIATION');
+      setItemAnnualDepreciationRate('');
     }
     setIsItemModalOpen(true);
   };
@@ -588,11 +607,29 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
             </span>
           )}
         </button>
+
+        <button
+          onClick={() => setActiveSubTab('ai-valuation')}
+          className={`px-4 py-3 text-sm font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${activeSubTab === 'ai-valuation'
+            ? 'border-[#c34c36] text-[#c34c36]'
+            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          Định giá AI &amp; Nguồn giá RAG
+        </button>
       </div>
 
       {isLoading && (
         <div className="flex items-center justify-center p-8">
           <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+        </div>
+      )}
+
+      {/* TAB: AI VALUATION HYBRID RAG & AUDIT */}
+      {!isLoading && activeSubTab === 'ai-valuation' && (
+        <div className="animate-fadeIn">
+          <AdminAiValuationPanel categories={categories} items={items} />
         </div>
       )}
 
@@ -1145,6 +1182,47 @@ export const CatalogAiTab: React.FC<CatalogAiTabProps> = ({ lang: _lang }) => {
                 <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
                   Chỉ áp dụng cho bài đăng và yêu cầu kiểm định mới; các đơn đang chạy trước đó vẫn tiếp tục bình thường.
                 </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-gray-200 space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#24263e] mb-1">
+                    Chế độ định giá AI (Pricing Regime)
+                  </label>
+                  <select
+                    value={itemPricingRegime}
+                    onChange={(e) => setItemPricingRegime(e.target.value as ValuationPricingRegime)}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-slate-800"
+                  >
+                    <option value="STANDARD_DEPRECIATION">
+                      {getPricingRegimeLabel('STANDARD_DEPRECIATION')} (Đồ gia dụng phổ thông)
+                    </option>
+                    <option value="MARKET_INDEXED">
+                      {getPricingRegimeLabel('MARKET_INDEXED')} (Biến động theo thị trường / không ép khấu hao năm)
+                    </option>
+                    <option value="APPRECIATING_OR_COLLECTIBLE">
+                      {getPricingRegimeLabel('APPRECIATING_OR_COLLECTIBLE')} (Hàng vintage / giới hạn / không khóa trần giá mua)
+                    </option>
+                  </select>
+                </div>
+
+                {itemPricingRegime === 'STANDARD_DEPRECIATION' && (
+                  <div>
+                    <label className="block text-xs font-bold text-[#24263e] mb-1">
+                      Tỷ lệ khấu hao năm riêng (%, để trống sẽ dùng mặc định hệ thống)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={80}
+                      step={0.5}
+                      value={itemAnnualDepreciationRate}
+                      onChange={(e) => setItemAnnualDepreciationRate(e.target.value)}
+                      placeholder="VD: 15"
+                      className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold"
+                    />
+                  </div>
+                )}
               </div>
             </div>
             <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">

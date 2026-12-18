@@ -23,6 +23,8 @@ export interface AdminItem {
   selectable?: boolean;
   inspectionSupported?: boolean;
   mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface CreateItemRequest {
@@ -30,6 +32,8 @@ export interface CreateItemRequest {
   categoryId: string;
   inspectionSupported?: boolean;
   mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface UpdateItemRequest {
@@ -37,6 +41,8 @@ export interface UpdateItemRequest {
   categoryId: string;
   inspectionSupported?: boolean;
   mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface AdminCategoryQuestionTemplate {

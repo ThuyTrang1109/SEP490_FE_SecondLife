@@ -539,6 +539,7 @@ export interface UserProfile {
   escrowLockedVnd?: number;
   kycStatus?: 'verified' | 'pending' | 'unverified';
   emailVerified?: boolean;
+  authProvider?: 'GOOGLE' | 'PASSWORD';
   accountStatus?: string;
   trustScore?: number;
   completedOrdersCount?: number;

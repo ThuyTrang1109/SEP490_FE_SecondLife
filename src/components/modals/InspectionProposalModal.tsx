@@ -631,7 +631,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
             {loadingQuote && !quote ? (
               <div className="py-4 flex items-center justify-center gap-2 text-xs text-slate-500 animate-pulse">
                 <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                <span>{lang === 'vi' ? 'Đang gọi API Lalamove & tính biểu phí...' : 'Calculating quotation...'}</span>
+                <span>{lang === 'vi' ? 'Đang tính phí vận chuyển & tính biểu phí...' : 'Calculating quotation...'}</span>
               </div>
             ) : quoteError && !quote ? (
               <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-2 text-xs text-rose-800">

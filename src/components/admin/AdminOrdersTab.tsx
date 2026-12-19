@@ -26,11 +26,14 @@ import {
 } from 'lucide-react';
 import { adminCommissionService } from '../../services/adminCommissionService';
 import { adminOrderService, AdminOrderResponse, AdminOrderStatsResponse } from '../../services/adminOrderService';
+import { orderService } from '../../services/orderService';
 import { adminReportExportService } from '../../services/adminReportExportService';
 import { ReportExportButtons } from './ReportExportButtons';
 import { formatVND } from '../../utils/translations';
 import { formatPaymentMethodLabel } from '../../utils/enumLabels';
-import { Language, UserProfile } from '../../types';
+import { formatCancellationReasonCode, getCancellationReasonDisplay } from '../../utils/orders/orderCancellation';
+import { toCommissionRatePercent } from '../../utils/orders/orderFinance';
+import { Language, OrderCommissionDTO, UserProfile } from '../../types';
 
 interface AdminOrdersTabProps {
   lang?: Language;
@@ -73,6 +76,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
 
   // Modals & Detail
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderResponse | null>(null);
+  const [selectedOrderCommission, setSelectedOrderCommission] = useState<OrderCommissionDTO | null>(null);
   const [activeCommissionRate, setActiveCommissionRate] = useState<number>(0.05);
 
   useEffect(() => {
@@ -84,6 +88,24 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
     }).catch(() => { });
   }, []);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setSelectedOrderCommission(null);
+    if (!isDetailModalOpen || !selectedOrder?.id || selectedOrder.status === 'PENDING_PAYMENT') {
+      return;
+    }
+    let active = true;
+    orderService.getOrderCommission(selectedOrder.id)
+      .then((dto) => {
+        if (active && dto) {
+          setSelectedOrderCommission(dto);
+        }
+      })
+      .catch(() => { });
+    return () => {
+      active = false;
+    };
+  }, [isDetailModalOpen, selectedOrder?.id, selectedOrder?.status]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Copy handler
@@ -1032,18 +1054,29 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                     <span className="font-mono font-bold text-slate-800">{formatVND(selectedOrder.shippingFee)}</span>
                   </div>
                   <div className="flex justify-between py-2 font-bold text-sm bg-slate-50 px-2 rounded-lg my-1">
-                    <span className="text-slate-900">Tổng tiền Buyer đã trả:</span>
+                    <span className="text-slate-900">Tổng tiền người mua đã trả:</span>
                     <span className="font-mono text-[#e07a5f]">{formatVND(selectedOrder.totalAmount)}</span>
                   </div>
                   {(() => {
-                    const commRate = (selectedOrder as any)?.commissionRate ?? (selectedOrder as any)?.platformFeePercent ?? activeCommissionRate;
-                    const commPercent = Math.round(commRate <= 1 ? commRate * 100 : commRate);
-                    const commAmount = (selectedOrder as any)?.platformFeeVnd != null
-                      ? Number((selectedOrder as any).platformFeeVnd)
-                      : Math.round(selectedOrder.finalPrice * (commPercent / 100));
-                    const sellerPayout = (selectedOrder as any)?.sellerPayout != null
-                      ? Number((selectedOrder as any).sellerPayout)
-                      : Math.max(0, selectedOrder.finalPrice - commAmount);
+                    const commRate =
+                      selectedOrderCommission?.rate ??
+                      (selectedOrder as any)?.commissionRate ??
+                      (selectedOrder as any)?.platformFeePercent ??
+                      activeCommissionRate;
+                    const rawPercent = commRate <= 1 ? toCommissionRatePercent(commRate) : commRate;
+                    const commPercent = selectedOrderCommission?.ratePercent ?? Number(rawPercent.toFixed(2));
+                    const commAmount =
+                      selectedOrderCommission?.platformCommission != null
+                        ? Number(selectedOrderCommission.platformCommission)
+                        : (selectedOrder as any)?.platformFeeVnd != null
+                          ? Number((selectedOrder as any).platformFeeVnd)
+                          : Math.round(selectedOrder.finalPrice * (rawPercent / 100));
+                    const sellerPayout =
+                      selectedOrderCommission?.sellerPayout != null
+                        ? Number(selectedOrderCommission.sellerPayout)
+                        : (selectedOrder as any)?.sellerPayout != null
+                          ? Number((selectedOrder as any).sellerPayout)
+                          : Math.max(0, selectedOrder.finalPrice - commAmount);
 
                     return (
                       <>
@@ -1062,17 +1095,31 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
               </div>
 
               {/* Cancellation Reason if cancelled */}
-              {selectedOrder.cancellationReasonCode && (
-                <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50">
-                  <div className="flex items-center gap-2 text-rose-800 font-bold mb-1">
-                    <AlertCircle className="w-4 h-4" />
-                    <span>Lý do hủy đơn hàng</span>
+              {selectedOrder.cancellationReasonCode && (() => {
+                const reasonLabel = formatCancellationReasonCode(selectedOrder.cancellationReasonCode, 'vi');
+                const normalizedRaw = String(selectedOrder.cancellationReasonCode).trim().toUpperCase();
+                const hasMappedLabel = reasonLabel.trim().toUpperCase() !== normalizedRaw;
+                const cancelInfo = getCancellationReasonDisplay(
+                  { id: selectedOrder.id, cancellationReasonCode: selectedOrder.cancellationReasonCode } as any,
+                  'vi'
+                );
+                return (
+                  <div className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-1">
+                    <div className="flex items-center gap-2 text-rose-800 font-bold">
+                      <AlertCircle className="w-4 h-4" />
+                      <span>Lý do hủy đơn hàng</span>
+                    </div>
+                    <p className="text-xs text-rose-800 font-bold">
+                      {hasMappedLabel ? reasonLabel : 'Đơn hàng đã bị hủy'}
+                    </p>
+                    {cancelInfo.reason && (
+                      <p className="text-xs text-rose-700 leading-relaxed">
+                        {cancelInfo.reason}
+                      </p>
+                    )}
                   </div>
-                  <p className="text-xs text-rose-700 font-medium">
-                    Mã lý do: <strong>{selectedOrder.cancellationReasonCode}</strong>
-                  </p>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* Modal Footer */}

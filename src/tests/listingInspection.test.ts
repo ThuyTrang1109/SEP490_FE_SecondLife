@@ -7,6 +7,7 @@ import {
   getListingInspectionBadgeText,
   formatRelativeInspectionAge,
   getListingInspectionRecency,
+  resolveItemInspectionSupport,
 } from '../utils/listingInspection';
 
 test('isOrderInspectionVerdictPassed detects passed inspections correctly', () => {
@@ -187,4 +188,29 @@ test('getListingInspectionRecency enforces 60-day re-inspection window', () => {
   );
   assert.equal(sold.isWithinCooldown, false);
   assert.equal(sold.canRequestReinspection, false);
+});
+
+test('resolveItemInspectionSupport prioritizes live context and respects disabled item flags', () => {
+  assert.deepEqual(
+    resolveItemInspectionSupport({
+      cachedItem: { name: 'Bàn trà / Bàn sofa', inspectionSupported: false },
+    }),
+    { supported: false, itemName: 'Bàn trà / Bàn sofa' },
+  );
+
+  // Live proposal context overrides stale cached true when admin disables inspection
+  assert.deepEqual(
+    resolveItemInspectionSupport({
+      cachedItem: { name: 'Bàn trà / Bàn sofa', inspectionSupported: true },
+      liveProposalContext: { inspectionSupported: false, itemName: 'Bàn trà / Bàn sofa' },
+    }),
+    { supported: false, itemName: 'Bàn trà / Bàn sofa' },
+  );
+
+  assert.deepEqual(
+    resolveItemInspectionSupport({
+      fallbackItemName: 'Tủ lạnh',
+    }),
+    { supported: true, itemName: 'Tủ lạnh' },
+  );
 });

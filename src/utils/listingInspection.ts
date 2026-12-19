@@ -488,3 +488,27 @@ export function getListingInspectionRecency(
   };
 }
 
+export function resolveItemInspectionSupport(params: {
+  cachedItem?: { name?: string | null; inspectionSupported?: boolean | null } | null;
+  liveProposalContext?: { inspectionSupported?: boolean | null; itemName?: string | null } | null;
+  fallbackItemName?: string | null;
+}): { supported: boolean; itemName: string | null } {
+  const { cachedItem, liveProposalContext, fallbackItemName } = params;
+  if (liveProposalContext && typeof liveProposalContext.inspectionSupported === 'boolean') {
+    return {
+      supported: liveProposalContext.inspectionSupported,
+      itemName: liveProposalContext.itemName ?? cachedItem?.name ?? fallbackItemName ?? null,
+    };
+  }
+  if (cachedItem && typeof cachedItem.inspectionSupported === 'boolean') {
+    return {
+      supported: cachedItem.inspectionSupported,
+      itemName: cachedItem.name ?? fallbackItemName ?? null,
+    };
+  }
+  return {
+    supported: true,
+    itemName: cachedItem?.name ?? fallbackItemName ?? null,
+  };
+}
+

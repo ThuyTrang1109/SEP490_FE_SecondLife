@@ -99,6 +99,7 @@ export interface InspectionProposalContextResponse {
   postId: string;
   otherPendingProposalsCount: number;
   buyerAlreadyProposedOnPost: boolean;
+  buyerHasPendingNegotiation?: boolean;
   inspectionSupported?: boolean;
   itemName?: string | null;
 }

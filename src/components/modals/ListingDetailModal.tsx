@@ -419,47 +419,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
     : (publicDetail ?? listing);
   const inspectionRecency = getListingInspectionRecency(inspectionSource, lang);
   const isInspected = inspectionRecency.isInspected;
-  const ownListingStatusBadge = React.useMemo(() => {
-    const vi = lang === 'vi';
-    switch (effectiveStatus) {
-      case 'ACTIVE':
-        return { cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300', text: vi ? '● Đang bán' : '● Active' };
-      case 'INACTIVE':
-        return { cls: 'bg-slate-100 text-slate-700 border border-slate-300', text: vi ? '● Đang tạm ẩn' : '● Hidden' };
-      case 'RETURNING':
-        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Đang hoàn trả' : '● Returning' };
-      case 'RETURNED':
-        return { cls: 'bg-purple-100 text-purple-800 border border-purple-300', text: vi ? '● Đã hoàn trả' : '● Returned' };
-      case 'PAYMENT_PENDING':
-        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Chờ thanh toán' : '● Awaiting Payment' };
-      case 'RESERVED':
-        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Đang giữ chỗ' : '● Reserved' };
-      case 'SOLD':
-        return { cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300', text: vi ? '● Đã bán' : '● Sold' };
-      case 'REJECTED':
-        return { cls: 'bg-rose-100 text-rose-800 border border-rose-300', text: vi ? '● Bị từ chối' : '● Rejected' };
-      case 'DRAFT':
-        return { cls: 'bg-slate-100 text-slate-700 border border-slate-300', text: vi ? '● Bản nháp' : '● Draft' };
-      case 'READY_TO_PUBLISH':
-        return { cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300', text: vi ? '● Sẵn sàng đăng bán' : '● Ready to publish' };
-      case 'PENDING_INSPECTION':
-        return {
-          cls: isInspected
-            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-            : 'bg-amber-100 text-amber-800 border border-amber-300',
-          text: isInspected
-            ? (vi ? '● Đã kiểm định · Chờ nhận lại hàng' : '● Inspected · Awaiting return')
-            : (vi ? '● Chờ kiểm định' : '● Pending Inspection'),
-        };
-      case 'CANCELLED':
-      case 'CANCELED':
-        return { cls: 'bg-slate-100 text-slate-600 border border-slate-300', text: vi ? '● Đã hủy' : '● Cancelled' };
-      case 'PENDING':
-        return { cls: 'bg-amber-100 text-amber-800 border border-amber-300', text: vi ? '● Chờ nhân viên duyệt' : '● Pending Review' };
-      default:
-        return { cls: 'bg-purple-100 text-purple-800 border border-purple-300', text: vi ? '● Chờ xử lý' : '● Pending' };
-    }
-  }, [effectiveStatus, isInspected, lang]);
   const inspectedMethod = String(inspectionSource?.inspectionMethod || '').trim().toUpperCase();
   const isUnderInspectionOrReturning = effectiveStatus !== 'ACTIVE'
     && (effectiveStatus === 'RETURNING' || isPostUnderInspectionOrReturning(listing));
@@ -763,7 +722,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               {isOwnListing ? (
                 <div className="space-y-2 pt-1">
                   <div className="w-full py-2.5 px-3 bg-blue-50/90 text-blue-900 rounded-xl font-bold text-xs border border-blue-200/90 space-y-1.5">
-                    <div className="flex items-center justify-between flex-wrap gap-1.5">
+                    <div className="flex items-center gap-1.5">
                       <span className="flex items-center gap-1.5 font-black text-blue-800 text-xs">
                         <Info className="w-4 h-4 text-blue-600 shrink-0" />
                         <span>
@@ -771,10 +730,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                             ? 'Đây là sản phẩm do chính bạn đăng bán'
                             : 'This is your own listing'}
                         </span>
-                      </span>
-                      {/* Status badge */}
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-md shadow-2xs ${ownListingStatusBadge.cls}`}>
-                        {ownListingStatusBadge.text}
                       </span>
                     </div>
 

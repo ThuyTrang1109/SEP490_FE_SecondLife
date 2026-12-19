@@ -91,6 +91,7 @@ function resolveActiveOrderBadge(
   const orderStatus = String(latestOrder.status || '').trim().toUpperCase();
   const escrowStatus = String(latestOrder.escrowStatus || '').trim().toUpperCase();
   if (INACTIVE_ORDER_STATUSES.has(orderStatus)) return null;
+  if (orderStatus === 'COMPLETED' || escrowStatus === 'RELEASED') return null;
 
   if (orderStatus === 'DELIVERED') {
     return {
@@ -210,9 +211,18 @@ export function resolveEffectiveSellerListingStatus(
   return null;
 }
 
+export function isSellerListingOrderInProgress(
+  backendStatus: string | null | undefined,
+  latestOrder?: SellerOrderSnapshot | null
+): boolean {
+  const normalizedBackend = String(backendStatus || '').trim().toUpperCase();
+  if (normalizedBackend !== 'SOLD') return false;
+  return resolveActiveOrderBadge(latestOrder, true) !== null;
+}
+
 /**
- * Resolves the accurate seller-facing badge for listings in RESERVED or PAYMENT_PENDING state,
- * distinguishing pre-payment negotiation / inspection requests from actual escrow deposits.
+ * Resolves the accurate seller-facing badge for listings in RESERVED, PAYMENT_PENDING, or SOLD state,
+ * distinguishing pre-payment negotiation / inspection requests and in-progress escrow orders from completed sales.
  */
 export function resolveSellerReservedListingBadge(
   backendStatus: string | null | undefined,
@@ -222,6 +232,15 @@ export function resolveSellerReservedListingBadge(
 ): ResolvedListingBadge {
   const vi = lang === 'vi';
   const normalizedBackend = String(backendStatus || '').trim().toUpperCase();
+
+  if (normalizedBackend === 'SOLD') {
+    const activeOrderBadge = resolveActiveOrderBadge(latestOrder, vi);
+    if (activeOrderBadge) return activeOrderBadge;
+    return {
+      label: vi ? 'Đã bán' : 'Sold',
+      colorClass: 'bg-slate-700 text-white',
+    };
+  }
 
   // 1. Check active post-listing inspection request before assuming escrow deposit
   if (latestInspection) {

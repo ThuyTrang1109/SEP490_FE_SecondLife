@@ -1,4 +1,4 @@
-import { request, setAuthTokens, clearAuthTokens, getRefreshToken, ApiResponse } from './apiClient';
+import { request, setAuthTokens, setAuthProvider, clearAuthTokens, getRefreshToken, ApiResponse } from './apiClient';
 
 export interface UserSummaryDto {
   id: string;
@@ -79,6 +79,7 @@ export const authService = {
     });
     if (res.data?.accessToken) {
       setAuthTokens(res.data.accessToken, res.data.refreshToken);
+      setAuthProvider('PASSWORD');
     }
     return res.data;
   },
@@ -91,6 +92,7 @@ export const authService = {
     });
     if (res.data?.accessToken) {
       setAuthTokens(res.data.accessToken, res.data.refreshToken);
+      setAuthProvider('PASSWORD');
     }
     return res.data;
   },
@@ -178,6 +180,7 @@ export const authService = {
     });
     if (res.data?.accessToken) {
       setAuthTokens(res.data.accessToken, res.data.refreshToken);
+      setAuthProvider('GOOGLE');
     }
     return res.data;
   },

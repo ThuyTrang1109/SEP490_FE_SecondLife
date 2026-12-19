@@ -35,7 +35,7 @@ import { NotificationItem } from './types/notification';
 import { canOpenOrderDispute } from './utils/orders/orderDispute';
 import { notificationWsClient } from './services/notificationWsClient';
 import { ShieldCheck, Sparkles, CheckCircle2, Store, AlertTriangle } from 'lucide-react';
-import { authService, userService, topupService, walletService, orderService, inspectorService, negotiationService, postService, adminPostService, shippingService, sellerCreditService, chatService, getAccessToken, getRefreshToken, clearAuthTokens, getStoredUser, setStoredUser, isTokenExpired, isTokenExpiringSoon, recordUserActivity, resetActivityTimer, isUserIdle, refreshAccessToken, checkAndRenewSessionOnReturn, POLICY_ACCEPTANCE_REQUIRED_EVENT, ChatRoomDto } from './services';
+import { authService, userService, topupService, walletService, orderService, inspectorService, negotiationService, postService, adminPostService, shippingService, sellerCreditService, chatService, getAccessToken, getRefreshToken, clearAuthTokens, getStoredUser, setStoredUser, getAuthProvider, isTokenExpired, isTokenExpiringSoon, recordUserActivity, resetActivityTimer, isUserIdle, refreshAccessToken, checkAndRenewSessionOnReturn, POLICY_ACCEPTANCE_REQUIRED_EVENT, ChatRoomDto } from './services';
 import { inspectionCashConfirmedEvent } from './utils/inspectionCashShipping';
 
 // Code-split heavy views via lazyWithRetry to prevent dynamic import fetch errors
@@ -263,6 +263,7 @@ export default function App() {
             accountStatus: profile.accountStatus,
             kycStatus: (profile.roles?.includes('SELLER') || profile.roles?.includes('ROLE_SELLER')) ? 'verified' : 'unverified',
             emailVerified: Boolean(profile.emailVerified),
+            authProvider: stored?.authProvider ?? getAuthProvider() ?? undefined,
             roles: profile.roles,
             permissions: profile.permissions,
             trustScore:
@@ -3616,6 +3617,7 @@ export default function App() {
               avatar: user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=256',
               kycStatus: user.role === 'seller' ? 'verified' : 'unverified',
               emailVerified: Boolean(user.emailVerified),
+              authProvider: user.authProvider ?? getAuthProvider() ?? undefined,
               gender: user.gender || undefined,
             };
             setCurrentUser(profileUser);

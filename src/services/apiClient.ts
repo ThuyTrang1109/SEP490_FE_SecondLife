@@ -146,6 +146,7 @@ export const BASE_URL = resolveApiUrl('/v1');
 export const ACCESS_TOKEN_KEY = 'secondlife_access_token';
 export const REFRESH_TOKEN_KEY = 'secondlife_refresh_token';
 export const USER_INFO_KEY = 'secondlife_user_session';
+export const AUTH_PROVIDER_KEY = 'secondlife_auth_provider';
 export const LAST_ACTIVITY_KEY = 'secondlife_last_activity_time';
 export const POLICY_ACCEPTANCE_REQUIRED_EVENT = 'secondlife:policy-acceptance-required';
 
@@ -260,12 +261,36 @@ export const setStoredUser = (user: any) => {
   }
 };
 
+export type AuthProviderType = 'GOOGLE' | 'PASSWORD';
+
+export const getAuthProvider = (): AuthProviderType | null => {
+  try {
+    const val = sessionStorage.getItem(AUTH_PROVIDER_KEY);
+    return val === 'GOOGLE' || val === 'PASSWORD' ? val : null;
+  } catch {
+    return null;
+  }
+};
+
+export const setAuthProvider = (provider?: AuthProviderType | null) => {
+  try {
+    if (provider === 'GOOGLE' || provider === 'PASSWORD') {
+      sessionStorage.setItem(AUTH_PROVIDER_KEY, provider);
+    } else {
+      sessionStorage.removeItem(AUTH_PROVIDER_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+};
+
 export const clearAuthTokens = () => {
   pendingGetRequests.clear();
   try {
     sessionStorage.removeItem(ACCESS_TOKEN_KEY);
     sessionStorage.removeItem(REFRESH_TOKEN_KEY);
     sessionStorage.removeItem(USER_INFO_KEY);
+    sessionStorage.removeItem(AUTH_PROVIDER_KEY);
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_INFO_KEY);
@@ -708,8 +733,8 @@ export async function request<T>(
     }
 
     if (!response.ok) {
-      // If 401 Unauthorized, try silent token refresh once if user is active
-      if (response.status === 401 && !_retry && !endpoint.includes('/auth/')) {
+      // If 401 Unauthorized on an authenticated request, try silent token refresh once if user is active
+      if (requiresAuth && response.status === 401 && !_retry && !endpoint.includes('/auth/')) {
         if (!isUserIdle()) {
           const refreshedToken = await refreshAccessToken();
           if (refreshedToken) {
@@ -721,8 +746,8 @@ export async function request<T>(
         }
       }
 
-      // Xử lý khi thực sự 401 và không thể làm mới token (hết hạn session)
-      if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/register')) {
+      // Xử lý khi thực sự 401 trên request cần đăng nhập và không thể làm mới token (hết hạn session)
+      if (requiresAuth && response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/register')) {
         console.log('[apiClient] Dispatched unauthorized_session due to 401 on endpoint:', endpoint);
         notifySessionExpired('API_401_UNAUTHORIZED');
       }

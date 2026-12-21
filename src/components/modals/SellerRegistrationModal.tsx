@@ -1626,7 +1626,7 @@ export const SellerRegistrationModal: React.FC<SellerRegistrationModalProps> = (
               <Truck className="w-4 h-4 text-amber-600 shrink-0" />
               <div>
                 <span className="font-bold block text-[11px] text-slate-900">{lang === 'vi' ? 'Lấy hàng tận kho' : 'Doorstep Pickup'}</span>
-                <span className="text-[10px] text-slate-500 hidden sm:block">{lang === 'vi' ? 'Lalamove giao Hub' : 'Lalamove Pickup'}</span>
+                <span className="text-[10px] text-slate-500 hidden sm:block">{lang === 'vi' ? 'Giao về trung tâm' : 'Hub Pickup'}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-slate-700">

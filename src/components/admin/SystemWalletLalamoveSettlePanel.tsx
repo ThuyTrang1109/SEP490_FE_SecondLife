@@ -106,11 +106,10 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
     return (
       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
         <span
-          className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-bold border ${
-            isInspection
+          className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-bold border ${isInspection
               ? 'border-amber-200 bg-amber-50 text-amber-800'
               : 'border-blue-200 bg-blue-50 text-blue-700'
-          }`}
+            }`}
         >
           {isInspection ? 'Kiểm định' : 'Đơn hàng'}
         </span>
@@ -153,7 +152,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
       setIsLast(res.isLast);
     } catch (err: any) {
       if (!signal?.aborted) {
-        setLoadError(err?.message || 'Không tải được danh sách vận đơn Lalamove chờ quyết toán.');
+        setLoadError(err?.message || 'Không tải được danh sách vận đơn vận chuyển chờ quyết toán.');
       }
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -175,7 +174,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
       setHistoryTotalPages(Math.max(1, res.totalPages));
       setHistoryIsLast(res.isLast);
     } catch (err: any) {
-      setHistoryError(err?.message || 'Không tải được lịch sử đã quyết toán Lalamove.');
+      setHistoryError(err?.message || 'Không tải được lịch sử đã quyết toán vận chuyển.');
     } finally {
       setHistoryLoading(false);
     }
@@ -279,7 +278,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
     e.preventDefault();
     setSubmitError(null);
     if (selectedItems.length === 0) {
-      setSubmitError('Vui lòng chọn ít nhất 1 vận đơn Lalamove để quyết toán.');
+      setSubmitError('Vui lòng chọn ít nhất 1 vận đơn vận chuyển để quyết toán.');
       return;
     }
     if (selectedItems.length > 100) {
@@ -309,7 +308,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
       setHistoryPage(0);
       void fetchSettledHistory();
     } catch (err: any) {
-      setSubmitError(err?.message || 'Quyết toán cước Lalamove thất bại.');
+      setSubmitError(err?.message || 'Quyết toán cước vận chuyển thất bại.');
     } finally {
       setSubmitting(false);
     }
@@ -328,7 +327,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
               Quyết toán cước Lalamove từ Quỹ cước Ví hệ thống
             </h3>
             <p className="mt-0.5 text-xs text-slate-600">
-              Tick chọn các vận đơn Lalamove đã giao xong (DELIVERED/COMPLETED) để trừ trực tiếp Quỹ cước vận chuyển và ghi log bất biến kèm mã chứng từ / ảnh POD.
+              Tick chọn các vận đơn Lalamove đã giao xong để trừ trực tiếp Quỹ cước vận chuyển và ghi log bất biến kèm mã chứng từ / ảnh POD.
             </p>
           </div>
         </div>
@@ -339,18 +338,16 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setSubTab('pending')}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition cursor-pointer ${
-                subTab === 'pending'
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition cursor-pointer ${subTab === 'pending'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:bg-slate-100'
-              }`}
+                }`}
             >
               <Truck className="h-3.5 w-3.5" />
               <span>Chờ quyết toán</span>
               <span
-                className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                  subTab === 'pending' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
-                }`}
+                className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${subTab === 'pending' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                  }`}
               >
                 {totalElements}
               </span>
@@ -361,18 +358,16 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                 setSubTab('history');
                 void fetchSettledHistory();
               }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition cursor-pointer ${
-                subTab === 'history'
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition cursor-pointer ${subTab === 'history'
                   ? 'bg-teal-700 text-white'
                   : 'text-teal-800 hover:bg-teal-50'
-              }`}
+                }`}
             >
               <History className="h-3.5 w-3.5" />
               <span>Lịch sử đã quyết toán</span>
               <span
-                className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                  subTab === 'history' ? 'bg-white/20 text-white' : 'bg-teal-100 text-teal-800'
-                }`}
+                className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${subTab === 'history' ? 'bg-white/20 text-white' : 'bg-teal-100 text-teal-800'
+                  }`}
               >
                 {historyTotalElements}
               </span>
@@ -407,7 +402,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <div>
               <div className="font-extrabold">
-                Đã quyết toán {lastResult.settledCount} vận đơn Lalamove ({formatVND(lastResult.totalSettledAmount)}) — Chứng từ: {lastResult.settlementReference}
+                Đã quyết toán {lastResult.settledCount} vận đơn vận chuyển ({formatVND(lastResult.totalSettledAmount)}) — Chứng từ: {lastResult.settlementReference}
               </div>
               <div className="mt-0.5 text-emerald-800">
                 Quỹ cước ví hệ thống: {formatVND(lastResult.shippingBalanceBefore)} →{' '}
@@ -443,18 +438,16 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
 
               {selectedItems.length > 0 && (
                 <div
-                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2 ${
-                    exceedsBalance ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50'
-                  }`}
+                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-2 ${exceedsBalance ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50'
+                    }`}
                 >
                   <div>
                     <div className="text-[11px] font-bold text-slate-500">
                       Đang chọn {selectedItems.length} vận đơn
                     </div>
                     <div
-                      className={`font-mono text-sm font-black ${
-                        exceedsBalance ? 'text-rose-700' : 'text-rose-700'
-                      }`}
+                      className={`font-mono text-sm font-black ${exceedsBalance ? 'text-rose-700' : 'text-rose-700'
+                        }`}
                     >
                       -{formatVND(totalSelectedAmount)}
                       <span className="ml-2 text-[11px] font-semibold text-slate-500">
@@ -480,7 +473,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tìm mã đơn Lalamove, client code hoặc Order ID..."
+                  placeholder="Tìm mã đơn vận chuyển, client code hoặc Order ID..."
                   className="h-9 w-64 rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs focus:border-amber-500 focus:outline-none"
                 />
               </div>
@@ -525,9 +518,9 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                         className="h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
                       />
                     </th>
-                    <th className="px-3 py-2.5">Mã Lalamove &amp; Chứng từ giao</th>
+                    <th className="px-3 py-2.5">Mã vận đơn &amp; Chứng từ giao</th>
                     <th className="px-3 py-2.5">Chặng &amp; Đơn hệ thống</th>
-                    <th className="px-3 py-2.5 text-right">Cước Lalamove</th>
+                    <th className="px-3 py-2.5 text-right">Cước vận chuyển</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -535,7 +528,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                     <tr>
                       <td colSpan={4} className="py-10 text-center text-slate-400">
                         <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-amber-600" />
-                        <span>Đang tải vận đơn Lalamove chờ quyết toán...</span>
+                        <span>Đang tải vận đơn vận chuyển chờ quyết toán...</span>
                       </td>
                     </tr>
                   ) : loadError ? (
@@ -558,9 +551,8 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                         <tr
                           key={item.shipmentId}
                           onClick={() => toggleRow(item)}
-                          className={`cursor-pointer transition ${
-                            checked ? 'bg-amber-50/70' : 'hover:bg-slate-50'
-                          }`}
+                          className={`cursor-pointer transition ${checked ? 'bg-amber-50/70' : 'hover:bg-slate-50'
+                            }`}
                         >
                           <td className="px-3 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                             <input
@@ -681,7 +673,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                   type="text"
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Tìm mã chứng từ, mã Lalamove, Order ID..."
+                  placeholder="Tìm mã chứng từ, mã vận đơn, Order ID..."
                   className="h-9 w-72 rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs focus:border-teal-500 focus:outline-none"
                 />
               </div>
@@ -704,7 +696,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                   <tr>
                     <th className="px-3 py-2.5">Thời gian &amp; Bút toán</th>
                     <th className="px-3 py-2.5">Chứng từ quyết toán &amp; Ghi chú</th>
-                    <th className="px-3 py-2.5">Mã Lalamove &amp; POD</th>
+                    <th className="px-3 py-2.5">Mã vận đơn &amp; POD</th>
                     <th className="px-3 py-2.5">Đơn hệ thống</th>
                     <th className="px-3 py-2.5 text-right">Đã trừ quỹ cước</th>
                     <th className="px-3 py-2.5 text-right">Quỹ cước sau trừ</th>
@@ -715,7 +707,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                     <tr>
                       <td colSpan={6} className="py-10 text-center text-slate-400">
                         <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-teal-600" />
-                        <span>Đang tải lịch sử đã quyết toán Lalamove...</span>
+                        <span>Đang tải lịch sử đã quyết toán vận chuyển...</span>
                       </td>
                     </tr>
                   ) : historyError ? (
@@ -729,7 +721,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                       <td colSpan={6} className="py-10 text-center text-slate-500 italic">
                         {historySearch.trim()
                           ? 'Không tìm thấy bút toán quyết toán nào khớp từ khóa.'
-                          : 'Chưa có vận đơn Lalamove nào được quyết toán từ Quỹ cước Ví hệ thống.'}
+                          : 'Chưa có vận đơn vận chuyển nào được quyết toán từ Quỹ cước Ví hệ thống.'}
                       </td>
                     </tr>
                   ) : (
@@ -791,7 +783,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-0.5 font-semibold text-slate-600 hover:underline"
                                 >
-                                  <span>Lalamove</span>
+                                  <span>Vận đơn</span>
                                   <ExternalLink className="h-2.5 w-2.5" />
                                 </a>
                               )}
@@ -877,7 +869,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                 </div>
                 <div>
                   <h4 id="lalamove-settle-modal-title" className="text-sm font-extrabold text-slate-950">
-                    Xác nhận quyết toán &amp; Trừ quỹ cước Lalamove
+                    Xác nhận quyết toán &amp; Trừ quỹ cước vận chuyển
                   </h4>
                   <p className="text-[11px] text-slate-600">
                     Kiểm tra lại danh sách vận đơn và nhập mã chứng từ để trừ trực tiếp Quỹ cước Ví hệ thống.
@@ -910,15 +902,13 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                   </div>
                 </div>
                 <div
-                  className={`rounded-xl border px-3 py-2.5 ${
-                    exceedsBalance ? 'border-rose-300 bg-rose-50' : 'border-emerald-200 bg-emerald-50/50'
-                  }`}
+                  className={`rounded-xl border px-3 py-2.5 ${exceedsBalance ? 'border-rose-300 bg-rose-50' : 'border-emerald-200 bg-emerald-50/50'
+                    }`}
                 >
                   <div className="text-[11px] font-semibold text-slate-500">Số dư quỹ cước dự kiến sau trừ</div>
                   <div
-                    className={`mt-0.5 font-mono text-base font-black ${
-                      exceedsBalance ? 'text-rose-700' : 'text-emerald-700'
-                    }`}
+                    className={`mt-0.5 font-mono text-base font-black ${exceedsBalance ? 'text-rose-700' : 'text-emerald-700'
+                      }`}
                   >
                     {formatVND(projectedBalanceAfter)}
                   </div>
@@ -964,7 +954,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Mã chứng từ / Hóa đơn Lalamove <span className="font-normal text-slate-500">(tùy chọn, tự điền nếu để trống)</span>
+                    Mã chứng từ / Hóa đơn vận chuyển <span className="font-normal text-slate-500">(tùy chọn, tự điền nếu để trống)</span>
                   </label>
                   <input
                     type="text"
@@ -972,7 +962,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                     autoFocus
                     value={settlementReference}
                     onChange={(e) => setSettlementReference(e.target.value)}
-                    placeholder="VD: LLM-BILL-20261203 hoặc mã chuyển khoản nạp ví Lalamove"
+                    placeholder="VD: VC-BILL-20261203 hoặc mã chuyển khoản nạp ví đơn vị vận chuyển"
                     className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs focus:border-amber-500 focus:outline-none"
                   />
                 </div>
@@ -985,7 +975,7 @@ export const SystemWalletLalamoveSettlePanel: React.FC<Props> = ({
                     maxLength={500}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="VD: Đối soát kỳ cước Lalamove tuần 1/12..."
+                    placeholder="VD: Đối soát kỳ cước vận chuyển tuần 1/12..."
                     className="h-9 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs focus:border-amber-500 focus:outline-none"
                   />
                 </div>

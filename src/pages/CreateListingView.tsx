@@ -2559,8 +2559,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (catalog && city?.vehicles?.length && fitting.length === 0) {
       showToast(
         lang === 'vi'
-          ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
-          : 'No Lalamove vehicle fits this package at pickup location.'
+          ? 'Không có loại xe vận chuyển đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
+          : 'No delivery vehicle fits this package at pickup location.'
       );
       const el = document.getElementById('shipping-package-section');
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2966,7 +2966,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (!pickupCoords) {
       showToast(
         lang === 'vi'
-          ? 'Chưa có địa chỉ lấy hàng có tọa độ GPS. Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe Lalamove.'
+          ? 'Chưa có địa chỉ lấy hàng có tọa độ GPS. Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe vận chuyển.'
           : 'Missing seller pickup address with GPS coordinates.'
       );
       return;
@@ -2974,8 +2974,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (catalogState.status === 'loading') {
       showToast(
         lang === 'vi'
-          ? 'Đang tải danh mục xe Lalamove cho điểm lấy hàng, vui lòng chờ trong giây lát...'
-          : 'Loading Lalamove vehicle catalogue...'
+          ? 'Đang tải danh mục xe vận chuyển cho điểm lấy hàng, vui lòng chờ trong giây lát...'
+          : 'Loading shipping vehicle catalogue...'
       );
       return;
     }
@@ -3022,8 +3022,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (fitting.length === 0) {
       showToast(
         lang === 'vi'
-          ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
-          : 'No Lalamove vehicle fits this package at pickup location.'
+          ? 'Không có loại xe vận chuyển đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
+          : 'No delivery vehicle fits this package at pickup location.'
       );
       return;
     }
@@ -3416,8 +3416,8 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
     if (fitting.length === 0) {
       showToast(
         lang === 'vi'
-          ? 'Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
-          : 'No Lalamove vehicle fits this package at pickup location.'
+          ? 'Không có loại xe vận chuyển đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.'
+          : 'No delivery vehicle fits this package at pickup location.'
       );
       return;
     }
@@ -3604,7 +3604,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           </span>
         </div>
         <span className="text-[11px] text-slate-500 font-medium">
-          {lang === 'vi' ? 'Truyền cho AI tạo mô tả chuẩn & tính xe Lalamove' : 'Passed to AI description & Lalamove check'}
+          {lang === 'vi' ? 'Truyền cho AI tạo mô tả chuẩn & tính xe vận chuyển' : 'Passed to AI description & shipping check'}
         </span>
       </div>
 
@@ -3904,7 +3904,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
-                Chưa có tọa độ điểm lấy hàng: Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe Lalamove.
+                Chưa có tọa độ điểm lấy hàng: Vui lòng bổ sung địa chỉ kho lấy hàng trong hồ sơ để đối chiếu xe vận chuyển.
               </span>
             </div>
             <button
@@ -3918,13 +3918,13 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         ) : catalogState.status === 'loading' ? (
           <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
-            <span>Đang tải danh mục xe Lalamove theo điểm lấy hàng...</span>
+            <span>Đang tải danh mục xe vận chuyển theo điểm lấy hàng...</span>
           </div>
         ) : catalogState.status === 'error' ? (
           <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{catalogState.message || 'Lỗi kết nối danh mục xe Lalamove'}</span>
+              <span>{catalogState.message || 'Lỗi kết nối danh mục xe vận chuyển'}</span>
             </div>
             <button
               type="button"
@@ -3965,7 +3965,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
         ) : !parcelIsValid ? (
           <div className="p-3 bg-slate-100/90 border border-slate-200 rounded-xl text-xs text-slate-700 flex items-center gap-2">
             <Info className="w-4 h-4 text-slate-500 shrink-0" />
-            <span>Vui lòng nhập đầy đủ cân nặng và kích thước để kiểm tra xe Lalamove phù hợp.</span>
+            <span>Vui lòng nhập đầy đủ cân nặng và kích thước để kiểm tra xe vận chuyển phù hợp.</span>
           </div>
         ) : fitting.length > 0 ? (
           <div className="p-3 bg-emerald-50/90 border border-emerald-300 rounded-xl text-xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -5927,7 +5927,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 <div className="mt-2.5 p-2.5 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                   <span className="font-bold">
-                    Chưa có phương tiện Lalamove nào phù hợp với kiện hàng tại điểm lấy hàng này.
+                    Chưa có phương tiện vận chuyển nào phù hợp với kiện hàng tại điểm lấy hàng này.
                   </span>
                 </div>
               ) : null}

@@ -144,6 +144,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                 ...item,
                 description: detail.description,
                 evidenceUrls: detail.buyerEvidenceUrls || [],
+                buyerSupplements: detail.buyerSupplements || [],
                 postId: detail.postId ?? item.postId,
                 responsibleParty: detail.responsibleParty ?? item.responsibleParty,
                 decisionReason: detail.decisionReason ?? item.decisionReason,
@@ -414,11 +415,10 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
             return (
               <div
                 key={report.id}
-                className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs hover:shadow-md transition-all space-y-4 ${
-                  initialReportId && report.id === initialReportId
-                    ? 'border-[#c34c36] ring-2 ring-[#c34c36]/25'
-                    : 'border-gray-200'
-                }`}
+                className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs hover:shadow-md transition-all space-y-4 ${initialReportId && report.id === initialReportId
+                  ? 'border-[#c34c36] ring-2 ring-[#c34c36]/25'
+                  : 'border-gray-200'
+                  }`}
               >
                 {/* Card Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-gray-100">
@@ -492,28 +492,35 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                       "{report.description || 'Tôi muốn hoàn hàng'}"
                     </p>
 
-                    {/* Evidence Photo / Video Thumbnails */}
-                    {report.evidenceUrls && report.evidenceUrls.length > 0 && (
-                      <div className="space-y-2 pt-1.5">
-                        <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
-                          <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
-                          <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
-                          <span className="text-[10px] text-slate-400 font-normal">
-                            ({report.evidenceUrls.length} {lang === 'vi' ? 'tệp ảnh/video' : 'media files'})
-                          </span>
+                    {/* Evidence Photo / Video Thumbnails (initial + buyer supplements merged cleanly) */}
+                    {(() => {
+                      const allMediaUrls = [
+                        ...(report.evidenceUrls || []),
+                        ...(report.buyerSupplements || []).flatMap((s) => s.evidenceUrls || []),
+                      ];
+                      if (allMediaUrls.length === 0) return null;
+                      return (
+                        <div className="space-y-2 pt-1.5">
+                          <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                            <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                            <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
+                            <span className="text-[10px] text-slate-400 font-normal">
+                              ({allMediaUrls.length} {lang === 'vi' ? 'tệp ảnh/video' : 'media files'})
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
+                            {allMediaUrls.map((url, idx) => (
+                              <DisputeEvidenceThumbnail
+                                key={`${url}-${idx}`}
+                                url={url}
+                                idx={idx}
+                                onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
+                              />
+                            ))}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
-                          {report.evidenceUrls.map((url, idx) => (
-                            <DisputeEvidenceThumbnail
-                              key={`${url}-${idx}`}
-                              url={url}
-                              idx={idx}
-                              onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
 
                   {/* Right Column (4 cols): Arbitration Resolution & CTAs */}
@@ -560,7 +567,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                                       : report.returnShipment?.status === 'IN_TRANSIT' || report.returnShipment?.status === 'DELIVERING'
                                         ? 'Đang giao hàng hoàn về cho bạn'
                                         : report.returnShipment?.orderCode
-                                          ? 'Khách đã tạo vận đơn Lalamove'
+                                          ? 'Khách đã tạo vận đơn hoàn hàng'
                                           : 'Chờ tạo vận đơn hoàn hàng'}
                                   </span>
                                 </div>
@@ -777,27 +784,63 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                         </p>
 
                         {/* Bằng chứng */}
-                        {timelineReport.evidenceUrls && timelineReport.evidenceUrls.length > 0 && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-200/70">
-                            <div className="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1.5">
-                              <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
-                              <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
-                              <span className="text-[10px] text-slate-400 font-normal">
-                                ({timelineReport.evidenceUrls.length} tệp)
-                              </span>
+                        {(() => {
+                          const supplements = timelineReport.buyerSupplements || [];
+                          const supplementFilesCount = supplements.reduce((sum, s) => sum + (s.evidenceUrls?.length || 0), 0);
+                          const totalFilesCount = (timelineReport.evidenceUrls?.length || 0) + supplementFilesCount;
+                          if (totalFilesCount === 0 && supplements.length === 0) return null;
+                          return (
+                            <div className="mt-2.5 pt-2 border-t border-slate-200/70 space-y-2">
+                              <div className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                                <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                                <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
+                                <span className="text-[10px] text-slate-400 font-normal">
+                                  ({totalFilesCount} tệp)
+                                </span>
+                              </div>
+                              {timelineReport.evidenceUrls && timelineReport.evidenceUrls.length > 0 && (
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {timelineReport.evidenceUrls.map((url, idx) => (
+                                    <DisputeEvidenceThumbnail
+                                      key={`timeline-${url}-${idx}`}
+                                      url={url}
+                                      idx={idx}
+                                      onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              {supplements.length > 0 && (
+                                <div className="space-y-1.5 pt-1.5 border-t border-slate-200/60">
+                                  <div className="text-[10.5px] font-bold text-blue-800">
+                                    Thông tin người mua bổ sung ({supplements.length}):
+                                  </div>
+                                  {supplements.map((sup, sIdx) => (
+                                    <div key={sup.id || `tl-sup-${sIdx}`} className="p-2 rounded-lg bg-blue-50/60 border border-blue-200/60 space-y-1">
+                                      <div className="flex items-center justify-between text-[10px] text-slate-500">
+                                        <span className="font-bold text-blue-900">Bổ sung #{sIdx + 1}</span>
+                                        <span>{new Date(sup.createdAt).toLocaleString('vi-VN')}</span>
+                                      </div>
+                                      {sup.description && <p className="text-xs text-slate-700 whitespace-pre-wrap">"{sup.description}"</p>}
+                                      {sup.evidenceUrls && sup.evidenceUrls.length > 0 && (
+                                        <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                                          {sup.evidenceUrls.map((url, idx) => (
+                                            <DisputeEvidenceThumbnail
+                                              key={`tl-sup-${sup.id}-${url}-${idx}`}
+                                              url={url}
+                                              idx={idx}
+                                              onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
+                                            />
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {timelineReport.evidenceUrls.map((url, idx) => (
-                                <DisputeEvidenceThumbnail
-                                  key={`timeline-${url}-${idx}`}
-                                  url={url}
-                                  idx={idx}
-                                  onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
 
                       {/* Step 2: In Review */}
@@ -835,7 +878,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                           3
                         </div>
                         <div className="text-xs font-black text-[#24263e]">
-                          {lang === 'vi' ? 'Phán quyết trọng tài cuối cùng' : 'Final Arbitration Decision'}
+                          {lang === 'vi' ? 'Quyết định cuối cùng' : 'Final Arbitration Decision'}
                         </div>
                         {timelineReport.resolvedAt ? (
                           <div className="mt-1.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
@@ -872,15 +915,15 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                             <h4 className="font-extrabold text-sm text-indigo-950">
                               {lang === 'vi' ? 'Tiến trình hoàn trả hàng về cho người bán' : 'Return Shipment to Seller'}
                             </h4>
-                            <p className="text-[10px] text-slate-500">Đối tác vận chuyển: <strong>Lalamove Logistics</strong></p>
+                            <p className="text-[10px] text-slate-500">Đối tác vận chuyển: <strong>Đơn vị vận chuyển</strong></p>
                           </div>
                         </div>
                         {returnShipment?.status && (
                           <span className={`px-2.5 py-1 rounded-full text-xs font-black border ${returnShipment.status === 'DELIVERED'
-                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                              : returnShipment.status === 'IN_TRANSIT' || returnShipment.status === 'DELIVERING' || returnShipment.status === 'PICKED_UP'
-                                ? 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse'
-                                : 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : returnShipment.status === 'IN_TRANSIT' || returnShipment.status === 'DELIVERING' || returnShipment.status === 'PICKED_UP'
+                              ? 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse'
+                              : 'bg-indigo-100 text-indigo-800 border-indigo-200'
                             }`}>
                             {returnStatusLabels[returnShipment.status] || returnShipment.status}
                           </span>
@@ -901,7 +944,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                             <>
                               <div className="p-3 rounded-xl bg-white border border-indigo-100 shadow-3xs space-y-2">
                                 <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] border-b border-gray-100 pb-2">
-                                  <span>Mã vận đơn Lalamove:</span>
+                                  <span>Mã vận đơn:</span>
                                   <strong className="font-mono text-xs bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded border border-indigo-200">
                                     #{returnShipment.orderCode ?? returnShipment.shipmentId}
                                   </strong>
@@ -936,7 +979,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                                   <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-slate-700">
                                     <div className="flex items-center gap-1.5 font-medium">
                                       <User className="w-3.5 h-3.5 text-indigo-600" />
-                                      <span>Tài xế: <strong>{returnShipment.driverName || 'Lalamove Driver'}</strong> {returnShipment.driverPhone ? `(${returnShipment.driverPhone})` : ''}</span>
+                                      <span>Tài xế: <strong>{returnShipment.driverName || 'Tài xế giao hàng'}</strong> {returnShipment.driverPhone ? `(${returnShipment.driverPhone})` : ''}</span>
                                     </div>
                                     {(returnShipment as any).plateNumber && (
                                       <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[10px] font-bold">
@@ -975,7 +1018,7 @@ export function SellerOrderDisputes({ onOpenOrder, onOpenPost, getReasonLabel, l
                                 <span>Đã duyệt yêu cầu hoàn trả · Đang chờ người mua tạo vận đơn</span>
                               </p>
                               <p className="text-[11px] text-amber-800 leading-relaxed">
-                                Người mua được yêu cầu đóng gói sản phẩm và khởi tạo vận đơn Lalamove để gửi trả về địa chỉ kho của bạn. Khi người mua đặt chuyến, thông tin mã vận đơn và vị trí tài xế sẽ hiển thị trực tiếp tại đây.
+                                Người mua được yêu cầu đóng gói sản phẩm và khởi tạo vận đơn qua đơn vị vận chuyển để gửi trả về địa chỉ kho của bạn. Khi người mua đặt chuyến, thông tin mã vận đơn và vị trí tài xế sẽ hiển thị trực tiếp tại đây.
                               </p>
                             </div>
                           )}

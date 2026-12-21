@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Loader2,
   AlertCircle,
-  Info,
   BarChart3,
   Layers,
   Users,
@@ -218,27 +217,6 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
 
   return (
     <div className="flex flex-col space-y-3">
-      {/* Accounting Separation Banner */}
-      <div className="p-3 rounded-xl bg-violet-50/80 border border-violet-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-violet-950 shrink-0">
-        <div className="flex items-start gap-2">
-          <Info className="w-4 h-4 text-violet-700 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-extrabold">Ghi nhận Doanh thu nội bộ (Internal Revenue Recognition):</span>{' '}
-            Số liệu được tổng hợp bất biến từ <strong>OrderCommissionSnapshot</strong>,{' '}
-            <strong>OrderSettlement</strong>, gói nạp và giao dịch mua Credit — tách biệt hoàn toàn với
-            Dòng tiền thực vào/ra ngân hàng (Actual Bank Inflow/Outflow).
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 text-[11px] font-mono">
-          <span className="px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-violet-900 font-bold">
-            Tổng DT sàn: {formatVND(Number(summary?.totalPlatformRevenue ?? 0))}
-          </span>
-          <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold">
-            GMV quyết toán: {formatVND(Number(summary?.totalSettledGmv ?? 0))}
-          </span>
-        </div>
-      </div>
-
       {/* Global Date Filter Toolbar */}
       <div className="bg-slate-50/90 border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
         <div className="flex flex-wrap items-center gap-2">
@@ -267,7 +245,13 @@ export const AdminRevenueCommissionPanel: React.FC<AdminRevenueCommissionPanelPr
             className="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-700"
           />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-violet-900 text-[11px] font-mono font-bold">
+            Tổng DT sàn: {formatVND(Number(summary?.totalPlatformRevenue ?? 0))}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-mono font-bold">
+            GMV quyết toán: {formatVND(Number(summary?.totalSettledGmv ?? 0))}
+          </span>
           <button
             type="button"
             onClick={handleResetFilters}

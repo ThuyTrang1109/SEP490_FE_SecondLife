@@ -267,7 +267,7 @@ export function OrderStatusBadge({
         <Truck className="w-3.5 h-3.5 text-emerald-600" />
         <span>
           {deliveryStage === 'in_transit'
-            ? (lang === 'vi' ? 'Đang giao hàng • Lalamove' : 'Delivering • Lalamove')
+            ? (lang === 'vi' ? 'Đang giao hàng • Đơn vị vận chuyển' : 'Delivering • Shipping Partner')
             : deliveryStage === 'awaiting_pickup'
               ? (lang === 'vi' ? 'Đã tạo vận đơn • Chờ tài xế lấy hàng' : 'Shipment Created • Awaiting Driver Pickup')
               : isSellerForThisOrder

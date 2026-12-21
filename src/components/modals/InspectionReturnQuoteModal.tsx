@@ -3,6 +3,7 @@ import { Loader2, RefreshCw, Truck, X } from 'lucide-react';
 import { shippingService, type InspectionReturnQuote } from '../../services/shippingService';
 import { formatVND } from '../../utils/translations';
 import { formatLalamoveVehicle } from '../../utils/lalamoveVehicle';
+import { PackingEvidenceSection } from '../shipping/PackingEvidenceSection';
 
 interface InspectionReturnQuoteModalProps {
   orderId: string;
@@ -10,7 +11,7 @@ interface InspectionReturnQuoteModalProps {
   booking: boolean;
   cashShipping?: boolean;
   onClose: () => void;
-  onBook: (maxReturnFee: number) => Promise<string | null>;
+  onBook: (maxReturnFee: number, packingEvidenceUrls: string[]) => Promise<string | null>;
 }
 
 export function InspectionReturnQuoteModal({ orderId, title, booking, cashShipping, onClose, onBook }: InspectionReturnQuoteModalProps) {
@@ -19,6 +20,8 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [quoteAttempt, setQuoteAttempt] = useState(0);
+  const [packingEvidenceUrls, setPackingEvidenceUrls] = useState<string[]>([]);
+  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -36,7 +39,7 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
       }
       setQuote(result);
     }).catch((cause: unknown) => {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Không lấy được báo giá Lalamove.');
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Không lấy được báo giá vận chuyển.');
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
@@ -56,13 +59,17 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
   const serviceType = quote?.serviceType?.trim();
   const vehicleName = serviceType ? formatLalamoveVehicle(serviceType).name : null;
   const confirm = async () => {
-    if (!quote || !canBook || booking || loading) return;
+    if (!quote || !canBook || booking || loading || isUploadingEvidence) return;
+    if (packingEvidenceUrls.length === 0) {
+      setError('Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.');
+      return;
+    }
     if (quote.expiresAt && Date.parse(quote.expiresAt) <= Date.now()) {
       setQuote(null);
       setError('Báo giá đã hết hạn. Vui lòng lấy lại cước trước khi đặt chuyến.');
       return;
     }
-    const message = await onBook(quote.shippingFee);
+    const message = await onBook(quote.shippingFee, packingEvidenceUrls);
     if (message) {
       setQuote(null);
       setError(message);
@@ -90,7 +97,7 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
       <div className="space-y-4 p-5">
         {loading && (
           <div role="status" className="flex items-center justify-center gap-2 py-8 text-sm text-slate-600">
-            <Loader2 aria-hidden="true" className="size-5 animate-spin text-orange-700" /> Đang lấy cước từ Lalamove…
+            <Loader2 aria-hidden="true" className="size-5 animate-spin text-orange-700" /> Đang lấy cước từ đơn vị vận chuyển…
           </div>
         )}
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
@@ -149,6 +156,13 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
             {overReserve && !quote.canBookOverReserve && (
               <p role="alert" className="text-sm text-rose-800">Cần xử lý phần cước chênh lệch trước khi đặt chuyến.</p>
             )}
+            <PackingEvidenceSection
+              value={packingEvidenceUrls}
+              onChange={setPackingEvidenceUrls}
+              onUploadingChange={setIsUploadingEvidence}
+              disabled={booking}
+              title="Video & Hình ảnh đóng gói trả hàng về Người bán"
+            />
           </>
         )}
       </div>
@@ -158,8 +172,8 @@ export function InspectionReturnQuoteModal({ orderId, title, booking, cashShippi
         <button type="button" onClick={refresh} disabled={loading || booking} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
           <RefreshCw aria-hidden="true" className="size-3.5" /> Lấy lại báo giá
         </button>
-        <button type="button" onClick={() => void confirm()} disabled={!canBook || loading || booking} className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white hover:bg-orange-800 disabled:opacity-50">
-          {booking ? 'Đang đặt chuyến…' : 'Xác nhận tạo vận đơn'}
+        <button type="button" onClick={() => void confirm()} disabled={!canBook || loading || booking || isUploadingEvidence || packingEvidenceUrls.length === 0} className="rounded-lg bg-orange-700 px-3 py-2 text-sm font-bold text-white hover:bg-orange-800 disabled:opacity-50">
+          {booking ? 'Đang đặt chuyến…' : isUploadingEvidence ? 'Đang tải bằng chứng…' : 'Xác nhận tạo vận đơn'}
         </button>
       </footer>
     </dialog>

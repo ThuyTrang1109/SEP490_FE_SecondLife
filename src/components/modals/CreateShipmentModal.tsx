@@ -24,6 +24,7 @@ import { translateSystemNotification } from '../../utils/systemNotificationTrans
 import { resolveOrderListing } from '../../utils/catalogCache';
 import { resolveInspectionCenter } from '../../utils/orderUtils';
 import { upsertShipment } from '../../utils/lalamoveTracking';
+import { PackingEvidenceSection } from '../shipping/PackingEvidenceSection';
 import { navigatePath } from '../../app/router/browser';
 import { paths } from '../../app/router/paths';
 import {
@@ -51,6 +52,8 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [packingEvidenceUrls, setPackingEvidenceUrls] = useState<string[]>([]);
+  const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
 
   const [requestId] = useState<string>(() => crypto.randomUUID());
 
@@ -388,6 +391,22 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       );
       return;
     }
+    if (isUploadingEvidence) {
+      setErrorMsg(
+        lang === 'vi'
+          ? 'Vui lòng chờ tải xong video/hình ảnh đóng gói trước khi tạo vận đơn.'
+          : 'Please wait for packing photos/videos to finish uploading.'
+      );
+      return;
+    }
+    if (packingEvidenceUrls.length === 0) {
+      setErrorMsg(
+        lang === 'vi'
+          ? 'Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.'
+          : 'Please upload at least 1 packing video or photo before creating a shipment.'
+      );
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg(null);
 
@@ -409,11 +428,12 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       const shipmentPayload: any = {
         requestId,
         leg: payloadLeg as any,
+        packingEvidenceUrls,
         reason: isHubInspection
           ? `Bàn giao kiện hàng đến ${hubCenter?.name || 'Trung tâm kiểm định'} thẩm định`
           : isAtHome
             ? `Giao hàng đã qua kiểm định tại nhà Đạt chuẩn cho người mua ${rName}`
-            : 'Giao hàng cho người mua qua Lalamove',
+            : 'Giao hàng cho người mua qua đơn vị vận chuyển',
       };
 
       // Chỉ gửi địa chỉ nếu là giao thẳng thông thường không qua Hub kiểm định (e.g. SELLER_TO_BUYER hoặc AT_HOME sau kiểm định)
@@ -451,7 +471,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
       }
 
       if (!shipment || !shipment.orderCode) {
-        throw new Error(shipment?.lastError || 'Lalamove không phản hồi mã vận đơn.');
+        throw new Error(shipment?.lastError || 'Đơn vị vận chuyển không phản hồi mã vận đơn.');
       }
 
       // Lưu trạng thái đã tạo vận đơn và sẵn sàng
@@ -504,7 +524,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
     } catch (err: any) {
       console.error('Failed to create Lalamove shipment:', err);
       const rawMsg = err?.response?.data?.message || err?.message || '';
-      setErrorMsg(translateApiError(rawMsg) || 'Không thể tạo vận đơn Lalamove. Vui lòng thử lại.');
+      setErrorMsg(translateApiError(rawMsg) || 'Không thể tạo vận đơn. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }
@@ -536,7 +556,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                  Tạo vận đơn • Lalamove
+                  Tạo vận đơn • Đơn vị vận chuyển
                 </h3>
                 <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                   {isHubInspection ? 'Chặng 1: Gửi trung tâm kiểm định' : isAtHome ? 'Giao trực tiếp (Kiểm định tại nhà đạt)' : 'Giao thẳng'}
@@ -547,7 +567,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 {isHubInspection
                   ? 'Lộ trình chuyển kiện hàng đến trạm kiểm định Trung tâm kiểm định SecondLife (Cước Sàn thanh toán)'
                   : isAtHome
-                    ? 'Đơn kiểm định tại nhà đã Đạt chuẩn & Khách đã xác nhận mua. Vận chuyển trực tiếp từ Người Bán đến Người Mua qua Lalamove'
+                    ? 'Đơn kiểm định tại nhà đã Đạt chuẩn & Khách đã xác nhận mua. Vận chuyển trực tiếp từ Người Bán đến Người Mua qua đơn vị vận chuyển'
                     : 'Vận chuyển trực tiếp từ Người Bán đến Người Mua'}
               </p>
             </div>
@@ -659,10 +679,10 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                   ? 'Lộ trình Chặng 1: Kho người bán → trạm kiểm định Trung tâm kiểm định SecondLife'
                   : isAtHome
                     ? 'Lộ trình giao hàng trực tiếp: Kho người bán → Khách mua hàng'
-                    : 'Lộ trình nhận & giao hàng Lalamove'}
+                    : 'Lộ trình nhận & giao hàng'}
               </span>
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                {isHubInspection ? 'Lalamove chặng 1' : isAtHome ? 'Lalamove giao trực tiếp' : 'Lalamove Direct'}
+                {isHubInspection ? 'Vận chuyển chặng 1' : isAtHome ? 'Giao trực tiếp' : 'Giao thẳng'}
               </span>
             </div>
 
@@ -748,7 +768,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                   </span>
                 ) : (
                   <span className="text-[10px] text-emerald-700 italic block">
-                    Tài xế Lalamove sẽ giao trực tiếp đến tận tay người mua
+                    Tài xế giao hàng sẽ giao trực tiếp đến tận tay người mua
                   </span>
                 )}
               </div>
@@ -821,7 +841,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 <div className="flex items-start gap-2 bg-white/90 p-2 sm:p-2.5 rounded-xl border border-amber-200 shadow-2xs text-[11px] text-amber-900">
                   <span className="font-bold shrink-0">Bàn giao tài xế:</span>
                   <span className="leading-snug">
-                    Vui lòng bàn giao kiện hàng nguyên vẹn cho tài xế Lalamove để giao thẳng tới địa chỉ người mua: <strong>{buyerFullAddress}</strong>.
+                    Vui lòng bàn giao kiện hàng nguyên vẹn cho tài xế giao hàng để giao thẳng tới địa chỉ người mua: <strong>{buyerFullAddress}</strong>.
                   </span>
                 </div>
               </div>
@@ -831,6 +851,14 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
           )}
 
 
+
+          {/* Bằng chứng đóng gói trước khi tạo vận đơn */}
+          <PackingEvidenceSection
+            value={packingEvidenceUrls}
+            onChange={setPackingEvidenceUrls}
+            onUploadingChange={setIsUploadingEvidence}
+            disabled={isSubmitting}
+          />
 
           {/* FOOTER ACTIONS - DƯỚI CÙNG */}
           <div className="pt-2.5 border-t border-gray-200 flex items-center justify-end gap-2.5 shrink-0">
@@ -844,16 +872,23 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || isLoadingAddresses || order.escrowStatus === 'AWAITING_PAYMENT' || missingShippingFields.length > 0}
-              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${order.escrowStatus === 'AWAITING_PAYMENT' || (!isLoadingAddresses && missingShippingFields.length > 0)
+              disabled={
+                isSubmitting
+                || isLoadingAddresses
+                || isUploadingEvidence
+                || order.escrowStatus === 'AWAITING_PAYMENT'
+                || missingShippingFields.length > 0
+                || packingEvidenceUrls.length === 0
+              }
+              className={`px-5 py-2 rounded-xl font-bold text-xs transition shadow-md flex items-center gap-2 ${order.escrowStatus === 'AWAITING_PAYMENT' || (!isLoadingAddresses && (missingShippingFields.length > 0 || packingEvidenceUrls.length === 0))
                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 : 'bg-[#c34c36] hover:bg-[#dc4729] text-white cursor-pointer disabled:opacity-50'
                 }`}
             >
-              {isSubmitting || isLoadingAddresses ? (
+              {isSubmitting || isLoadingAddresses || isUploadingEvidence ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
-                  <span>{isLoadingAddresses ? 'Đang tải địa chỉ...' : 'Đang kết nối...'}</span>
+                  <span>{isLoadingAddresses ? 'Đang tải địa chỉ...' : isUploadingEvidence ? 'Đang tải bằng chứng...' : 'Đang kết nối...'}</span>
                 </>
               ) : order.escrowStatus === 'AWAITING_PAYMENT' ? (
                 <>
@@ -864,6 +899,11 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-gray-500" />
                   <span>Thiếu thông tin giao nhận</span>
+                </>
+              ) : packingEvidenceUrls.length === 0 ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Cần tải video/ảnh đóng gói</span>
                 </>
               ) : (
                 <>

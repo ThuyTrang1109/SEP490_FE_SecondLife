@@ -1,7 +1,8 @@
 import { Check, Package } from 'lucide-react';
+import { getShippingDriverName } from '../../utils/shippingCarrier';
 
 const shipmentSteps = [
-  { title: 'Tạo vận đơn', desc: 'Đang điều phối tài xế Lalamove' },
+  { title: 'Tạo vận đơn', desc: `Đang điều phối ${getShippingDriverName('vi')}` },
   { title: 'Tài xế nhận đơn', desc: 'Tài xế đang di chuyển tới lấy hàng' },
   { title: 'Đã lấy kiện', desc: 'Tài xế đã nhận hàng & đang giao' },
   { title: 'Đã giao thành công', desc: 'Kiện hàng đã bàn giao tới người nhận' },
@@ -23,7 +24,7 @@ export function LalamoveProgress({ currentStep, completeCurrentStep, finalStep, 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
           <Package className="h-4 w-4 text-orange-600" />
-          {title || 'Tiến trình vận chuyển Lalamove'}
+          {title || 'Tiến trình vận chuyển'}
         </h4>
         {routeBadge && (
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 border border-slate-200">
@@ -45,13 +46,12 @@ export function LalamoveProgress({ currentStep, completeCurrentStep, finalStep, 
               {index < steps.length - 1 && (
                 <div aria-hidden="true" className={`absolute left-1/2 top-4 hidden h-1 w-[calc(100%+0.5rem)] transition-colors sm:block ${isDone ? 'bg-emerald-500' : 'bg-gray-200'}`} />
               )}
-              <div aria-hidden="true" className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${
-                isDone
+              <div aria-hidden="true" className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-all ${isDone
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : isCurrent
                     ? 'bg-orange-600 text-white ring-4 ring-orange-500/20 shadow-md motion-safe:animate-pulse'
                     : 'border border-gray-300 bg-gray-100 text-gray-400'
-              }`}>
+                }`}>
                 {isDone ? <Check className="h-4 w-4" /> : index + 1}
               </div>
               <div className="ml-3 sm:ml-0 sm:mt-2.5">

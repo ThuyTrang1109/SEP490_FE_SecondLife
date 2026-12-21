@@ -16,7 +16,7 @@ import { getPendingLalamoveDeliveryProof, upsertShipment } from '../utils/lalamo
 test('signed proof is visible before Lalamove closes a picked-up shipment', () => {
   const time = '2026-11-28T10:10:18Z';
   const shipment = { providerStatus: 'PICKED_UP', status: 'PICKED', proofOfDeliveryStatus: 'SIGNED', proofOfDeliveryAt: time } as const;
-  assert.equal(getPendingLalamoveDeliveryProof(shipment)?.label, 'Đã ký nhận · Chờ Lalamove chốt vận đơn');
+  assert.equal(getPendingLalamoveDeliveryProof(shipment)?.label, 'Đã ký nhận · Chờ đơn vị vận chuyển chốt vận đơn');
   assert.equal(getPendingLalamoveDeliveryProof(shipment)?.time, time);
   assert.equal(getPendingLalamoveDeliveryProof({ ...shipment, proofOfDeliveryAt: null }), null);
   assert.equal(getPendingLalamoveDeliveryProof({ ...shipment, status: 'DELIVERED' }), null);
@@ -129,8 +129,8 @@ test('seller can rebook a cancelled direct shipment and tracks an existing retur
   const afterRebooking = { ...order, shipments: upsertShipment(afterCancel.shipments, replacement) };
   assert.match(renderBadge(afterRebooking, true), /Chờ tài xế lấy hàng/);
   assert.doesNotMatch(renderActions(afterRebooking), /Tạo lại vận đơn/);
-  assert.match(renderActions(afterRebooking, true), /Theo dõi Lalamove/);
-  assert.doesNotMatch(renderActions(afterRebooking, false), /Theo dõi Lalamove/);
+  assert.match(renderActions(afterRebooking, true), /Theo dõi vận đơn/);
+  assert.doesNotMatch(renderActions(afterRebooking, false), /Theo dõi vận đơn/);
 
   const awaitingReturn: EscrowOrder = {
     ...afterRebooking,
@@ -141,12 +141,12 @@ test('seller can rebook a cancelled direct shipment and tracks an existing retur
     shipments: [{ ...replacement, status: 'DELIVERED', providerStatus: 'COMPLETED' }],
     orderReturn: { orderId: order.id, reportId: 'approved-report' },
   };
-  assert.match(renderActions(awaitingReturn), /Theo dõi Lalamove/);
+  assert.match(renderActions(awaitingReturn), /Theo dõi vận đơn/);
   const approvedReturn = { orderId: order.id, reportId: 'approved-report', shipmentStatus: 'READY_TO_PICK' };
   for (const reference of [{ shipmentId: 'return' }, { orderCode: 'return-waybill' }]) {
     const withReturn = { ...awaitingReturn, orderReturn: { ...approvedReturn, ...reference } };
     const sellerCard = renderCard(withReturn, true);
-    assert.doesNotMatch(sellerCard, /Theo dõi Lalamove/);
+    assert.doesNotMatch(sellerCard, /Theo dõi vận đơn(?! hoàn)/);
     assert.match(sellerCard, /Theo dõi vận đơn hoàn/);
   }
 });

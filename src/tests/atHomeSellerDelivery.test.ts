@@ -72,6 +72,6 @@ test('the seller card follows the Lalamove shipment after an at-home inspection 
   assert.match(renderInspection(), /Đã tạo vận đơn thành công/);
 
   saveShipments({ ...shipment, status: 'DELIVERING', providerStatus: 'PICKED_UP' });
-  assert.match(renderBadge(), /Đang giao hàng • Lalamove/);
-  assert.match(renderInspection(), /Tài xế Lalamove đã lấy hàng/);
+  assert.match(renderBadge(), /Đang giao hàng • Đơn vị vận chuyển/);
+  assert.match(renderInspection(), /Tài xế đơn vị vận chuyển đã lấy hàng/);
 });

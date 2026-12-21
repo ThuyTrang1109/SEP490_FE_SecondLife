@@ -324,7 +324,6 @@ export function OrderDetailActions({
                             (() => {
                               const isFeePending = isPartyInspectionFeePending(detailModalOrder, true);
                               const sellerFee = getPartyInspectionFee(detailModalOrder, true);
-                              const isFeePaid = isPartyInspectionFeePaid(detailModalOrder, true);
                               const deadline = detailModalOrder.paymentDeadline || (detailModalOrder as any)?.inspectionOrder?.paymentDeadline;
                               const isFeeExpired = isInspectionPaymentExpired(deadline);
 
@@ -374,19 +373,7 @@ export function OrderDetailActions({
                                 );
                               }
 
-                              if (isFeePaid) {
-                                return (
-                                  <div className="flex-1 py-2.5 px-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0">
-                                    <Clock className="w-4 h-4 text-amber-600" />
-                                    <span>
-                                      {lang === 'vi'
-                                        ? `Bạn đã nộp phí kiểm định (${formatVND(sellerFee)}) • Chờ người mua thanh toán phí`
-                                        : 'You paid inspection fee share • Awaiting buyer payment'}
-                                    </span>
-                                  </div>
-                                );
-                              }
-
+                              // Đã hiển thị trạng thái đã nộp phí ở phần đầu modal -> ẩn banner ở chân modal
                               return null;
                             })()
                           )}
@@ -416,11 +403,11 @@ export function OrderDetailActions({
                                       setCreateShipmentOrder(detailModalOrder);
                                     }}
                                     className="flex-1 py-2.5 px-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:opacity-90 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
-                                    title={lang === 'vi' ? 'Kiện hàng đã đóng gói. Bấm để tạo vận đơn Lalamove điều phối tài xế lấy hàng' : 'Package is packed. Click to create Lalamove shipment'}
+                                    title={lang === 'vi' ? 'Kiện hàng đã đóng gói. Bấm để tạo vận đơn điều phối tài xế lấy hàng' : 'Package is packed. Click to create shipment'}
                                   >
                                     <Truck className="w-4 h-4" />
                                     <span>
-                                      {lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Lalamove Order'}
+                                      {lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Shipment'}
                                     </span>
                                   </button>
                                 )}
@@ -603,7 +590,7 @@ export function OrderDetailActions({
                                     className="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
                                   >
                                     <Truck className="w-4 h-4 text-white" />
-                                    <span>{lang === 'vi' ? 'Theo dõi Lalamove' : 'Lalamove Tracking'}</span>
+                                    <span>{lang === 'vi' ? 'Theo dõi vận đơn' : 'Track Shipment'}</span>
                                   </button>
                                 )}
                               </div>
@@ -632,7 +619,7 @@ export function OrderDetailActions({
                                     className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
                                   >
                                     <Truck className="w-4 h-4 text-white" />
-                                    <span>{lang === 'vi' ? 'Theo dõi vận đơn Lalamove' : 'Lalamove Tracking'}</span>
+                                    <span>{lang === 'vi' ? 'Theo dõi vận đơn' : 'Track Shipment'}</span>
                                   </button>
                                 )}
                               </div>

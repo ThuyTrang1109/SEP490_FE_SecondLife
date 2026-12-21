@@ -2534,7 +2534,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           </span>
                         </div>
                         <div className="p-2 rounded bg-slate-50 col-span-2">
-                          <span className="text-[10px] text-slate-400 block">Vận chuyển Lalamove</span>
+                          <span className="text-[10px] text-slate-400 block">Đơn vị vận chuyển</span>
                           <span className={`text-[11px] block font-bold ${hub.shippingAddressConfigured !== false ? 'text-blue-700' : 'text-amber-700'}`}>
                             {hub.shippingAddressConfigured !== false ? 'Sẵn sàng kết nối' : 'Cần cập nhật kho'}
                           </span>

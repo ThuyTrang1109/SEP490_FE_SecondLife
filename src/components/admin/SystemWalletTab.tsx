@@ -24,11 +24,6 @@ import {
   Eye,
   Zap,
   ArrowRightLeft,
-  GitBranch,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-  Loader2,
 } from 'lucide-react';
 import { adminReportExportService } from '../../services/adminReportExportService';
 import { ReportExportButtons } from './ReportExportButtons';
@@ -36,12 +31,6 @@ import {
   systemWalletService,
   orderService,
 } from '../../services';
-import {
-  fundSourceService,
-  formatTraceEventDisplay,
-  type FinancialTraceLayer,
-  type TransactionFlowTraceResponse,
-} from '../../services/fundSourceService';
 import { adminOrderService, AdminOrderResponse } from '../../services/adminOrderService';
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
 import { AdminInspectionFundsModal } from './AdminInspectionFundsModal';
@@ -92,53 +81,6 @@ export type SystemWalletWorkspace =
   | 'revenue-commission'
   | 'lalamove-expenses'
   | 'fund-sources';
-
-const ORDER_TRACE_LAYER_META: Record<
-  FinancialTraceLayer,
-  { label: string; badgeClass: string; dotClass: string }
-> = {
-  ACTUAL_BANK_INFLOW: {
-    label: 'Tiền thực vào NH',
-    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    dotClass: 'bg-emerald-500',
-  },
-  ACTUAL_BANK_OUTFLOW: {
-    label: 'Tiền thực ra NH',
-    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-    dotClass: 'bg-rose-500',
-  },
-  INTERNAL_WALLET_MOVEMENT: {
-    label: 'Biến động ví nội bộ',
-    badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    dotClass: 'bg-indigo-500',
-  },
-  INTERNAL_SYSTEM_LEDGER: {
-    label: 'Sổ cái hệ thống',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-    dotClass: 'bg-amber-500',
-  },
-  REVENUE_RECOGNITION: {
-    label: 'Ghi nhận doanh thu',
-    badgeClass: 'bg-violet-50 text-violet-800 border-violet-200',
-    dotClass: 'bg-violet-500',
-  },
-  BUSINESS_EVENT: {
-    label: 'Sự kiện nghiệp vụ',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-    dotClass: 'bg-slate-400',
-  },
-};
-
-function getOrderTraceLayerMeta(layer?: string | null) {
-  const key = (layer || '').toUpperCase() as FinancialTraceLayer;
-  return (
-    ORDER_TRACE_LAYER_META[key] || {
-      label: layer || 'Sự kiện',
-      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-      dotClass: 'bg-slate-400',
-    }
-  );
-}
 
 export interface SystemWalletTabProps {
   onOpenInspectionAudit?: (orderId: string) => void;
@@ -258,13 +200,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
   const [isLoadingOrderInfo, setIsLoadingOrderInfo] = useState(false);
   const [orderInfoError, setOrderInfoError] = useState<string | null>(null);
   const orderInfoRequest = useRef(0);
-
-  // 1-Click Order Financial Trace state inside Order Detail Modal
-  const [showOrderTrace, setShowOrderTrace] = useState(false);
-  const [orderTraceData, setOrderTraceData] = useState<TransactionFlowTraceResponse | null>(null);
-  const [isLoadingOrderTrace, setIsLoadingOrderTrace] = useState(false);
-  const [orderTraceError, setOrderTraceError] = useState<string | null>(null);
-  const orderTraceRequest = useRef(0);
 
   // Debounce search input
   useEffect(() => {
@@ -654,7 +589,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     }
 
     const request = ++orderInfoRequest.current;
-    orderTraceRequest.current++;
     setSelectedOrderId(orderId);
     setSelectedItem(item);
     setSettlementData(null);
@@ -662,10 +596,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
     setOrderDetailData(null);
     setOrderInfoError(null);
     setIsLoadingOrderInfo(true);
-    setShowOrderTrace(false);
-    setOrderTraceData(null);
-    setOrderTraceError(null);
-    setIsLoadingOrderTrace(false);
 
     try {
       const [commRes, setRes, orderRes] = await Promise.allSettled([
@@ -698,45 +628,9 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
 
   const closeOrderDetail = () => {
     orderInfoRequest.current++;
-    orderTraceRequest.current++;
     setSelectedOrderId(null);
     setSelectedItem(null);
     setOrderDetailData(null);
-    setShowOrderTrace(false);
-    setOrderTraceData(null);
-    setOrderTraceError(null);
-    setIsLoadingOrderTrace(false);
-  };
-
-  const fetchOrderTrace = useCallback(async (orderId: string) => {
-    const reqId = ++orderTraceRequest.current;
-    setIsLoadingOrderTrace(true);
-    setOrderTraceError(null);
-    try {
-      const data = await fundSourceService.getOrderFinancialTrace(orderId);
-      if (reqId !== orderTraceRequest.current) return;
-      setOrderTraceData(data);
-    } catch (err: any) {
-      if (reqId !== orderTraceRequest.current) return;
-      setOrderTraceData(null);
-      setOrderTraceError(
-        err?.message || 'Không thể tải chuỗi truy vết dòng tiền cho đơn hàng này.',
-      );
-    } finally {
-      if (reqId === orderTraceRequest.current) setIsLoadingOrderTrace(false);
-    }
-  }, []);
-
-  const handleToggleOrderTrace = () => {
-    if (!selectedOrderId) return;
-    if (showOrderTrace) {
-      setShowOrderTrace(false);
-      return;
-    }
-    setShowOrderTrace(true);
-    if (!orderTraceData || orderTraceData.orderId !== selectedOrderId) {
-      void fetchOrderTrace(selectedOrderId);
-    }
   };
 
   const isOrderSettled = Boolean(settlementData);
@@ -846,7 +740,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
         {tx.lalamoveOrderCode && (
           <span
             className="inline-flex items-center gap-0.5 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 font-mono font-bold text-amber-900"
-            title={tx.lalamoveProviderStatus ? `Trạng thái Lalamove: ${tx.lalamoveProviderStatus}` : 'Mã đơn Lalamove'}
+            title={tx.lalamoveProviderStatus ? `Trạng thái vận chuyển: ${tx.lalamoveProviderStatus}` : 'Mã đơn vận chuyển'}
           >
             <Truck className="h-2.5 w-2.5 shrink-0 text-amber-700" />
             <span>{tx.lalamoveOrderCode}</span>
@@ -855,7 +749,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
         {tx.settlementReference && (
           <span
             className="inline-flex items-center gap-0.5 rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 font-mono font-bold text-teal-900"
-            title={tx.settlementNote || 'Mã chứng từ quyết toán Lalamove'}
+            title={tx.settlementNote || 'Mã chứng từ quyết toán vận chuyển'}
           >
             <FileText className="h-2.5 w-2.5 shrink-0 text-teal-700" />
             <span>{tx.settlementReference}</span>
@@ -985,7 +879,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
               }`}
           >
             <Truck className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Quyết toán cước Lalamove</span>
+            <span className="truncate">Quyết toán cước vận chuyển</span>
           </button>
           <button
             type="button"
@@ -1029,7 +923,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
           onSettled={(result) => {
             handleRefreshAll();
             onNotice?.(
-              `Đã quyết toán ${result.settledCount} vận đơn Lalamove (${formatVND(result.totalSettledAmount)}) • Chứng từ: ${result.settlementReference}`
+              `Đã quyết toán ${result.settledCount} vận đơn vận chuyển (${formatVND(result.totalSettledAmount)}) • Chứng từ: ${result.settlementReference}`
             );
           }}
         />
@@ -1351,9 +1245,9 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                   ? 'bg-teal-600 text-white border-teal-600 shadow-2xs'
                   : 'bg-white text-teal-900 border-teal-200 hover:bg-teal-50'
                   }`}
-                title="Lọc các bút toán quyết toán cước vận chuyển trả Lalamove"
+                title="Lọc các bút toán quyết toán cước trả đơn vị vận chuyển"
               >
-                Quyết toán Lalamove
+                Quyết toán vận chuyển
               </button>
 
               <button
@@ -2063,7 +1957,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                         </div>
 
                         <div className="flex justify-between items-center py-1.5 border-b border-slate-200/60">
-                          <span className="text-slate-600 font-medium">Cước vận chuyển (Lalamove):</span>
+                          <span className="text-slate-600 font-medium">Cước vận chuyển:</span>
                           <strong className="font-mono text-slate-900 text-sm font-bold">
                             {formatVND(selectedShippingFee)}
                           </strong>
@@ -2092,7 +1986,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/70">
                             <span className="font-extrabold text-amber-950 inline-flex items-center gap-1.5">
                               <Truck className="w-4 h-4 text-amber-700" />
-                              <span>Nhật ký &amp; Chứng từ Lalamove</span>
+                              <span>Nhật ký &amp; Chứng từ vận chuyển</span>
                             </span>
                             {selectedItem.transaction.lalamoveProviderStatus && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-amber-900 border border-amber-200">
@@ -2103,7 +1997,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
                             {selectedItem.transaction.lalamoveOrderCode && (
                               <div className="flex justify-between gap-2">
-                                <span className="text-slate-600">Mã vận đơn Lalamove:</span>
+                                <span className="text-slate-600">Mã vận đơn vận chuyển:</span>
                                 <span className="font-mono font-bold text-slate-900">
                                   {selectedItem.transaction.lalamoveOrderCode}
                                 </span>
@@ -2111,7 +2005,7 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                             )}
                             {selectedItem.transaction.lalamoveActualFee != null && (
                               <div className="flex justify-between gap-2">
-                                <span className="text-slate-600">Cước Lalamove:</span>
+                                <span className="text-slate-600">Cước vận chuyển:</span>
                                 <span className="font-mono font-bold text-rose-700">
                                   {formatVND(selectedItem.transaction.lalamoveActualFee)}
                                 </span>
@@ -2147,194 +2041,6 @@ export const SystemWalletTab: React.FC<SystemWalletTabProps> = ({
                           )}
                         </div>
                       )}
-
-                    {/* 1-Click Order Financial Trace (Collapsible Timeline) */}
-                    <div className="rounded-2xl border border-indigo-200/90 bg-white overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={handleToggleOrderTrace}
-                        className="w-full px-4 py-3 bg-indigo-50/60 hover:bg-indigo-50 transition flex items-center justify-between gap-2 text-left cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                            <GitBranch className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-extrabold text-xs sm:text-sm text-indigo-950 truncate">
-                              Truy vết toàn chuỗi dòng tiền đơn này
-                            </div>
-                            <div className="text-[11px] text-indigo-800/80 truncate">
-                              Buyer thanh toán → Ký quỹ → Thanh toán Lalamove (−cước) → Hoa hồng &amp; Giải ngân Seller
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0 text-xs font-bold text-indigo-700">
-                          <span>{showOrderTrace ? 'Thu gọn' : 'Xem chuỗi'}</span>
-                          {showOrderTrace ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                        </div>
-                      </button>
-
-                      {showOrderTrace && (
-                        <div className="p-4 border-t border-indigo-100 space-y-3 text-xs">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            {orderTraceData ? (
-                              <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
-                                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                                  Vào NH: {formatVND(Number(orderTraceData.totalActualBankInflow ?? 0))}
-                                </span>
-                                <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-bold">
-                                  Ra NH: {formatVND(Number(orderTraceData.totalActualBankOutflow ?? 0))}
-                                </span>
-                                {Number(orderTraceData.platformRevenueRecognized ?? 0) > 0 && (
-                                  <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200 font-bold">
-                                    DT sàn: {formatVND(Number(orderTraceData.platformRevenueRecognized))}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-[11px] text-slate-500 font-semibold">
-                                Dòng thời gian các sự kiện tài chính liên kết đơn hàng
-                              </span>
-                            )}
-
-                            <button
-                              type="button"
-                              onClick={() => selectedOrderId && void fetchOrderTrace(selectedOrderId)}
-                              disabled={isLoadingOrderTrace}
-                              className="px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                            >
-                              <RefreshCw
-                                className={`w-3 h-3 text-indigo-600 ${isLoadingOrderTrace ? 'animate-spin' : ''
-                                  }`}
-                              />
-                              <span>Tải lại</span>
-                            </button>
-                          </div>
-
-                          {orderTraceData?.provenanceNotice && (
-                            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] flex items-start gap-2">
-                              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                              <span>{orderTraceData.provenanceNotice}</span>
-                            </div>
-                          )}
-
-                          {isLoadingOrderTrace ? (
-                            <div className="py-6 flex items-center justify-center gap-2 text-slate-500">
-                              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-                              <span className="font-semibold">Đang tải chuỗi truy vết dòng tiền...</span>
-                            </div>
-                          ) : orderTraceError ? (
-                            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11.5px] flex items-center gap-2">
-                              <AlertCircle className="w-4 h-4 shrink-0" />
-                              <span>{orderTraceError}</span>
-                            </div>
-                          ) : !orderTraceData?.events || orderTraceData.events.length === 0 ? (
-                            <div className="py-4 text-center text-slate-400 italic text-[11.5px]">
-                              Chưa có sự kiện truy vết tài chính liên kết cho đơn hàng này.
-                            </div>
-                          ) : (
-                            <div className="max-h-[340px] overflow-y-auto pr-1">
-                              <div className="relative pl-4 border-l-2 border-slate-200 space-y-2.5 ml-1.5">
-                                {orderTraceData.events.map((ev) => {
-                                  const layerMeta = getOrderTraceLayerMeta(ev.layer);
-                                  const fmt = formatTraceEventDisplay(ev, formatVND);
-                                  return (
-                                    <div
-                                      key={`${ev.sequence}-${ev.eventType}-${ev.referenceId || ''}`}
-                                      className="relative p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/90"
-                                    >
-                                      <span
-                                        className={`w-2.5 h-2.5 rounded-full border-2 border-white shadow-2xs absolute -left-[22px] top-3 ${layerMeta.dotClass}`}
-                                      />
-                                      <div className="flex items-start justify-between gap-2 flex-wrap">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                          <span
-                                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${layerMeta.badgeClass}`}
-                                          >
-                                            {layerMeta.label}
-                                          </span>
-                                          <span className="font-bold text-slate-900 text-[11.5px]">
-                                            {fmt.title}
-                                          </span>
-                                          {fmt.statusLabel && (
-                                            <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[9.5px] font-semibold text-slate-600">
-                                              {fmt.statusLabel}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                          {fmt.amountText && (
-                                            <div className={`font-mono font-black text-xs ${fmt.amountClass}`}>
-                                              {fmt.amountText}
-                                            </div>
-                                          )}
-                                          <div className="font-mono text-[10px] text-slate-500">
-                                            {ev.timestamp
-                                              ? new Date(ev.timestamp).toLocaleString('vi-VN')
-                                              : '—'}
-                                          </div>
-                                        </div>
-                                      </div>
-                                      {fmt.description && (
-                                        <p className="text-[11px] text-slate-600 mt-1">
-                                          {fmt.description}
-                                        </p>
-                                      )}
-                                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[10px] text-slate-500">
-                                        {fmt.sourceLabel && (
-                                          <span>
-                                            Nguồn:{' '}
-                                            <strong className="text-slate-700">
-                                              {fmt.sourceLabel}
-                                            </strong>
-                                          </span>
-                                        )}
-                                        {fmt.destinationLabel && (
-                                          <span>
-                                            Đích:{' '}
-                                            <strong className="text-slate-700">
-                                              {fmt.destinationLabel}
-                                            </strong>
-                                          </span>
-                                        )}
-                                        {fmt.referenceLabel && (
-                                          <span>
-                                            Mã:{' '}
-                                            <strong className="text-slate-700 font-mono">
-                                              {fmt.referenceLabel}
-                                            </strong>
-                                          </span>
-                                        )}
-                                        {ev.externalBankReference && (
-                                          <span className="font-mono">
-                                            Mã NH:{' '}
-                                            <strong className="text-slate-700">
-                                              {ev.externalBankReference}
-                                            </strong>
-                                          </span>
-                                        )}
-                                        {fmt.actorDisplay && (
-                                          <span>
-                                            Thực hiện:{' '}
-                                            <strong className="text-slate-700">
-                                              {fmt.actorDisplay}
-                                            </strong>
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
 
                     {/* Modal Footer */}
                     <div className="pt-2 flex justify-end">

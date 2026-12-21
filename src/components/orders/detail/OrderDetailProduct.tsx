@@ -59,7 +59,7 @@ export function OrderDetailProduct({
               <p className="text-[11px] text-rose-600/90 mt-1 italic">
                 {lang === 'vi'
                   ? '• Lưu ý: Các đơn đã bị hủy sẽ dừng toàn bộ hoạt động tra cứu vận đơn và không thể tạo mã vận đơn mới.'
-                  : '• Note: Cancelled orders can no longer create shipments or track Lalamove routes.'}
+                  : '• Note: Cancelled orders can no longer create shipments or track delivery routes.'}
               </p>
             </div>
           </div>

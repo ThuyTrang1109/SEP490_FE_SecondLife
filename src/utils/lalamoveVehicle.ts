@@ -4,7 +4,7 @@ export const formatLalamoveVehicle = (serviceType?: string): { name: string; ico
       name: 'Chưa có thông tin phương tiện',
       icon: 'truck',
       desc: 'Vui lòng kiểm tra phương tiện trong báo giá vận chuyển',
-      standard: 'Phương tiện do Lalamove chỉ định',
+      standard: 'Phương tiện do đơn vị vận chuyển chỉ định',
     };
   }
   const rawCode = serviceType.trim().toUpperCase();
@@ -109,8 +109,8 @@ export const formatLalamoveVehicle = (serviceType?: string): { name: string; ico
   return {
     name: 'Phương tiện vận chuyển',
     icon: 'truck',
-    desc: 'Phương tiện Lalamove do hệ thống tự động báo giá',
-    standard: 'Tiêu chuẩn phương tiện Lalamove',
+    desc: 'Phương tiện vận chuyển do hệ thống tự động báo giá',
+    standard: 'Tiêu chuẩn phương tiện đơn vị vận chuyển',
   };
 };
 

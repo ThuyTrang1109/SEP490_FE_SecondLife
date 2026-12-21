@@ -3,6 +3,7 @@ import { extractWardAndCity } from './addressUtils';
 import { resolveOrderListing } from './catalogCache';
 import { getBuyerInspectionStage, getCustomerInspectionStatus } from './inspectionPurchase';
 import { getResolvedPostParcel, resolveInspectionCenter } from './orderUtils';
+import { getShippingCarrierName, getShippingDriverName } from './shippingCarrier';
 
 interface OrderMappingContext {
   currentListings: Listing[];
@@ -599,7 +600,7 @@ export function mapEscrowOrder(bOrd: any, {
         {
           id: 'LEG-1',
           legType: 'SELLER_TO_CENTER',
-          carrier: 'Lalamove',
+          carrier: getShippingCarrierName('vi'),
           trackingNumber: (bOrd as any).shipmentOrderCode || (bOrd as any).trackingNumber || '',
           status: bOrd.status === 'DELIVERED' ? 'DELIVERED' : (bOrd.status === 'SHIPPED' ? 'IN_TRANSIT' : 'PENDING'),
           origin: (bOrd as any).sellerAddress || matchedListing.sellerAddress || (matchedListing.location && matchedListing.location !== 'Đà Nẵng, Việt Nam' ? matchedListing.location : null) || 'Địa chỉ kho người bán',
@@ -616,7 +617,7 @@ export function mapEscrowOrder(bOrd: any, {
         {
           id: 'LEG-2',
           legType: 'CENTER_TO_BUYER',
-          carrier: 'Lalamove',
+          carrier: getShippingCarrierName('vi'),
           trackingNumber: '',
           status: 'PENDING',
           origin: (bOrd as any).inspectionCenterAddress || resolveInspectionCenter(bOrd).address || 'Giảng đường phượng vỹ, đường số 8, phường linh xuân, thành phố Hồ Chí Minh',
@@ -653,7 +654,7 @@ export function mapEscrowOrder(bOrd: any, {
           {
             id: 'LEG-2',
             legType: 'SELLER_TO_BUYER',
-            carrier: 'Lalamove',
+            carrier: getShippingCarrierName('vi'),
             trackingNumber: (bOrd as any).shipmentOrderCode || (bOrd as any).trackingNumber || '',
             status: bOrd.status === 'DELIVERED' ? 'DELIVERED' : (bOrd.status === 'SHIPPED' ? 'IN_TRANSIT' : 'PENDING'),
             origin: matchedListing.sellerAddress || matchedListing.location || 'Địa chỉ kho người bán',
@@ -662,7 +663,7 @@ export function mapEscrowOrder(bOrd: any, {
             timeline: [
               {
                 timestamp: '--:--',
-                description: 'Tài xế Lalamove nhận hàng tại nhà người bán và phát thẳng đến người mua sau khi niêm phong.',
+                description: `${getShippingDriverName('vi')} nhận hàng tại nhà người bán và phát thẳng đến người mua sau khi niêm phong.`,
                 location: buyerAddr
               }
             ]
@@ -672,7 +673,7 @@ export function mapEscrowOrder(bOrd: any, {
           {
             id: 'LEG-1',
             legType: 'SELLER_TO_BUYER',
-            carrier: 'Lalamove',
+            carrier: getShippingCarrierName('vi'),
             trackingNumber: (bOrd as any).shipmentOrderCode || (bOrd as any).trackingNumber || '',
             status: bOrd.status === 'DELIVERED' ? 'DELIVERED' : (bOrd.status === 'SHIPPED' ? 'IN_TRANSIT' : 'PENDING'),
             origin: matchedListing.sellerAddress || matchedListing.location || 'Địa chỉ kho người bán',
@@ -682,7 +683,7 @@ export function mapEscrowOrder(bOrd: any, {
               {
                 timestamp: bOrd.createdAt ? new Date(bOrd.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--',
                 description: 'Khởi tạo đơn hàng giao trực tiếp.',
-                location: 'Hệ thống Vận chuyển Lalamove'
+                location: `Hệ thống ${getShippingCarrierName('vi')}`
               }
             ]
           }

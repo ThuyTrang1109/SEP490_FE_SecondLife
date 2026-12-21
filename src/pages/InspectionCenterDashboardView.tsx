@@ -341,7 +341,7 @@ export const InspectionCenterDashboardView: React.FC<InspectionCenterDashboardVi
         <InspectionReturnQuoteModal key={returnQuoteOrder.id} orderId={returnQuoteOrder.id}
           title={returnQuoteOrder.postTitle} cashShipping={returnQuoteOrder.cashShippingSimulation}
           booking={bookingReturnId === returnQuoteOrder.id} onClose={() => setReturnQuoteOrder(null)}
-          onBook={(fee) => handleBookReturn(returnQuoteOrder, fee)} />
+          onBook={(fee, packingEvidenceUrls) => handleBookReturn(returnQuoteOrder, fee, packingEvidenceUrls)} />
       )}
 
       {certificateOrder && (

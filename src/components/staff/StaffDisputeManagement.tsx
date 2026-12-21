@@ -23,7 +23,9 @@ import {
   Image as ImageIcon,
   Send,
   Loader2,
-  Package
+  Package,
+  Printer,
+  X
 } from 'lucide-react';
 import {
   staffReportService,
@@ -45,6 +47,13 @@ import {
   LALAMOVE_STATUS_MAP,
   formatDisputeReason
 } from '../../utils/orders/orderDispute';
+import {
+  extractShipmentsWithPackingEvidence,
+  fetchOrderShipmentsMerged,
+  formatPackingLegLabel,
+} from '../../utils/orders/shipmentPackingEvidence';
+import { PackingEvidenceGallery } from '../shipping/PackingEvidenceSection';
+import { prepareDisputeDossier } from '../../utils/orders/disputeReconciliationDossier';
 
 const DISPUTE_STATUS_MAP: Record<string, { label: string; bg: string }> = {
   ALL: { label: 'Tất cả', bg: '' },
@@ -120,6 +129,16 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
   const [previewMedia, setPreviewMedia] = useState<{ kind: 'IMAGE' | 'VIDEO'; src: string } | null>(null);
   const [loadingMediaUrl, setLoadingMediaUrl] = useState<string | null>(null);
 
+  // Shipping reconciliation dossier export modal state
+  const [isPreparingDossier, setIsPreparingDossier] = useState(false);
+  const [dossierModal, setDossierModal] = useState<{
+    reportId: string;
+    html: string;
+    filename: string;
+    unresolvedCount: number;
+  } | null>(null);
+  const dossierIframeRef = React.useRef<HTMLIFrameElement>(null);
+
   // Fetch report queue
   const fetchQueue = useCallback(async () => {
     setLoadingQueue(true);
@@ -162,7 +181,7 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
           }
           return all;
         })(),
-        rep.returnShipmentId ? shippingService.getOrderShipments(rep.orderId) : Promise.resolve([]),
+        fetchOrderShipmentsMerged(rep.orderId),
       ]);
       if (version !== detailVersion.current) return;
       setResponses(proof);
@@ -243,6 +262,7 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
     setFeeAssessment(null);
     setShipmentEvents([]);
     setActionSuccess(null);
+    setDossierModal(null);
     void loadReportDetail(reportId);
   }, [loadReportDetail]);
 
@@ -265,6 +285,32 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
     } finally {
       setLoadingMediaUrl(null);
     }
+  };
+
+  const handleOpenDossier = async () => {
+    if (!selectedReport || isPreparingDossier) return;
+    setIsPreparingDossier(true);
+    setActionError(null);
+    try {
+      const dossier = await prepareDisputeDossier({
+        report: selectedReport,
+        shipments,
+        responses,
+      });
+      setDossierModal({
+        reportId: selectedReport.id,
+        ...dossier,
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Không thể tổng hợp hồ sơ đối soát.');
+    } finally {
+      setIsPreparingDossier(false);
+    }
+  };
+
+  const handlePrintDossier = () => {
+    dossierIframeRef.current?.contentWindow?.focus();
+    dossierIframeRef.current?.contentWindow?.print();
   };
 
   const handleRequestSellerResponse = async () => {
@@ -610,10 +656,24 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
                 </div>
 
                 {/* Top Action Button */}
-                <div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleOpenDossier}
+                    disabled={isPreparingDossier || !responsesLoaded}
+                    className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                    title="Tổng hợp thông tin vận đơn, bằng chứng đóng gói và khui hàng để đối soát vận chuyển"
+                  >
+                    {isPreparingDossier ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Printer className="w-3.5 h-3.5 text-slate-600" />
+                    )}
+                    <span>{isPreparingDossier ? 'Đang tạo hồ sơ...' : 'Xuất hồ sơ đối soát'}</span>
+                  </button>
                   {canRequestSellerResponse && (
                     <button type="button" onClick={handleRequestSellerResponse} disabled={isProcessing}
-                      className="mb-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 disabled:opacity-50">
                       Yêu cầu người bán phản hồi
                     </button>
                   )}
@@ -739,19 +799,47 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
                     <div className="flex items-center justify-between border-b border-amber-200/60 pb-2">
                       <span className="font-extrabold text-xs text-amber-900 flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-amber-600" />
-                        <span>BẰNG CHỨNG NGƯỜI BÁN</span>
+                        <span>BẰNG CHỨNG NGƯỜI BÁN & ĐÓNG GÓI</span>
                       </span>
                       <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
-                        {sellerResponses.length} lượt phản hồi
+                        {sellerResponses.length} lượt giải trình
                       </span>
                     </div>
 
+                    {/* Pre-shipment Packing Evidence uploaded before booking */}
+                    {(() => {
+                      const packingShipments = extractShipmentsWithPackingEvidence(shipments);
+                      if (packingShipments.length === 0) {
+                        return (
+                          <div className="p-3 bg-white rounded-lg border border-amber-200/80 text-[11px] text-slate-500 italic">
+                            Chưa có video/ảnh đóng gói được tải lên trước khi tạo vận đơn.
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="space-y-2">
+                          <span className="text-[10px] font-black text-amber-900 uppercase block">
+                            Video/Ảnh đóng gói trước khi tạo vận đơn ({packingShipments.length} chặng):
+                          </span>
+                          {packingShipments.map((ship) => (
+                            <PackingEvidenceGallery
+                              key={`staff-pack-${ship.shipmentId}`}
+                              urls={ship.packingEvidenceUrls || []}
+                              title={`${formatPackingLegLabel(ship.leg)}${ship.orderCode ? ` • #${ship.orderCode}` : ''}`}
+                              subtitle={ship.createdAt ? new Date(ship.createdAt).toLocaleString('vi-VN') : null}
+                              size="md"
+                            />
+                          ))}
+                        </div>
+                      );
+                    })()}
+
                     {sellerResponses.length === 0 ? (
-                      <div className="py-12 text-center text-slate-400 text-xs space-y-1">
+                      <div className="py-8 text-center text-slate-400 text-xs space-y-1">
                         <Clock className="w-6 h-6 text-slate-300 mx-auto" />
-                        <p className="font-bold text-slate-500">Chưa có phản hồi từ người bán</p>
+                        <p className="font-bold text-slate-500">Chưa có giải trình từ người bán</p>
                         <p className="text-[10px] text-slate-400">
-                          Người bán chưa tải video/ảnh quy trình đóng gói cho vụ việc này.
+                          Người bán chưa gửi nội dung giải trình cho khiếu nại này.
                         </p>
                       </div>
                     ) : (
@@ -906,7 +994,7 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
                       {selectedReturnShipment.driverName && (
                         <div className="p-2.5 bg-white rounded-lg border border-indigo-100 text-xs flex items-center justify-between">
                           <span>
-                            Tài xế Lalamove: <strong>{selectedReturnShipment.driverName}</strong> ({selectedReturnShipment.driverPhone || 'N/A'})
+                            Tài xế giao hàng: <strong>{selectedReturnShipment.driverName}</strong> ({selectedReturnShipment.driverPhone || 'N/A'})
                           </span>
                           <span className="font-mono font-bold text-slate-600">{selectedReturnShipment.driverPlateNumber}</span>
                         </div>
@@ -1120,7 +1208,7 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-200">
             <h3 className="font-extrabold text-xs text-slate-900 uppercase">Đối soát vận đơn với hãng</h3>
             <div className="space-y-2 text-xs">
-              <label className="font-bold text-slate-700 block">Nhập mã đơn Lalamove (orderCode):</label>
+              <label className="font-bold text-slate-700 block">Nhập mã vận đơn (orderCode):</label>
               <input
                 type="text"
                 placeholder="Ví dụ: 1234567890..."
@@ -1143,6 +1231,56 @@ export const StaffDisputeManagement: React.FC<StaffDisputeManagementProps> = ({
               >
                 Đối soát ngay
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RECONCILIATION DOSSIER MODAL */}
+      {dossierModal && selectedReport && dossierModal.reportId === selectedReport.id && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-black text-slate-900">
+                  Biên bản đối soát tranh chấp #{selectedReport.id.slice(0, 8)}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tổng hợp mã vận đơn, video/ảnh đóng gói trước giao và bằng chứng khui hàng để làm việc với đơn vị vận chuyển.
+                  {dossierModal.unresolvedCount > 0 && (
+                    <span className="ml-1 text-amber-700 font-semibold">
+                      ({dossierModal.unresolvedCount} tệp không tải được xem trước, đã giữ mã tham chiếu gốc.)
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrintDossier}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#24263e] hover:bg-[#c34c36] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>In / Lưu PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDossierModal(null)}
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-800 cursor-pointer"
+                  aria-label="Đóng bản xem trước hồ sơ"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 overflow-hidden">
+              <iframe
+                ref={dossierIframeRef}
+                title="Xem trước hồ sơ đối soát"
+                srcDoc={dossierModal.html}
+                sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox"
+                className="w-full h-full bg-white rounded-xl border border-slate-200 shadow-xs"
+              />
             </div>
           </div>
         </div>

@@ -99,7 +99,7 @@ export function getApprovedReturnLabel(orderReturn: OrderReturnInfo, lang: Langu
       if (isRebookableOrderReturn(orderReturn)) {
         return orderReturn.providerStatus === 'EXPIRED'
           ? (vi ? 'Vận đơn hoàn hết hạn tìm tài xế · Chờ tạo lại' : 'Return shipment expired · Awaiting rebooking')
-          : (vi ? 'Lalamove từ chối vận đơn hoàn · Chờ tạo lại' : 'Return shipment rejected · Awaiting rebooking');
+          : (vi ? 'Đơn vị vận chuyển từ chối vận đơn hoàn · Chờ tạo lại' : 'Return shipment rejected · Awaiting rebooking');
       }
       return vi ? 'Vận đơn hoàn cần đối soát' : 'Return shipment needs review';
     case 'RETURNED':
@@ -157,7 +157,7 @@ export const DISPUTE_REASON_MAP: Record<string, string> = {
 export const RESPONSIBLE_PARTY_MAP: Record<string, string> = {
   SELLER: 'Người bán',
   BUYER: 'Người mua',
-  CARRIER: 'Hãng vận chuyển (Đơn vị vận chuyển)',
+  CARRIER: 'Đơn vị vận chuyển',
   NONE: 'Không quy lỗi',
 };
 

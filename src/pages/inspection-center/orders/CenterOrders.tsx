@@ -42,7 +42,6 @@ interface Props {
     | 'bookingReturnId'
     | 'buyerShipments'
     | 'deniedShipmentOrders'
-    | 'handleBookBuyerDelivery'
     | 'handleOpenShipmentModal'
     | 'hubReturns'
     | 'inboundShipments'
@@ -73,7 +72,6 @@ export function CenterOrders({
     bookingReturnId,
     buyerShipments,
     deniedShipmentOrders,
-    handleBookBuyerDelivery,
     handleOpenShipmentModal,
     hubReturns,
     inboundShipments,
@@ -353,7 +351,7 @@ export function CenterOrders({
                                 <button
                                   type="button"
                                   disabled={bookingBuyerOrderId !== null}
-                                  onClick={() => void handleBookBuyerDelivery(ord)}
+                                  onClick={() => void handleOpenShipmentModal(ord, 'CENTER_TO_BUYER', true)}
                                   className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:bg-teal-800 disabled:opacity-60 transition cursor-pointer"
                                 >
                                   <Truck className="h-3.5 w-3.5" />

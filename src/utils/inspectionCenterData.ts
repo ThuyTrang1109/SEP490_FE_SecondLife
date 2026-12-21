@@ -435,7 +435,7 @@ export function shouldSyncHubReturnOnOpen(shipment: ShipmentBackend | null): shi
 
 export function getHubReturnProgress(shipment: ShipmentBackend, lang: Language = 'vi') {
   const progress = getInboundShipmentProgress({ status: shipment.status, providerStatus: null }, lang);
-  if (shipment.status === 'CREATION_UNCERTAIN') return { ...progress, label: lang === 'vi' ? 'Chờ đối soát với Lalamove' : 'Awaiting Lalamove reconciliation' };
+  if (shipment.status === 'CREATION_UNCERTAIN') return { ...progress, label: lang === 'vi' ? 'Chờ đối soát với đơn vị vận chuyển' : 'Awaiting shipping partner reconciliation' };
   if (progress.step === 3) return { ...progress, label: lang === 'vi' ? 'Đã trả về người bán' : 'Delivered back to the seller' };
   if (progress.step === 2) return { ...progress, label: lang === 'vi' ? 'Đang trả về người bán' : 'Returning to the seller' };
   return progress;
@@ -470,7 +470,7 @@ export function getBuyerDeliveryProgress(
   });
   switch (shipment.status.toUpperCase()) {
     case 'DELIVERED':
-    case 'COMPLETED': return progress(3, 'Lalamove đã giao tới người mua', 'Delivered to Buyer');
+    case 'COMPLETED': return progress(3, 'Đơn vị vận chuyển đã giao tới người mua', 'Delivered to Buyer');
     case 'CANCELLED': return progress(null, 'Vận đơn đã hủy', 'Shipment cancelled');
     case 'FAILED': return progress(null, 'Vận đơn thất bại', 'Shipment failed');
     case 'RETURNED': return progress(null, 'Vận đơn đã hoàn trả', 'Shipment returned');
@@ -486,7 +486,7 @@ export function getBuyerDeliveryProgress(
     case 'PICKED':
     case 'SHIPPED':
     case 'DELIVERING': return progress(2, 'Đang giao hàng đến người mua', 'On the way to Buyer');
-    case 'COMPLETED': return progress(3, 'Lalamove đã giao tới người mua', 'Delivered to Buyer');
+    case 'COMPLETED': return progress(3, 'Đơn vị vận chuyển đã giao tới người mua', 'Delivered to Buyer');
     case 'CANCELED': return progress(null, 'Vận đơn đã hủy', 'Shipment cancelled');
     case 'REJECTED':
     case 'EXPIRED': return progress(null, 'Vận đơn thất bại', 'Shipment failed');
@@ -505,7 +505,7 @@ export function getInboundShipmentProgress(
   });
   switch (shipment.status.toUpperCase()) {
     case 'DELIVERED':
-    case 'COMPLETED': return progress(3, 'Lalamove đã giao tới trung tâm kiểm định', 'Delivered to Hub');
+    case 'COMPLETED': return progress(3, 'Đơn vị vận chuyển đã giao tới trung tâm kiểm định', 'Delivered to Hub');
     case 'CANCELED':
     case 'CANCELLED': return progress(null, 'Vận đơn đã hủy', 'Shipment cancelled');
     case 'EXPIRED':
@@ -524,7 +524,7 @@ export function getInboundShipmentProgress(
     case 'PICKED':
     case 'SHIPPED':
     case 'DELIVERING': return progress(2, 'Đang giao hàng đến trung tâm kiểm định', 'On the way to Hub');
-    case 'COMPLETED': return progress(3, 'Lalamove đã giao tới trung tâm kiểm định', 'Delivered to Hub');
+    case 'COMPLETED': return progress(3, 'Đơn vị vận chuyển đã giao tới trung tâm kiểm định', 'Delivered to Hub');
     case 'CANCELLED':
     case 'CANCELED': return progress(null, 'Vận đơn đã hủy', 'Shipment cancelled');
     case 'FAILED':

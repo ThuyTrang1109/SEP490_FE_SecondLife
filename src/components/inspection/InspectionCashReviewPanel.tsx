@@ -36,7 +36,7 @@ function CashShipmentReview({ shipment, allowManualConfirmation, onUpdate, onCon
     if (!canConfirm || inFlight.current || !checked) return;
     const body = retryBody ?? { paidAmount: Number(amount), receiptReference: receipt.trim() };
     if (!retryBody && (!/^\d{1,10}(?:\.\d{1,2})?$/.test(amount) || body.paidAmount !== shipment.actualFee || !body.receiptReference)) {
-      setError('Nhập số tiền biên nhận khớp cước Lalamove và tham chiếu biên nhận.');
+      setError('Nhập số tiền biên nhận khớp cước vận chuyển và tham chiếu biên nhận.');
       return;
     }
 
@@ -85,7 +85,7 @@ function CashShipmentReview({ shipment, allowManualConfirmation, onUpdate, onCon
   return (
     <article className="space-y-3 rounded-xl border border-slate-200 p-3">
       <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <strong>{shipment.orderCode || 'Chưa có mã Lalamove'}</strong>
+        <strong>{shipment.orderCode || 'Chưa có mã vận đơn'}</strong>
         <span>{shipment.leg === 'SELLER_TO_CENTER' ? 'Seller → Hub' : 'Hub → Seller'}</span>
       </div>
       <div className="text-xs text-slate-700">
@@ -96,8 +96,8 @@ function CashShipmentReview({ shipment, allowManualConfirmation, onUpdate, onCon
       {isDeliveredInspectionCashShipment(shipment) && !shipment.cashConfirmedAt && !canConfirmInspectionCash(shipment) && (
         <p className="text-xs text-slate-600">
           {shipment.orderCode?.trim()
-            ? 'Chờ cước thực tế từ Lalamove. Bấm Đồng bộ vận đơn để cập nhật.'
-            : 'Vận đơn cần có mã Lalamove để xác nhận chi cước.'}
+            ? 'Chờ cước thực tế từ đơn vị vận chuyển. Bấm Đồng bộ vận đơn để cập nhật.'
+            : 'Vận đơn cần có mã vận đơn để xác nhận chi cước.'}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

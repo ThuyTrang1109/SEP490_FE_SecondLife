@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isBackendNotificationForUser,
   isNotificationForUser,
   compareNotificationsNewestFirst,
   filterDuplicateLocalNotifications,
@@ -232,4 +233,74 @@ test('normalizeNotificationItem maps backend "read" property to "isRead"', () =>
     createdAt: '2026-12-02T07:00:00Z',
   });
   assert.equal(fromBackendUnread.isRead, false);
+});
+
+test('isBackendNotificationForUser preserves backend INSPECTION and SYSTEM notifications for center, inspector, and admin', () => {
+  const centerUser = {
+    id: 'center-1',
+    name: 'Trung_Tam_Kiem_Dinh_HCM',
+    email: 'center@secondlife.com',
+    role: 'inspection_center' as const,
+    roles: ['INSPECTION_CENTER'],
+    verified: true,
+    walletBalance: 0,
+  };
+  const inspectorUser = {
+    id: 'inspector-1',
+    name: 'Kiem_Dinh_Vien_HCM',
+    email: 'inspector@secondlife.com',
+    role: 'inspector' as const,
+    roles: ['INSPECTOR'],
+    verified: true,
+    walletBalance: 0,
+  };
+  const adminUser = {
+    id: 'admin-1',
+    name: 'System Administrator',
+    email: 'admin@secondlife.com',
+    role: 'admin' as const,
+    roles: ['ADMIN'],
+    verified: true,
+    walletBalance: 0,
+  };
+
+  const backendInspectionNotif = normalizeNotificationItem({
+    id: 'be-1',
+    title: 'Đơn kiểm định mới được giao',
+    message: 'Người bán đã bàn giao thiết bị đến trạm.',
+    type: 'INSPECTION',
+    referenceId: 'insp-123',
+    referenceType: 'INSPECTION_ORDER',
+    actionUrl: '/inspector-center/orders/insp-123',
+    isRead: false,
+    createdAt: '2026-12-19T11:00:00Z',
+  });
+  const backendSystemNotif = normalizeNotificationItem({
+    id: 'be-2',
+    title: 'Cập nhật hệ thống',
+    message: 'Biểu mẫu checklist đã được duyệt.',
+    type: 'SYSTEM',
+    isRead: false,
+    createdAt: '2026-12-19T11:05:00Z',
+  });
+  const otherUserNotif = normalizeNotificationItem({
+    id: 'be-3',
+    title: 'Thông báo tài khoản khác',
+    message: 'Chỉ dành cho user khác',
+    type: 'INSPECTION',
+    recipientId: 'other-user-99',
+    isRead: false,
+    createdAt: '2026-12-19T11:10:00Z',
+  });
+
+  // Verify old local heuristic was indeed rejecting backend inspection notifications without recipient metadata
+  assert.equal(isNotificationForUser(backendInspectionNotif, centerUser, 'inspection_center'), false);
+  assert.equal(isNotificationForUser(backendInspectionNotif, inspectorUser, 'inspector'), false);
+  assert.equal(isNotificationForUser(backendSystemNotif, adminUser, 'admin'), false);
+
+  // Backend REST / STOMP notifications are scoped server-side and must pass unless recipientId mismatches
+  assert.equal(isBackendNotificationForUser(backendInspectionNotif, centerUser), true);
+  assert.equal(isBackendNotificationForUser(backendInspectionNotif, inspectorUser), true);
+  assert.equal(isBackendNotificationForUser(backendSystemNotif, adminUser), true);
+  assert.equal(isBackendNotificationForUser(otherUserNotif, centerUser), false);
 });

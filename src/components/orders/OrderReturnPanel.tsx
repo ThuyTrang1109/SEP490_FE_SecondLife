@@ -24,7 +24,7 @@ export function OrderReturnPanel({ orderReturn, lang, orderIsSeller, booking, bo
           <p className="font-extrabold text-sm">{getApprovedReturnLabel(orderReturn, lang)}</p>
           {orderReturn.orderCode && (
             <p className="break-words">
-              {vi ? 'Mã vận đơn Lalamove:' : 'Lalamove tracking number:'}{' '}
+              {vi ? 'Mã vận đơn:' : 'Tracking number:'}{' '}
               <strong className="font-mono bg-white px-2 py-0.5 rounded border border-indigo-200 shadow-3xs">
                 #{orderReturn.orderCode}
               </strong>

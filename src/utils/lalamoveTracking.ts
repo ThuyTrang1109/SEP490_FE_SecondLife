@@ -57,14 +57,14 @@ export function getPendingLalamoveDeliveryProof(shipment?: Partial<ShipmentBacke
   if (proof === 'SIGNED') {
     return {
       time,
-      label: lang === 'vi' ? 'Đã ký nhận · Chờ Lalamove chốt vận đơn' : 'Signed for · Waiting for Lalamove to close the shipment',
+      label: lang === 'vi' ? 'Đã ký nhận · Chờ đơn vị vận chuyển chốt vận đơn' : 'Signed for · Waiting for shipping partner to close the shipment',
       timeLabel: lang === 'vi' ? 'Thời điểm ký nhận' : 'Signed at',
     };
   }
   if (proof === 'DELIVERED') {
     return {
       time,
-      label: lang === 'vi' ? 'Đã có bằng chứng giao · Chờ Lalamove chốt vận đơn' : 'Delivery proof received · Waiting for Lalamove to close the shipment',
+      label: lang === 'vi' ? 'Đã có bằng chứng giao · Chờ đơn vị vận chuyển chốt vận đơn' : 'Delivery proof received · Waiting for shipping partner to close the shipment',
       timeLabel: lang === 'vi' ? 'Thời điểm ghi nhận giao hàng' : 'Delivery proof time',
     };
   }

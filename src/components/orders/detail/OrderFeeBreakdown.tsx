@@ -230,7 +230,7 @@ export function OrderFeeBreakdown({
                 <span className="font-semibold text-[#24263e]">{formatVND(detailModalOrder.itemPriceVnd)}</span>
               </div>
               <div className="flex justify-between text-[#24263e]/70">
-                <span>{t.shippingFee} (Vận chuyển Lalamove):</span>
+                <span>{t.shippingFee} (Đơn vị vận chuyển):</span>
                 <span className="font-semibold text-[#24263e]">{formatVND(detailModalOrder.shippingFeeVnd)}</span>
               </div>
               {/* <div className="flex justify-between text-[#24263e]/70">
@@ -272,7 +272,7 @@ export function OrderFeeBreakdown({
                 {isAtCenter && (
                   <>
                     <div className="flex justify-between items-center text-[#24263e]/70">
-                      <span>{lang === 'vi' ? 'Cước người bán → Trung tâm kiểm định:' : 'Người bán → Trung tâm kiểm định Shipping (Lalamove):'}</span>
+                      <span>{lang === 'vi' ? 'Cước người bán → Trung tâm kiểm định:' : 'Seller → Inspection Center Shipping:'}</span>
                       <div className="text-right">
                         <span className="font-semibold text-[#24263e]">{formatVND(shippingFeeToHub)}</span>
                         {isCashShipping && feePayerSplit === 'SELLER_100' ? (

@@ -31,7 +31,7 @@ interface AdminInspectionFundsTabProps {
 function renderInspectionOrderStatus(status?: string | null) {
   const s = String(status || '').toUpperCase();
   const base =
-    'inline-flex items-center justify-center w-[136px] h-6 px-2 rounded-full text-[10px] font-bold border whitespace-nowrap';
+    'inline-flex items-center justify-center min-w-[136px] min-h-6 px-3 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap';
   switch (s) {
     case 'DISPATCHED':
       return <span className={`${base} bg-blue-100 text-blue-800 border-blue-200`}>Đã điều phối</span>;

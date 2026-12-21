@@ -172,7 +172,7 @@ export function CenterPricing({ currentUser, isLoadingCategories, lang, checklis
             • <strong>Bậc cước di chuyển:</strong> Áp dụng chung cho dịch vụ KTV kiểm định tại nhà theo số km thực tế.
           </p>
           <p className="text-slate-600">
-            • <strong>Giao hàng về Trung tâm:</strong> Cước vận chuyển sản phẩm đến trung tâm kiểm định bằng Lalamove là khoản giao vận riêng biệt, không tính trong biểu phí kiểm định.
+            • <strong>Giao hàng về Trung tâm:</strong> Cước vận chuyển sản phẩm đến trung tâm kiểm định qua đơn vị vận chuyển là khoản giao vận riêng biệt, không tính trong biểu phí kiểm định.
           </p>
         </div>
       </div>

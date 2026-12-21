@@ -21,14 +21,23 @@ import {
   videoService,
   ReportSubmissionResponse
 } from '../../services';
+import type { ShipmentBackend } from '../../types';
 import { DisputeEvidenceThumbnail } from '../common/DisputeEvidenceThumbnail';
 import { formatDisputeReason, type getSellerDisputeResponseState } from '../../utils/orders/orderDispute';
+import {
+  extractShipmentsWithPackingEvidence,
+  fetchOrderShipmentsMerged,
+  formatPackingLegLabel,
+} from '../../utils/orders/shipmentPackingEvidence';
 import {
   REPORT_EVIDENCE_IMAGE_MAX_MB,
   REPORT_EVIDENCE_MAX_FILES,
   REPORT_EVIDENCE_VIDEO_ACCEPT,
   REPORT_EVIDENCE_VIDEO_MAX_MB,
   REPORT_EVIDENCE_VIDEO_MAX_SECONDS,
+  REPORT_RESPONSE_MAX_SUBMISSIONS,
+  countTotalReportSubmissions,
+  hasReachedReportResponseLimit,
   validateReportEvidenceFiles,
 } from '../../utils/reportEvidenceLimits';
 
@@ -76,10 +85,14 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
     reasonCode?: string;
     description?: string;
     evidenceUrls?: string[];
+    buyerSupplements?: ReportSubmissionResponse[];
   } | null>(null);
 
   // Past responses from this seller
   const [pastResponses, setPastResponses] = useState<ReportSubmissionResponse[]>([]);
+  const totalSubmissionsUsed = countTotalReportSubmissions(pastResponses.length, isBuyer);
+  const hasReachedSubmissionLimit = hasReachedReportResponseLimit(pastResponses.length, isBuyer);
+  const [packingShipments, setPackingShipments] = useState<ShipmentBackend[]>([]);
   const [loadingResponses, setLoadingResponses] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
@@ -106,6 +119,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
     let active = true;
     setDescription('');
     setPastResponses([]);
+    setPackingShipments([]);
     setReportDetail(null);
     setServerResponseState(null);
     request.current = null;
@@ -127,6 +141,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                 reasonCode: sellerDetail.reasonCode,
                 description: sellerDetail.description,
                 evidenceUrls: sellerDetail.buyerEvidenceUrls || [],
+                buyerSupplements: sellerDetail.buyerSupplements || [],
               });
               if ((sellerDetail as any).status && (sellerDetail as any).status !== 'OPEN') {
                 setServerResponseState('closed');
@@ -156,6 +171,14 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
     };
     void loadDetail();
 
+    if (orderId) {
+      void fetchOrderShipmentsMerged(orderId)
+        .then((merged) => {
+          if (active) setPackingShipments(extractShipmentsWithPackingEvidence(merged));
+        })
+        .catch(() => { });
+    }
+
     // Fetch existing responses
     userReportService
       .getReportResponses(reportId, 0, 50)
@@ -179,7 +202,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
   // Handle uploading files (images or video)
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (readOnly || !files || files.length === 0) return;
+    if (readOnly || hasReachedSubmissionLimit || !files || files.length === 0) return;
 
     setIsUploading(true);
     setErrorMessage(null);
@@ -222,8 +245,20 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
   const handleSubmitResponse = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (readOnly || isSubmitting || isUploading) return;
+    if (hasReachedSubmissionLimit) {
+      setErrorMessage(
+        isBuyer
+          ? `Bạn chỉ được gửi tối đa ${REPORT_RESPONSE_MAX_SUBMISSIONS} lần (1 lần khiếu nại ban đầu và tối đa ${REPORT_RESPONSE_MAX_SUBMISSIONS - 1} lần bổ sung).`
+          : `Bạn chỉ được gửi tối đa ${REPORT_RESPONSE_MAX_SUBMISSIONS} lần giải trình cho mỗi khiếu nại.`
+      );
+      return;
+    }
     if (!description.trim()) {
-      setErrorMessage('Vui lòng nhập nội dung giải trình hoặc mô tả quy trình đóng gói.');
+      setErrorMessage(
+        isBuyer
+          ? 'Vui lòng nhập mô tả bổ sung khiếu nại.'
+          : 'Vui lòng nhập nội dung giải trình phản hồi khiếu nại.'
+      );
       return;
     }
     if (description.trim().length > 2000) {
@@ -235,12 +270,13 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
     setErrorMessage(null);
 
     try {
-      const key = JSON.stringify([description.trim(), evidenceUrls]);
+      const submittedUrls = isBuyer ? evidenceUrls : [];
+      const key = JSON.stringify([description.trim(), submittedUrls]);
       if (request.current?.key !== key) request.current = { key, id: createReportRequestId() };
       const response = await userReportService.submitReportResponse(reportId, {
         requestId: request.current.id,
         description: description.trim(),
-        evidenceUrls,
+        evidenceUrls: submittedUrls,
       });
       setPastResponses((previous) => previous.some((item) => item.id === response.id) ? previous : [...previous, response]);
       request.current = null;
@@ -278,7 +314,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
             </div>
             <div className="min-w-0">
               <h3 className="font-extrabold text-sm text-slate-900 uppercase tracking-tight truncate">
-                {readOnly ? 'Chi tiết khiếu nại' : isBuyer ? 'Bổ sung bằng chứng khiếu nại' : 'Phản hồi khiếu nại và cung cấp bằng chứng đóng gói'}
+                {readOnly ? 'Chi tiết khiếu nại' : isBuyer ? 'Bổ sung bằng chứng khiếu nại' : 'Phản hồi & giải trình khiếu nại'}
               </h3>
               <p className="text-[11px] text-slate-500 font-medium truncate">
                 Đơn hàng #{orderId ? orderId.substring(0, 8) : 'N/A'} — Hồ sơ #{reportId.substring(0, 8)}
@@ -302,7 +338,7 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
               <Clock className="h-4 w-4 shrink-0" />
               <span>{currentResponseState === 'expired'
                 ? 'Hồ sơ đã hết hạn phản hồi. Bạn có thể xem chi tiết và các bằng chứng đã gửi.'
-                : 'Hồ sơ đang thẩm định hoặc đã kết thúc. Bạn có thể xem chi tiết và các bằng chứng đã gửi.'}</span>
+                : 'Bạn có thể xem chi tiết và các bằng chứng đã gửi.'}</span>
             </div>
           )}
           {errorMessage && (
@@ -357,34 +393,123 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                     </div>
                   </div>
 
-                  {/* Bằng chứng người mua cung cấp */}
-                  {reportDetail.evidenceUrls && reportDetail.evidenceUrls.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-blue-900 uppercase tracking-wider">
-                          Video / Ảnh người mua cung cấp ({reportDetail.evidenceUrls.length} tệp):
-                        </span>
-                        <span className="text-[10px] text-slate-400">Bấm vào tệp để xem phóng to</span>
+                  {/* Bằng chứng người mua cung cấp (ban đầu + bổ sung) */}
+                  {(() => {
+                    const supplements = reportDetail.buyerSupplements || [];
+                    const supplementFilesCount = supplements.reduce((sum, s) => sum + (s.evidenceUrls?.length || 0), 0);
+                    const totalBuyerFiles = (reportDetail.evidenceUrls?.length || 0) + supplementFilesCount;
+                    if (totalBuyerFiles === 0 && supplements.length === 0) return null;
+                    return (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-blue-900 uppercase tracking-wider">
+                            Video / Ảnh người mua cung cấp ({totalBuyerFiles} tệp):
+                          </span>
+                          <span className="text-[10px] text-slate-400">Bấm vào tệp để xem phóng to</span>
+                        </div>
+                        {reportDetail.evidenceUrls && reportDetail.evidenceUrls.length > 0 && (
+                          <div className="flex flex-wrap gap-2.5 pt-0.5">
+                            {reportDetail.evidenceUrls.map((url, idx) => (
+                              <DisputeEvidenceThumbnail
+                                key={`buyer-ev-${url}-${idx}`}
+                                url={url}
+                                idx={idx}
+                                size="md"
+                                labelPrefix="Bằng chứng người mua"
+                                onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
+                              />
+                            ))}
+                          </div>
+                        )}
+                        {supplements.length > 0 && (
+                          <div className="space-y-2 pt-2 border-t border-blue-200/70">
+                            <span className="text-[10px] font-bold text-blue-900 uppercase tracking-wider block">
+                              Thông tin &amp; bằng chứng người mua bổ sung ({supplements.length} lượt):
+                            </span>
+                            {supplements.map((sup, sIdx) => (
+                              <div key={sup.id || `modal-sup-${sIdx}`} className="p-2.5 bg-white rounded-xl border border-blue-100 space-y-1.5">
+                                <div className="flex items-center justify-between text-[10px] text-slate-500">
+                                  <span className="font-bold text-blue-900">Bổ sung #{sIdx + 1}</span>
+                                  <span>{new Date(sup.createdAt).toLocaleString('vi-VN')}</span>
+                                </div>
+                                {sup.description && (
+                                  <p className="text-xs text-slate-800 whitespace-pre-wrap">"{sup.description}"</p>
+                                )}
+                                {sup.evidenceUrls && sup.evidenceUrls.length > 0 && (
+                                  <div className="flex flex-wrap gap-2 pt-0.5">
+                                    {sup.evidenceUrls.map((url, idx) => (
+                                      <DisputeEvidenceThumbnail
+                                        key={`modal-sup-${sup.id}-${url}-${idx}`}
+                                        url={url}
+                                        idx={idx}
+                                        size="md"
+                                        labelPrefix={`Bổ sung #${sIdx + 1}`}
+                                        onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <div className="flex flex-wrap gap-2.5 pt-0.5">
-                        {reportDetail.evidenceUrls.map((url, idx) => (
-                          <DisputeEvidenceThumbnail
-                            key={`buyer-ev-${url}-${idx}`}
-                            url={url}
-                            idx={idx}
-                            size="md"
-                            labelPrefix="Bằng chứng người mua"
-                            onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               ) : (
                 <p className="text-[11px] text-slate-500 italic bg-white p-2.5 rounded-xl border border-blue-100">
                   Chưa có thông tin khiếu nại từ người mua.
                 </p>
+              )}
+            </div>
+          )}
+
+          {/* 1B. BẰNG CHỨNG ĐÓNG GÓI ĐÃ LƯU LÚC TẠO VẬN ĐƠN */}
+          {!isBuyer && (
+            <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
+              <div className="flex items-center justify-between gap-2 border-b border-amber-200/70 pb-2">
+                <span className="font-extrabold text-xs text-amber-950 flex items-center gap-1.5">
+                  <Video className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>Bằng chứng đóng gói đã tải lên trước khi tạo vận đơn</span>
+                </span>
+                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                  Đã lưu sẵn từ lúc gửi hàng
+                </span>
+              </div>
+              {packingShipments.length === 0 ? (
+                <p className="text-[11px] text-amber-900/80 italic">
+                  Đơn hàng này chưa ghi nhận tệp bằng chứng đóng gói trước khi tạo vận đơn. Bạn không cần tải lại video ở bước khiếu nại, chỉ cần gửi giải trình bên dưới.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {packingShipments.map((ship) => (
+                    <div key={ship.shipmentId} className="p-3 bg-white rounded-xl border border-amber-200/80 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+                        <span className="font-bold text-slate-800">
+                          {formatPackingLegLabel(ship.leg)} {ship.orderCode ? `• #${ship.orderCode}` : ''}
+                        </span>
+                        {ship.createdAt && (
+                          <span className="font-mono">
+                            {new Date(ship.createdAt).toLocaleString('vi-VN')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {(ship.packingEvidenceUrls || []).map((url, idx) => (
+                          <DisputeEvidenceThumbnail
+                            key={`ship-pack-${ship.shipmentId}-${url}-${idx}`}
+                            url={url}
+                            idx={idx}
+                            size="md"
+                            labelPrefix="Bằng chứng đóng gói"
+                            onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
@@ -404,10 +529,10 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                     {isBuyer ? 'Bằng chứng & Phản hồi đã nộp' : 'Phản hồi & Bằng chứng đóng gói của Người bán'}
                   </h4>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {pastResponses.length} lượt đã gửi
+                    {totalSubmissionsUsed}/{REPORT_RESPONSE_MAX_SUBMISSIONS} lượt{isBuyer ? ' (tính cả lần đầu)' : ''}
                   </span>
                 </div>
-                {!readOnly && (
+                {!readOnly && !hasReachedSubmissionLimit && (
                   <button
                     type="button"
                     onClick={() => setIsAddingNew(!isAddingNew)}
@@ -418,12 +543,23 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                     ) : (
                       <>
                         <Plus className="w-3 h-3" />
-                        <span>Bổ sung thêm</span>
+                        <span>{isBuyer ? 'Bổ sung thêm' : 'Bổ sung giải trình'}</span>
                       </>
                     )}
                   </button>
                 )}
               </div>
+
+              {!readOnly && hasReachedSubmissionLimit && (
+                <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl flex items-center gap-2 text-xs">
+                  <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>
+                    {isBuyer
+                      ? `Bạn đã đạt tối đa ${REPORT_RESPONSE_MAX_SUBMISSIONS}/${REPORT_RESPONSE_MAX_SUBMISSIONS} lần (1 lần khiếu nại ban đầu và ${REPORT_RESPONSE_MAX_SUBMISSIONS - 1} lần bổ sung bằng chứng).`
+                      : `Bạn đã sử dụng hết ${REPORT_RESPONSE_MAX_SUBMISSIONS}/${REPORT_RESPONSE_MAX_SUBMISSIONS} lượt gửi giải trình cho khiếu nại này.`}
+                  </span>
+                </div>
+              )}
 
               {pastResponses.map((r, rIdx) => (
                 <div
@@ -480,18 +616,24 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
             readOnly && (
               <div className="p-5 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 text-xs space-y-1">
                 <Clock className="w-6 h-6 text-slate-300 mx-auto" />
-                <p className="font-bold text-slate-600">Người bán chưa gửi phản hồi hoặc bằng chứng đóng gói</p>
+                <p className="font-bold text-slate-600">
+                  {isBuyer ? 'Chưa có phản hồi bổ sung' : 'Người bán chưa gửi giải trình phản hồi cho khiếu nại này'}
+                </p>
               </div>
             )
           )}
 
           {/* 2. FORM NHẬP PHẢN HỒI / BỔ SUNG BẰNG CHỨNG ĐÓNG GÓI */}
-          {!readOnly && (pastResponses.length === 0 || isAddingNew) && (
+          {!readOnly && !hasReachedSubmissionLimit && (pastResponses.length === 0 || isAddingNew) && (
             <form onSubmit={handleSubmitResponse} className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-3.5">
               <div className="flex items-center justify-between pb-1 border-b border-slate-200/80">
                 <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
                   <MessageSquare className="w-3.5 h-3.5 text-[#c34c36]" />
-                  <span>{pastResponses.length > 0 ? 'Bổ sung thêm bằng chứng đóng gói mới' : 'Nhập nội dung giải trình và chứng minh đóng gói'}</span>
+                  <span>
+                    {isBuyer
+                      ? (pastResponses.length > 0 ? 'Bổ sung thêm bằng chứng mới' : 'Nhập mô tả & bổ sung bằng chứng khiếu nại')
+                      : (pastResponses.length > 0 ? 'Bổ sung thêm nội dung giải trình' : 'Nhập nội dung giải trình phản hồi khiếu nại')}
+                  </span>
                 </div>
                 {pastResponses.length > 0 && (
                   <button
@@ -521,73 +663,75 @@ export const SellerDisputeResponseModal: React.FC<SellerDisputeResponseModalProp
                 </span>
               </div>
 
-              {/* Evidence Upload */}
-              <div className="space-y-2">
-                <label className="font-bold text-slate-800 block text-xs">
-                  Ảnh hoặc video bằng chứng đóng gói (tối đa {REPORT_EVIDENCE_MAX_FILES} tệp)
-                </label>
-
-                <div className="border-2 border-dashed border-slate-200 hover:border-[#c34c36] rounded-xl p-4 text-center transition cursor-pointer bg-white">
-                  <input
-                    type="file"
-                    multiple
-                    accept={`image/jpeg,image/png,image/webp,${REPORT_EVIDENCE_VIDEO_ACCEPT}`}
-                    onChange={handleFileUpload}
-                    disabled={isUploading || isSubmitting}
-                    className="hidden"
-                    id={uploadId}
-                  />
-                  <label
-                    htmlFor={uploadId}
-                    className="cursor-pointer flex flex-col items-center gap-1.5"
-                  >
-                    <Upload className="w-6 h-6 text-slate-400" />
-                    <span className="font-bold text-slate-700">
-                      Bấm để tải ảnh hoặc video quy trình đóng gói
-                    </span>
-                    <span className="text-[10px] text-slate-500">
-                      Ảnh JPG, PNG, WebP dưới {REPORT_EVIDENCE_IMAGE_MAX_MB} MB · Video MP4, WebM, MOV dưới {REPORT_EVIDENCE_VIDEO_MAX_MB} MB và {REPORT_EVIDENCE_VIDEO_MAX_SECONDS} giây
-                    </span>
+              {/* Evidence Upload — chỉ dành cho Buyer bổ sung bằng chứng khiếu nại (Seller đã upload trước khi tạo vận đơn) */}
+              {isBuyer && (
+                <div className="space-y-2">
+                  <label className="font-bold text-slate-800 block text-xs">
+                    Ảnh hoặc video bằng chứng bổ sung (tối đa {REPORT_EVIDENCE_MAX_FILES} tệp)
                   </label>
-                </div>
 
-                {isUploading && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
-                    <span className="font-medium">
-                      {uploadProgress != null
-                        ? (uploadProgress >= 100
-                          ? 'Đang xử lý và lưu tệp video...'
-                          : `Đang tải video lên máy chủ đám mây (${Math.round(uploadProgress)}%)...`)
-                        : 'Đang mã hóa và tải tệp bằng chứng...'}
-                    </span>
-                  </div>
-                )}
-
-                {/* Uploaded Evidence Previews */}
-                {evidenceUrls.length > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-700">
-                        Đã chọn {evidenceUrls.length} tệp bằng chứng:
+                  <div className="border-2 border-dashed border-slate-200 hover:border-[#c34c36] rounded-xl p-4 text-center transition cursor-pointer bg-white">
+                    <input
+                      type="file"
+                      multiple
+                      accept={`image/jpeg,image/png,image/webp,${REPORT_EVIDENCE_VIDEO_ACCEPT}`}
+                      onChange={handleFileUpload}
+                      disabled={isUploading || isSubmitting}
+                      className="hidden"
+                      id={uploadId}
+                    />
+                    <label
+                      htmlFor={uploadId}
+                      className="cursor-pointer flex flex-col items-center gap-1.5"
+                    >
+                      <Upload className="w-6 h-6 text-slate-400" />
+                      <span className="font-bold text-slate-700">
+                        Bấm để tải ảnh hoặc video bằng chứng
                       </span>
-                      <span className="text-[10px] text-slate-400">Bấm để phóng to, bấm × để gỡ tệp</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2.5 pt-0.5">
-                      {evidenceUrls.map((url, idx) => (
-                        <DisputeEvidenceThumbnail
-                          key={`${url}-${idx}`}
-                          url={url}
-                          idx={idx}
-                          labelPrefix="Bằng chứng"
-                          onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
-                          onRemove={() => handleRemoveEvidence(idx)}
-                        />
-                      ))}
-                    </div>
+                      <span className="text-[10px] text-slate-500">
+                        Ảnh JPG, PNG, WebP dưới {REPORT_EVIDENCE_IMAGE_MAX_MB} MB · Video MP4, WebM, MOV dưới {REPORT_EVIDENCE_VIDEO_MAX_MB} MB và {REPORT_EVIDENCE_VIDEO_MAX_SECONDS} giây
+                      </span>
+                    </label>
                   </div>
-                )}
-              </div>
+
+                  {isUploading && (
+                    <div className="p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-blue-600 shrink-0" />
+                      <span className="font-medium">
+                        {uploadProgress != null
+                          ? (uploadProgress >= 100
+                            ? 'Đang xử lý và lưu tệp video...'
+                            : `Đang tải video lên máy chủ đám mây (${Math.round(uploadProgress)}%)...`)
+                          : 'Đang mã hóa và tải tệp bằng chứng...'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Uploaded Evidence Previews */}
+                  {evidenceUrls.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-slate-700">
+                          Đã chọn {evidenceUrls.length} tệp bằng chứng:
+                        </span>
+                        <span className="text-[10px] text-slate-400">Bấm để phóng to, bấm × để gỡ tệp</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2.5 pt-0.5">
+                        {evidenceUrls.map((url, idx) => (
+                          <DisputeEvidenceThumbnail
+                            key={`${url}-${idx}`}
+                            url={url}
+                            idx={idx}
+                            labelPrefix="Bằng chứng"
+                            onOpen={(view) => setPreviewMedia({ kind: view.kind, src: view.src })}
+                            onRemove={() => handleRemoveEvidence(idx)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="pt-2 flex justify-end gap-2 border-t border-slate-200">
                 {pastResponses.length > 0 && (

@@ -25,6 +25,7 @@ import {
   compareNotificationsNewestFirst,
   filterDuplicateLocalNotifications,
   getScopedLocalNotifications,
+  isBackendNotificationForUser,
   isNotificationForUser,
   markScopedLocalNotificationRead,
   pruneDuplicateLocalOrderNotifications,
@@ -94,18 +95,20 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     setIsLoading(true);
     try {
       const res = await notificationService.getNotifications({ page: 0, size: 20 });
-      const backendNotifs = res.content || [];
-      pruneDuplicateLocalOrderNotifications(currentUser, backendNotifs);
+      const validBackendNotifs = (res.content || []).filter((n) =>
+        isBackendNotificationForUser(n, currentUser)
+      );
+      pruneDuplicateLocalOrderNotifications(currentUser, validBackendNotifs);
       const localNotifs = filterDuplicateLocalNotifications(
         getScopedLocalNotifications(currentUser, currentRole),
-        backendNotifs
-      );
-      const combined = [...localNotifs, ...backendNotifs];
+        validBackendNotifs
+      ).filter((n) => isNotificationForUser(n, currentUser, currentRole));
+      const combined = [...localNotifs, ...validBackendNotifs];
       const seen = new Set<string>();
       const unique = combined.filter((n) => {
         if (!n?.id || seen.has(n.id)) return false;
         seen.add(n.id);
-        return isNotificationForUser(n, currentUser, currentRole);
+        return true;
       });
       setNotifications(unique.sort(compareNotificationsNewestFirst).slice(0, QUICK_NOTIFICATION_LIMIT));
     } catch (err) {
@@ -164,7 +167,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     // Subscribe to incoming real-time notifications
     const unsubscribe = notificationWsClient.subscribeListener((item: NotificationItem) => {
       // Chỉ nhận thông báo nếu thuộc về chính tài khoản này
-      if (!isNotificationForUser(item, currentUser, currentRole)) {
+      if (!isBackendNotificationForUser(item, currentUser)) {
         return;
       }
 

@@ -482,7 +482,7 @@ test('LALAMOVE_SETTLEMENT maps to CARRIER_PAYOUT with negative carrier shipping 
   });
 
   assert.equal(item.fundCategory, 'CARRIER_PAYOUT');
-  assert.equal(item.typeLabel, 'Quyết toán Lalamove');
+  assert.equal(item.typeLabel, 'Quyết toán vận chuyển');
   assert.equal(item.isShipping, true);
   assert.equal(item.signedDelta, -42_000);
   assert.equal(item.transaction.lalamoveOrderCode, 'LLM-ORDER-105');
@@ -493,8 +493,8 @@ test('LALAMOVE_SETTLEMENT maps to CARRIER_PAYOUT with negative carrier shipping 
   assert.match(lines[0].formattedText, /42\.000/);
 
   const html = renderToStaticMarkup(createElement(SystemWalletTab));
-  assert.match(html, /Quyết toán Lalamove/);
-  assert.match(html, /Quyết toán cước Lalamove/);
+  assert.match(html, /Quyết toán vận chuyển/);
+  assert.match(html, /Quyết toán cước vận chuyển/);
   assert.equal(typeof systemWalletService.getPendingLalamoveSettlements, 'function');
   assert.equal(typeof systemWalletService.settleLalamoveShipments, 'function');
 });

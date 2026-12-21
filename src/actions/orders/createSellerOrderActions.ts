@@ -87,7 +87,7 @@ export function createSellerOrderActions({
       subMessage: lang === 'vi'
         ? (orderHasInspection
           ? 'Sau khi đồng ý, đơn ở trạng thái Chờ kiểm định. Khi trung tâm phân công kỹ thuật viên, đơn sẽ hiển thị Đang kiểm định.'
-          : 'Sau khi xác nhận, người bán cam kết đóng gói sản phẩm cẩn thận theo quy chuẩn và chuẩn bị sẵn sàng để bưu tá / tài xế Lalamove đến lấy.')
+          : 'Sau khi xác nhận, người bán cam kết đóng gói sản phẩm cẩn thận theo quy chuẩn và chuẩn bị sẵn sàng để bưu tá / tài xế giao hàng đến lấy.')
         : 'After confirmation, you commit to packing the item safely for pickup.',
       confirmText: lang === 'vi'
         ? (orderHasInspection ? 'Đồng ý kiểm định' : 'Xác nhận đơn')
@@ -247,8 +247,8 @@ export function createSellerOrderActions({
         ? 'Kiện hàng đã được đóng gói an toàn theo quy chuẩn và sẵn sàng bàn giao?'
         : 'Has the package been securely packed according to standards and ready for handover?',
       subMessage: lang === 'vi'
-        ? 'Sau khi bạn xác nhận, hệ thống sẽ ghi nhận mốc thời gian hoàn tất (SLA) và phát tín hiệu điều phối tài xế Lalamove đến địa chỉ kho lấy hàng.'
-        : 'Upon confirmation, the system records SLA completion timestamp and signals Lalamove driver dispatch to your warehouse.',
+        ? 'Sau khi bạn xác nhận, hệ thống sẽ ghi nhận mốc thời gian hoàn tất (SLA) và phát tín hiệu điều phối tài xế giao hàng đến địa chỉ kho lấy hàng.'
+        : 'Upon confirmation, the system records SLA completion timestamp and signals delivery driver dispatch to your warehouse.',
       confirmText: lang === 'vi' ? '✓ Sẵn sàng giao' : '✓ Ready for Pickup',
       cancelText: lang === 'vi' ? 'Đóng' : 'Close',
       variant: 'primary',
@@ -324,13 +324,13 @@ export function createSellerOrderActions({
           if (trackingCode) {
             setInspectionActionNotice(
               lang === 'vi'
-                ? `Đã ghi nhận kiện hàng sẵn sàng! Mã vận đơn Lalamove: #${trackingCode}. Tài xế đang được điều phối đến kho lấy hàng.`
-                : `Package marked ready! Lalamove Tracking: #${trackingCode}. Driver is being dispatched.`
+                ? `Đã ghi nhận kiện hàng sẵn sàng! Mã vận đơn: #${trackingCode}. Tài xế đang được điều phối đến kho lấy hàng.`
+                : `Package marked ready! Tracking code: #${trackingCode}. Driver is being dispatched.`
             );
           } else {
             setInspectionActionNotice(
               lang === 'vi'
-                ? 'Đã ghi nhận kiện hàng đóng gói an toàn! Hệ thống đang phát tín hiệu điều phối tài xế Lalamove.'
+                ? 'Đã ghi nhận kiện hàng đóng gói an toàn! Hệ thống đang phát tín hiệu điều phối tài xế giao hàng.'
                 : 'Package marked packed and ready for carrier pickup!'
             );
           }

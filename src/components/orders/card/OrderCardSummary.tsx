@@ -147,7 +147,7 @@ export function OrderCardSummary({
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                     <span className="inline-flex items-center gap-1 text-slate-600">
                       <Truck className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{lang === 'vi' ? 'Tài xế: Lalamove (Lấy tại kho người bán)' : 'Courier: Lalamove (Pickup at Seller)'}</span>
+                      <span>{lang === 'vi' ? 'Đơn vị vận chuyển (Lấy tại kho người bán)' : 'Shipping Partner (Pickup at Seller)'}</span>
                     </span>
                     {(() => {
                       const latestDirectShip = getLatestDirectShipment(ord.shipments ?? getOrderAllShipments(ord.id, ord.linkedOrderId));

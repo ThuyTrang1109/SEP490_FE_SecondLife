@@ -374,7 +374,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
         L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
           maxZoom: 20,
           subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-          attribution: '&copy; Google Maps | Lalamove Delivery',
+          attribution: '&copy; Google Maps | Delivery Map',
         }).addTo(map);
 
         // Custom pin icon
@@ -382,7 +382,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
           className: 'custom-lalamove-marker',
           html: `<div style="transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;">
             <div style="background: #ea580c; color: white; padding: 4px 8px; border-radius: 9999px; font-size: 10px; font-weight: 800; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2); white-space: nowrap; margin-bottom: 2px;">
-              Lalamove GPS
+              Vị trí lấy / nhận hàng
             </div>
             <div style="width: 28px; height: 28px; background: #ea580c; border: 3px solid white; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 4px 8px rgba(0,0,0,0.3);"></div>
           </div>`,
@@ -567,8 +567,8 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
     if (cityKey === 'OTHER') {
       setLookupError(
         lang === 'vi'
-          ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được Lalamove hỗ trợ: Bắc Ninh, Hải Phòng, hưng yên, ninh bình, đồng nai, bình dương, Vũng Tàu). Vui lòng chọn địa chỉ trong khu vực hỗ trợ.'
-          : 'Service is only available in Hanoi and Ho Chi Minh City (& nearby regions supported by Lalamove). Please select an address within supported regions.'
+          ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được đơn vị vận chuyển hỗ trợ: Bắc Ninh, Hải Phòng, Hưng Yên, Ninh Bình, Đồng Nai, Bình Dương, Vũng Tàu). Vui lòng chọn địa chỉ trong khu vực hỗ trợ.'
+          : 'Service is only available in Hanoi and Ho Chi Minh City (& nearby supported delivery regions). Please select an address within supported regions.'
       );
       return;
     }
@@ -594,7 +594,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
         <div>
           <h4 className="font-extrabold text-[#24263e] text-sm flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
-            {title || (lang === 'vi' ? 'Địa điểm lấy / nhận hàng Lalamove' : 'Lalamove Pickup / Delivery Address')}
+            {title || (lang === 'vi' ? 'Địa điểm lấy / nhận hàng' : 'Pickup / Delivery Address')}
           </h4>
 
         </div>
@@ -617,7 +617,7 @@ export const LalamoveAddressPicker: React.FC<LalamoveAddressPickerProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-orange-950">
               <Building2 className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-              <span>{lang === 'vi' ? 'Khu vực' : 'Supported Lalamove regions:'}</span>
+              <span>{lang === 'vi' ? 'Khu vực' : 'Supported delivery regions:'}</span>
             </div>
             <div className="flex items-center gap-2">
               {ALLOWED_CITIES.map((c) => {

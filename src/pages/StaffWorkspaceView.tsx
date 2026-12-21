@@ -195,8 +195,8 @@ const ReportEvidenceItem: React.FC<{
       type="button"
       onClick={handleClick}
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition cursor-pointer text-xs font-bold shadow-2xs group ${hasError
-          ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
-          : 'bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50/80 hover:border-indigo-400'
+        ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+        : 'bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50/80 hover:border-indigo-400'
         }`}
       title={hasError ? 'Bấm để thử tải lại ảnh' : 'Bấm để xem ảnh phóng to'}
     >
@@ -345,12 +345,12 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
           const aiEstimatedPrice = hasAiSuggested ? Number(it.aiSuggestedPrice) : priceVnd;
           const aiConfidence = hasAiSuggested
             ? Math.max(
-                15,
-                Math.min(
-                  98,
-                  Math.round((1 - Math.min(0.85, Math.abs(priceVnd - aiEstimatedPrice) / aiEstimatedPrice)) * 100)
-                )
+              15,
+              Math.min(
+                98,
+                Math.round((1 - Math.min(0.85, Math.abs(priceVnd - aiEstimatedPrice) / aiEstimatedPrice)) * 100)
               )
+            )
             : null;
 
           return {
@@ -694,7 +694,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
         activeTab={activeTab}
         onTabChange={(tabId) => setActiveTab(tabId as StaffTab)}
         contextPill={{
-          label: lang === 'vi' ? 'SLA Trọng tài: 48h • Trực tuyến' : 'Dispute SLA: 48h • Online',
+          label: lang === 'vi' ? 'Trực tuyến' : 'Online',
           tone: 'emerald',
           pulse: true,
           title: lang === 'vi' ? 'Cửa sổ khiếu nại Escrow 48 giờ sau giao hàng' : '48h post-delivery Escrow window',
@@ -708,12 +708,12 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
         extraDropdownActions={
           onViewWebsite
             ? [
-                {
-                  label: lang === 'vi' ? 'Về sàn đồ cũ' : 'Marketplace',
-                  icon: ShoppingBag,
-                  onClick: onViewWebsite,
-                },
-              ]
+              {
+                label: lang === 'vi' ? 'Về sàn đồ cũ' : 'Marketplace',
+                icon: ShoppingBag,
+                onClick: onViewWebsite,
+              },
+            ]
             : []
         }
         onLogout={onLogout}
@@ -991,8 +991,8 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                                 {item.sellerEvaluatedOrders > 0
                                   ? `${item.sellerRating.toFixed(1)} / 5.0 (${item.sellerEvaluatedOrders} đơn)`
                                   : item.sellerRating > 0
-                                  ? `${item.sellerRating.toFixed(1)} / 5.0`
-                                  : 'Chưa có đánh giá'}
+                                    ? `${item.sellerRating.toFixed(1)} / 5.0`
+                                    : 'Chưa có đánh giá'}
                               </span>
                             </td>
                             <td className="py-3 px-3 font-black text-[#c34c36] whitespace-nowrap">
@@ -1078,7 +1078,7 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                     GIẢI QUYẾT TRANH CHẤP & VẬN HÀNH HOÀN HÀNG
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Phân xử khiếu nại giữa người mua & người bán, đối chiếu bằng chứng hai bên, tạo chuyến hoàn Lalamove và quyết toán hoàn tiền/phí.
+                    Phân xử khiếu nại giữa người mua & người bán, đối chiếu bằng chứng hai bên, tạo chuyến hoàn vận chuyển và quyết toán hoàn tiền/phí.
                   </p>
                 </div>
                 <StaffDisputeManagement currentUserId={currentUser?.id} canHandleReturns={canHandleReturns} initialReportId={initialReportId} />
@@ -1341,8 +1341,8 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
                     {selectedListingModal.sellerEvaluatedOrders > 0
                       ? `(Đánh giá: ${selectedListingModal.sellerRating.toFixed(1)} / 5.0 • ${selectedListingModal.sellerEvaluatedOrders} đơn)`
                       : selectedListingModal.sellerRating > 0
-                      ? `(Đánh giá: ${selectedListingModal.sellerRating.toFixed(1)})`
-                      : '(Chưa có đánh giá)'}
+                        ? `(Đánh giá: ${selectedListingModal.sellerRating.toFixed(1)})`
+                        : '(Chưa có đánh giá)'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">

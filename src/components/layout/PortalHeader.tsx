@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import logoImg from '../../assets/logo.png';
 import { navigatePath } from '../../app/router/browser';
-import { pathForTab } from '../../app/router/paths';
+import { getRouteAccess, pathForTab, resolveAppRoute } from '../../app/router/paths';
 import { getAccessToken } from '../../services/apiClient';
 import type { Language, UserProfile, UserRole } from '../../types';
 import { UserAvatar } from '../common/UserAvatar';
@@ -193,11 +193,18 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
   };
 
   const handleNotificationClick = (actionUrl: string | null) => {
+    const fallbackPath = pathForTab('notifications', currentRole);
     if (actionUrl && actionUrl.startsWith('/')) {
-      navigatePath(actionUrl);
-      return;
+      const resolved = resolveAppRoute(actionUrl, currentRole);
+      if (
+        resolved.tab !== 'not-found'
+        && getRouteAccess(resolved, currentUser ?? { role: currentRole }) === 'allowed'
+      ) {
+        navigatePath(resolved.url);
+        return;
+      }
     }
-    navigatePath(pathForTab('notifications', currentRole));
+    navigatePath(fallbackPath);
   };
 
   const pillStyle = PILL_TONE_CLASSES[contextPill?.tone ?? 'emerald'];
@@ -249,8 +256,8 @@ export const PortalHeader: React.FC<PortalHeaderProps> = ({
           <div className="relative w-full max-w-md lg:max-w-lg">
             <div
               className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${isSearchOpen
-                  ? 'bg-white/15 border-[#c34c36]/80 shadow-md ring-2 ring-[#c34c36]/30'
-                  : 'bg-white/8 border-white/12 hover:bg-white/12 hover:border-white/25'
+                ? 'bg-white/15 border-[#c34c36]/80 shadow-md ring-2 ring-[#c34c36]/30'
+                : 'bg-white/8 border-white/12 hover:bg-white/12 hover:border-white/25'
                 }`}
             >
               <Search className="w-3.5 h-3.5 text-white/60 shrink-0" />

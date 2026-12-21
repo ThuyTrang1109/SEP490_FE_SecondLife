@@ -2,6 +2,15 @@ export const REPORT_EVIDENCE_MAX_FILES = 5;
 export const REPORT_EVIDENCE_IMAGE_MAX_MB = 5;
 export const REPORT_EVIDENCE_VIDEO_MAX_MB = 10;
 export const REPORT_EVIDENCE_VIDEO_MAX_SECONDS = 90;
+export const REPORT_RESPONSE_MAX_SUBMISSIONS = 3;
+
+export function countTotalReportSubmissions(supplementalCount: number, isBuyer = false): number {
+  return Math.max(0, supplementalCount) + (isBuyer ? 1 : 0);
+}
+
+export function hasReachedReportResponseLimit(supplementalCount: number, isBuyer = false): boolean {
+  return countTotalReportSubmissions(supplementalCount, isBuyer) >= REPORT_RESPONSE_MAX_SUBMISSIONS;
+}
 
 const BYTES_PER_MB = 1_000_000;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

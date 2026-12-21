@@ -172,6 +172,7 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
   const [hasLoadedShipmentModal, setHasLoadedShipmentModal] = useState(false);
   const [shipmentError, setShipmentError] = useState<string | null>(null);
   const [shipmentSuccess, setShipmentSuccess] = useState<string | null>(null);
+  const [openBuyerDeliveryBooking, setOpenBuyerDeliveryBooking] = useState(false);
 
   useEffect(() => {
     if (!shipmentModalOrder) return;
@@ -195,7 +196,10 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
       unsubscribe();
     };
   }, [shipmentModalOrder]);
-  const handleBookReturn = async (order: InspectionOrderDto, maxReturnFee: number): Promise<string | null> => {
+  const handleBookReturn = async (order: InspectionOrderDto, maxReturnFee: number, packingEvidenceUrls: string[] = []): Promise<string | null> => {
+    if (!Array.isArray(packingEvidenceUrls) || packingEvidenceUrls.length === 0) {
+      return 'Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.';
+    }
     const state = hubReturns.get(order.id);
     if (returnBookingRef.current || !canBookCenterReturn(order, currentUser?.id, currentUser?.role, state)) {
       return 'Đơn hiện chưa sẵn sàng để đặt chuyến trả.';
@@ -216,7 +220,7 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
 
       returnBookingVersion.current++;
       try {
-        const shipment = await shippingService.createInspectionShipment(order.id, { requestId, leg: 'CENTER_TO_SELLER', maxReturnFee });
+        const shipment = await shippingService.createInspectionShipment(order.id, { requestId, leg: 'CENTER_TO_SELLER', maxReturnFee, packingEvidenceUrls });
         setHubReturns((previous) => new Map(previous).set(order.id, { received: true, shipment }));
         if (['CANCELLED', 'FAILED'].includes(shipment.status)) {
           return shipment.lastError || getHubReturnProgress(shipment).label;
@@ -251,37 +255,17 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
     }
   };
 
-  const handleBookBuyerDelivery = async (order: InspectionOrderDto) => {
+  const handleBookBuyerDelivery = async (order: InspectionOrderDto, packingEvidenceUrls: string[] = []) => {
+    if (!Array.isArray(packingEvidenceUrls) || packingEvidenceUrls.length === 0) {
+      setShipmentError('Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.');
+      return;
+    }
     const previousShipment = buyerShipments.get(order.id);
     if (bookingBuyerOrderRef.current || !canBookCenterBuyerDelivery(order, currentUser?.id, previousShipment)) return;
     const modalRequest = shipmentModalRequestRef.current;
     bookingBuyerOrderRef.current = order.id;
     setBookingBuyerOrderId(order.id);
     try {
-      const hubAddress = getOrderHubAddress(order, currentUser);
-      const hubName = getOrderHubName(order, currentUser);
-      const buyerAddress = getOrderBuyerAddress(order);
-      const buyerName = order.buyerName || 'Nguyen Hieu Tuan';
-      const buyerPhone = getOrderBuyerPhone(order);
-
-      const confirmed = await dialogService.confirm(
-        `Xác nhận tạo vận đơn Lalamove giao “${order.postTitle || 'sản phẩm'}” theo báo giá đã thanh toán qua Escrow?`,
-        {
-          title: 'Giao hàng từ trung tâm kiểm định đến người mua',
-          confirmText: 'Tạo vận đơn',
-          cancelText: 'Hủy bỏ',
-          routeDetails: {
-            originTitle: 'Điểm lấy hàng (Từ trung tâm kiểm định)',
-            originName: hubName,
-            originAddress: hubAddress,
-            destinationTitle: 'Điểm giao hàng (Đến Người mua)',
-            destinationName: buyerPhone ? `${buyerName} (${buyerPhone})` : buyerName,
-            destinationAddress: buyerAddress,
-          },
-        },
-      );
-      if (!confirmed) return;
-
       // Keep the same request ID if a submission needs to be retried.
       const key = `hub_delivery_request_${order.id}_${previousShipment?.shipmentId || 'first'}`;
       let requestId = buyerBookingRequestIds.current.get(key);
@@ -295,6 +279,7 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
       const shipment = await shippingService.createInspectionShipment(order.id, {
         requestId,
         leg: 'CENTER_TO_BUYER',
+        packingEvidenceUrls,
       });
       buyerBookingVersion.current++;
       setBuyerShipments((previous) => new Map(previous).set(order.id, shipment));
@@ -367,11 +352,11 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
       if (modalRequest !== shipmentModalRequestRef.current) return;
       setInspectionShipments((previous) => previous.map((item) => item.shipmentId === shipmentId ? { ...item, ...synced } : item));
       setShipmentSuccess(shipment.leg === 'CENTER_TO_SELLER'
-        ? `Đã đồng bộ Lalamove · ${getHubReturnProgress(synced).label}` : 'Đã đồng bộ trạng thái từ Lalamove.');
+        ? `Đã đồng bộ đơn vị vận chuyển · ${getHubReturnProgress(synced).label}` : 'Đã đồng bộ trạng thái từ đơn vị vận chuyển.');
     } catch (error) {
       if (modalRequest !== shipmentModalRequestRef.current) return;
       const reason = error instanceof Error ? error.message : '';
-      setShipmentError(reason ? `Không đồng bộ được vận đơn Lalamove. ${reason}` : 'Không đồng bộ được vận đơn Lalamove.');
+      setShipmentError(reason ? `Không đồng bộ được vận đơn. ${reason}` : 'Không đồng bộ được vận đơn.');
     }
   };
 
@@ -379,16 +364,19 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
     returnModalOrderIdRef.current = null;
     shipmentModalRequestRef.current++;
     setShipmentModalOrder(null);
+    setOpenBuyerDeliveryBooking(false);
   };
 
   const handleOpenShipmentModal = async (
     ord: InspectionOrderDto,
     targetLeg?: 'SELLER_TO_CENTER' | 'CENTER_TO_BUYER' | 'CENTER_TO_SELLER',
+    autoOpenBooking = false,
   ) => {
     const request = ++shipmentModalRequestRef.current;
     const returnDelivery = isHubReturnCase(ord);
     returnModalOrderIdRef.current = null;
     setShipmentModalOrder(ord);
+    setOpenBuyerDeliveryBooking(Boolean(autoOpenBooking));
     setInspectionShipments([]);
     setHasLoadedShipmentModal(false);
     setShipmentError(null);
@@ -463,11 +451,13 @@ export function useCenterShipments({ currentUser, loadingShipmentsRef, loadOrder
     inspectionShipments,
     isLoadingShipments,
     isOrderReceivedAtHub,
+    openBuyerDeliveryBooking,
     returnQuoteOrder,
     setDeniedShipmentOrders,
     setExpandedBuyerOrderId,
     setExpandedInboundOrderId,
     setExpandedReturnOrderId,
+    setOpenBuyerDeliveryBooking,
     setReturnQuoteOrder,
     setShipmentError,
     setShipmentSuccess,

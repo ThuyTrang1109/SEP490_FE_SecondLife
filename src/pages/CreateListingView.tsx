@@ -5648,12 +5648,21 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
               {valuationHistory.length > 0 ? (
                 <div className="space-y-2">
                   {valuationHistory.map((h, i) => (
-                    <div key={i} className="p-2.5 bg-white rounded-xl border border-gray-200 text-xs flex items-center justify-between">
+                    <div key={i} className="p-2.5 bg-white rounded-xl border border-gray-200 text-xs flex items-center justify-between gap-2">
                       <div>
-                        <span className="font-bold text-slate-800">{formatVND(h.suggestedPrice)}</span>
-                        <span className="text-[10px] text-slate-400 ml-2">Khoảng: {formatVND(h.fairPriceMin)} - {formatVND(h.fairPriceMax)}</span>
+                        {h.abstained || h.suggestedPrice == null ? (
+                          <>
+                            <span className="font-bold text-rose-700">Chưa đủ dữ liệu thị trường</span>
+                            <span className="text-[10px] text-slate-500 ml-2">Không trừ lượt định giá AI</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-bold text-slate-800">{formatVND(h.suggestedPrice)}</span>
+                            <span className="text-[10px] text-slate-400 ml-2">Khoảng: {formatVND(h.fairPriceMin)} - {formatVND(h.fairPriceMax)}</span>
+                          </>
+                        )}
                       </div>
-                      <span className="text-[10px] text-slate-500">{h.createdAt ? new Date(h.createdAt).toLocaleDateString() : 'Vừa xong'}</span>
+                      <span className="text-[10px] text-slate-500 shrink-0">{h.createdAt ? new Date(h.createdAt).toLocaleDateString() : 'Vừa xong'}</span>
                     </div>
                   ))}
                 </div>
@@ -5714,7 +5723,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
                 <span>{lang === 'vi' ? 'Giá bán không được vượt quá 1.000.000.000đ (1 tỷ VNĐ).' : 'Price cannot exceed 1,000,000,000 VND.'}</span>
               </p>
             )}
-            {valuationResult && finalPriceVnd > valuationResult.fairPriceMax * 1.3 && (
+            {valuationResult && !valuationResult.abstained && valuationResult.fairPriceMax != null && finalPriceVnd > valuationResult.fairPriceMax * 1.3 && (
               <span></span>
             )}
 

@@ -3719,8 +3719,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                             if (data.phone && (isApprovedSeller || !sellerPhone)) setSellerPhone(data.phone);
                           }}
                           lang={lang}
-                          title={lang === 'vi' ? 'Địa chỉ kho lấy hàng.' : 'Lalamove Pickup Location'}
-                          description={lang === 'vi' ? 'Kéo ghim trên bản đồ để tài xế Lalamove định vị chính xác kho lấy hàng.' : 'Drag pin on map to set Lalamove pickup location.'}
+                          title={lang === 'vi' ? 'Địa chỉ kho lấy hàng.' : 'Pickup Location'}
+                          description={lang === 'vi' ? 'Kéo ghim trên bản đồ để tài xế đơn vị vận chuyển định vị chính xác kho lấy hàng.' : 'Drag pin on map to set pickup location.'}
                         />
                       </div>
 

@@ -338,7 +338,7 @@ export const AdminFundSourceAccountsPanel: React.FC<AdminFundSourceAccountsPanel
               -{formatVND(Number(flowSummary.actualBankOutflow ?? 0))}
             </div>
             <div className="text-[10px] text-rose-800/80 mt-0.5 leading-snug">
-              Rút tiền thủ công &amp; chi trả Lalamove
+              Rút tiền thủ công &amp; chi trả đơn vị vận chuyển
             </div>
           </div>
           <div className="min-w-0 rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2.5">

@@ -111,7 +111,7 @@ test('approved order return replaces the dispute label and allows only the buyer
   assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: rejectedReturn }, 'buyer'), true);
   assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: rejectedReturn }, 'seller'), false);
   assert.equal(canCreateApprovedOrderReturn({ ...order, orderReturn: { ...rejectedReturn, canRebook: false } }, 'buyer'), false);
-  assert.match(getApprovedReturnLabel(rejectedReturn, 'vi'), /Lalamove từ chối vận đơn hoàn · Chờ tạo lại/);
+  assert.match(getApprovedReturnLabel(rejectedReturn, 'vi'), /Đơn vị vận chuyển từ chối vận đơn hoàn · Chờ tạo lại/);
   assert.match(getApprovedReturnLabel({ ...rejectedReturn, providerStatus: 'EXPIRED' }, 'vi'), /hết hạn tìm tài xế · Chờ tạo lại/);
   const panelHtml = renderToStaticMarkup(createElement(OrderReturnPanel, {
     orderReturn: rejectedReturn,

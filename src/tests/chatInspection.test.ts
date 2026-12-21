@@ -183,7 +183,7 @@ test('passed inspection card displays appropriate message for seller vs buyer', 
   assert.match(sellerHtml, /Sản phẩm đã kiểm định ĐẠT CHUẨN\. Đang chờ người mua xác nhận mua hàng\./);
   assert.doesNotMatch(sellerHtml, /Bạn có thể mua tiếp/);
   assert.doesNotMatch(sellerHtml, /Đang giao hàng đến người mua/);
-  assert.doesNotMatch(sellerHtml, /Kiện hàng đã được bàn giao cho tài xế Lalamove/);
+  assert.doesNotMatch(sellerHtml, /Kiện hàng đã được bàn giao cho tài xế đơn vị vận chuyển/);
   assert.doesNotMatch(sellerHtml, /Kiểm định ĐẠT • Chờ người mua quyết định/);
 
   // Buyer perspective
@@ -232,14 +232,14 @@ test('the chat hides the Hub pickup notice while purchase is confirmed for both 
       assert.match(pending, isSeller
         ? /Người mua đã xác nhận mua hàng\./
         : /Bạn đã xác nhận mua hàng thành công\./);
-      assert.doesNotMatch(pending, /Chờ tài xế lấy hàng|carrier-reference|đã tạo vận đơn Lalamove thành công/i);
+      assert.doesNotMatch(pending, /Chờ tài xế lấy hàng|carrier-reference|đã tạo vận đơn thành công/i);
     }
 
     saveShipment({ ...ready, leg: 'SELLER_TO_BUYER' });
     assert.match(renderCard({ ...order, orderType: 'AT_HOME' }), /Chờ tài xế lấy hàng/);
 
     saveShipment({ ...shipment, status: 'PICKED_UP', providerStatus: 'PICKED_UP' });
-    assert.match(renderCard(), /Đang giao hàng .* • Lalamove/);
+    assert.match(renderCard(), /Đang giao hàng .* • Đơn vị vận chuyển/);
   }
 });
 
@@ -258,8 +258,8 @@ test('at-home inspection card after purchase accepted shows awaiting shipment be
     currentRole: 'seller', lang: 'vi', onOrderUpdated: () => {}, onRefreshOrder: async () => {},
   }));
   assert.doesNotMatch(sellerHtml, /Đã Xác Nhận Mua • Chờ bạn gửi hàng/);
-  assert.doesNotMatch(sellerHtml, /Đang giao hàng đến người mua • Lalamove/);
-  assert.doesNotMatch(sellerHtml, /Kiện hàng đã được bàn giao cho tài xế Lalamove/);
+  assert.doesNotMatch(sellerHtml, /Đang giao hàng đến người mua • Đơn vị vận chuyển/);
+  assert.doesNotMatch(sellerHtml, /Kiện hàng đã được bàn giao cho tài xế đơn vị vận chuyển/);
 
   // Buyer perspective
   const buyerHtml = renderToStaticMarkup(createElement(InspectionProposalCard, {
@@ -267,8 +267,8 @@ test('at-home inspection card after purchase accepted shows awaiting shipment be
     currentRole: 'buyer', lang: 'vi', onOrderUpdated: () => {}, onRefreshOrder: async () => {},
   }));
   assert.doesNotMatch(buyerHtml, /Đã Duyệt Mua • Chờ người bán gửi hàng/);
-  assert.doesNotMatch(buyerHtml, /Đang giao hàng tới bạn • Lalamove/);
-  assert.doesNotMatch(buyerHtml, /Kiện hàng đã được bàn giao cho tài xế Lalamove/);
+  assert.doesNotMatch(buyerHtml, /Đang giao hàng tới bạn • Đơn vị vận chuyển/);
+  assert.doesNotMatch(buyerHtml, /Kiện hàng đã được bàn giao cho tài xế đơn vị vận chuyển/);
 });
 
 test('delivered inspection card shows only the detailed review notice for both participants', () => {

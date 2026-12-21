@@ -173,7 +173,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>Phieu_Gui_Hang_Lalamove_${trackingCode}</title>
+          <title>Phieu_Gui_Hang_${trackingCode}</title>
           ${stylesHtml}
           <style>
             @page {
@@ -273,7 +273,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
     }
     // Default SELLER_TO_CENTER or SELLER_TO_BUYER
     return {
-      roleLabel: 'NGƯỜI GỬI (KHO TÀI XẾ LALAMOVE LẤY HÀNG)',
+      roleLabel: 'NGƯỜI GỬI (KHO TÀI XẾ GIAO HÀNG LẤY HÀNG)',
       name: shipment.senderName || getOrderSellerName(order) || order.listing?.seller?.name || order.sellerName || 'Người bán',
       phone: shipment.senderPhone || getOrderSellerPhone(order) || order.listing?.seller?.phone || (order as any).sellerPhone || '',
       address: shipment.senderAddress || getOrderSellerAddress(order) || (order as any).sellerAddress || order.listing?.location || 'Kho đăng ký của người bán',
@@ -335,10 +335,10 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-black text-slate-900 uppercase tracking-tight">
-                Phiếu gửi hàng & vận đơn Lalamove delivery
+                Phiếu gửi hàng &amp; vận đơn giao hàng
               </h3>
               <p className="text-xs text-slate-500">
-                Mã đơn: <strong className="font-mono text-slate-700">#{order.id.slice(0, 16)}</strong> • Đối tác Lalamove
+                Mã đơn: <strong className="font-mono text-slate-700">#{order.id.slice(0, 16)}</strong> • Đơn vị vận chuyển
               </p>
             </div>
           </div>
@@ -536,7 +536,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
           <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-950 space-y-1">
             <div className="font-bold uppercase tracking-tight flex items-center gap-1.5 text-amber-800">
               <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Chỉ dẫn điều phối tài xế Lalamove:</span>
+              <span>Chỉ dẫn điều phối tài xế giao hàng:</span>
             </div>
             <p className="leading-relaxed text-[11px] sm:text-xs text-amber-900 font-medium">
               {isSellerToCenter

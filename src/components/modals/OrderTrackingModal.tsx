@@ -40,6 +40,8 @@ import { canBuyerRebookReturnShipment, canSellerRebookShipment, getLalamoveInter
 import { LalamoveProgress } from '../common/LalamoveProgress';
 import { getOrderEscrowHoldNotice, isOrderEscrowOnHold } from '../../utils/orders/orderDispute';
 import { getRebookableDirectShipment } from '../../utils/orders/directShipment';
+import { getShippingCarrierName, getShippingDriverName } from '../../utils/shippingCarrier';
+import { PackingEvidenceGallery, PackingEvidenceSection } from '../shipping/PackingEvidenceSection';
 
 const settlementStep = { title: 'Quyết toán', desc: 'Người mua xác nhận & giải ngân Escrow' };
 
@@ -61,7 +63,7 @@ const getLalamoveStatusDetails = (status: string | null | undefined, type?: stri
   const s = (status || type || '').toUpperCase();
   if (s === 'ASSIGNING_DRIVER') {
     return {
-      title: 'Đang tìm kiếm tài xế Lalamove',
+      title: 'Đang tìm kiếm tài xế giao hàng',
       description: 'Hệ thống đang phát chuyến và kết nối tài xế khu vực gần điểm lấy kiện hàng.',
       badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
     };
@@ -69,7 +71,7 @@ const getLalamoveStatusDetails = (status: string | null | undefined, type?: stri
   if (s === 'ON_GOING') {
     return {
       title: 'Tài xế đã nhận chuyến & đang di chuyển',
-      description: 'Tài xế đối tác Lalamove đã nhận đơn và đang trên đường đến điểm lấy kiện hàng từ người gửi.',
+      description: 'Tài xế đơn vị vận chuyển đã nhận đơn và đang trên đường đến điểm lấy kiện hàng từ người gửi.',
       badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
     };
   }
@@ -90,34 +92,34 @@ const getLalamoveStatusDetails = (status: string | null | undefined, type?: stri
   if (s.includes('CANCEL')) {
     return {
       title: 'Vận đơn đã bị hủy',
-      description: 'Vận đơn giao hàng qua đối tác Lalamove đã được hủy.',
+      description: 'Vận đơn giao hàng qua đơn vị vận chuyển đã được hủy.',
       badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
     };
   }
   if (s === 'REJECTED') {
     return {
-      title: 'Lalamove đã từ chối chuyến',
-      description: 'Lalamove đã dừng tìm tài xế cho chuyến này.',
+      title: 'Đơn vị vận chuyển đã từ chối chuyến',
+      description: 'Đơn vị vận chuyển đã dừng tìm tài xế cho chuyến này.',
       badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
     };
   }
   if (s === 'EXPIRED') {
     return {
       title: 'Đã hết hạn tìm tài xế',
-      description: 'Chuyến Lalamove đã hết thời gian chờ tài xế nhận đơn.',
+      description: 'Chuyến vận chuyển đã hết thời gian chờ tài xế nhận đơn.',
       badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
     };
   }
   if (s === 'FAILED') {
     return {
       title: 'Vận đơn thất bại',
-      description: 'Chuyến Lalamove đã dừng do sự cố vận chuyển.',
+      description: 'Chuyến vận chuyển đã dừng do sự cố vận chuyển.',
       badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
     };
   }
   return {
     title: s ? `Trạng thái: ${s}` : 'Cập nhật hành trình',
-    description: 'Hệ thống ghi nhận sự kiện cập nhật từ đối tác vận chuyển Lalamove.',
+    description: 'Hệ thống ghi nhận sự kiện cập nhật từ đơn vị vận chuyển.',
     badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
   };
 };
@@ -195,6 +197,8 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   const [isRefunding, setIsRefunding] = useState(false);
   const [isConfirmingDelivered, setIsConfirmingDelivered] = useState(false);
   const [isCreatingShipment, setIsCreatingShipment] = useState(false);
+  const [packingEvidenceUrls, setPackingEvidenceUrls] = useState<string[]>([]);
+  const [isUploadingPackingEvidence, setIsUploadingPackingEvidence] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isReceiptConfirmed = Boolean(
@@ -216,8 +220,12 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   const bookingInFlight = useRef(false);
 
   const handleManualCreateShipment = async () => {
-    if (!isSeller || returnOnly || bookingInFlight.current ||
+    if (!isSeller || returnOnly || bookingInFlight.current || isUploadingPackingEvidence ||
       (activeShipment ? !canRebookShipment : isOrderEscrowOnHold(order))) return;
+    if (packingEvidenceUrls.length === 0) {
+      setErrorMsg('Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.');
+      return;
+    }
     bookingInFlight.current = true;
     setIsCreatingShipment(true);
     setErrorMsg(null);
@@ -236,7 +244,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         try { localStorage.setItem(requestKey, requestId); } catch { }
       }
 
-      const payload: CreateShipmentRequestDto = { requestId, leg };
+      const payload: CreateShipmentRequestDto = { requestId, leg, packingEvidenceUrls };
       const shipment = shipsToHub
         ? await shippingService.createInspectionShipment(parentId, payload)
         : await shippingService.createShipment(parentId, payload);
@@ -249,7 +257,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
       const failure = getLalamoveInterruption(shipment);
       if (failure) throw new Error(shipment.lastError || getLalamoveStatusDetails(failure).description);
       if (!shipment.orderCode) {
-        showNotification('Hệ thống đang xác minh kết quả đặt chuyến. Vận đơn sẽ hiện mã khi Lalamove xác nhận.');
+        showNotification('Hệ thống đang xác minh kết quả đặt chuyến. Vận đơn sẽ hiện mã khi đơn vị vận chuyển xác nhận.');
         return;
       }
 
@@ -264,7 +272,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         localStorage.setItem(`order_shipments_${order.id}`, JSON.stringify(history));
       } catch { }
 
-      showNotification(`Đã tạo vận đơn Lalamove #${shipment.orderCode}.`);
+      showNotification(`Đã tạo vận đơn #${shipment.orderCode}.`);
       onOrderUpdated?.();
     } catch (err: any) {
       const message = err?.response?.data?.message || err?.message || '';
@@ -272,7 +280,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         showNotification('Đơn đã có chuyến đang chạy, đã lấy hàng hoặc đang chờ xác minh. Hãy kiểm tra trạng thái chuyến trước khi đặt lại.', true);
         void loadShipmentData(true);
       } else {
-        showNotification(translateApiError(message) || 'Không thể tạo vận đơn Lalamove. Vui lòng thử lại.', true);
+        showNotification(translateApiError(message) || 'Không thể tạo vận đơn. Vui lòng thử lại.', true);
       }
     } finally {
       bookingInFlight.current = false;
@@ -312,12 +320,12 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
       const failure = getLalamoveInterruption(shipment);
       if (failure) throw new Error(shipment.lastError || getLalamoveStatusDetails(failure).description);
       showNotification(shipment.orderCode
-        ? `Đã tạo lại vận đơn hoàn Lalamove #${shipment.orderCode}.`
+        ? `Đã tạo lại vận đơn hoàn #${shipment.orderCode}.`
         : 'Hệ thống đang xác minh kết quả đặt lại vận đơn hoàn.');
       onOrderUpdated?.();
     } catch (err: any) {
       const message = err?.response?.data?.message || err?.message || '';
-      showNotification(translateApiError(message) || 'Không thể tạo lại vận đơn hoàn Lalamove. Vui lòng thử lại.', true);
+      showNotification(translateApiError(message) || 'Không thể tạo lại vận đơn hoàn. Vui lòng thử lại.', true);
     } finally {
       bookingInFlight.current = false;
       setIsCreatingShipment(false);
@@ -701,7 +709,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
           });
 
           const marker = L.marker([lat, lng], { icon }).addTo(map);
-          marker.bindPopup(`<b>Vị trí tài xế Lalamove</b><br>${coordinates?.updatedAt ? new Date(coordinates.updatedAt).toLocaleTimeString('vi-VN') : 'Đang giao'}`).openPopup();
+          marker.bindPopup(`<b>Vị trí ${getShippingDriverName('vi')}</b><br>${coordinates?.updatedAt ? new Date(coordinates.updatedAt).toLocaleTimeString('vi-VN') : 'Đang giao'}`).openPopup();
 
           mapInstanceRef.current = map;
           markerRef.current = marker;
@@ -760,11 +768,11 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
       } catch { }
       const statusDesc = getPendingLalamoveDeliveryProof(updated, lang)?.label
         || getLalamoveStatusDetails(getLalamoveInterruption(updated) || updated.providerStatus || updated.status).title;
-      showNotification(`Đã đồng bộ thành công từ Lalamove: ${statusDesc}`);
+      showNotification(`Đã đồng bộ thành công từ đơn vị vận chuyển: ${statusDesc}`);
       await loadShipmentData(true, updated);
       onOrderUpdated?.();
     } catch (err: any) {
-      showNotification(err?.message || 'Lỗi khi đồng bộ trạng thái từ hệ thống Lalamove.', true);
+      showNotification(err?.message || 'Lỗi khi đồng bộ trạng thái từ đơn vị vận chuyển.', true);
     } finally {
       setIsSyncing(false);
     }
@@ -774,7 +782,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   const handleCancelShipment = async () => {
     if (!activeShipment) return;
     const confirmed = await dialogService.confirm(
-      'Bạn có chắc chắn muốn hủy vận đơn Lalamove này trước khi tài xế đến lấy hàng?',
+      'Bạn có chắc chắn muốn hủy vận đơn này trước khi tài xế đến lấy hàng?',
       { title: 'Hủy vận đơn', type: 'warning' }
     );
     if (!confirmed) return;
@@ -810,10 +818,10 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
           await shippingService.refundShipment(activeShipment.shipmentId);
           showNotification('Đã hủy vận đơn thành công và tự động hoàn cước vận chuyển về Ví SecondLife.');
         } catch {
-          showNotification('Đã hủy vận đơn Lalamove thành công.');
+          showNotification('Đã hủy vận đơn thành công.');
         }
       } else {
-        showNotification('Đã hủy vận đơn Lalamove thành công. Bạn có thể tạo lại vận đơn cho đơn hàng này.');
+        showNotification('Đã hủy vận đơn thành công. Bạn có thể tạo lại vận đơn cho đơn hàng này.');
       }
       await loadShipmentData(false, cancelledShipment);
       onOrderUpdated?.();
@@ -883,7 +891,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
         onClose();
       }, 1500);
     } catch (err: any) {
-      showNotification(err?.message || 'Không thể xác nhận nhận hàng. Vui lòng kiểm tra lại trạng thái Lalamove.', true);
+      showNotification(err?.message || 'Không thể xác nhận nhận hàng. Vui lòng kiểm tra lại trạng thái vận chuyển.', true);
     } finally {
       setIsConfirmingDelivered(false);
     }
@@ -925,24 +933,25 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   );
 
   const getProviderStatusBadge = (providerStatus: string | null | undefined) => {
+    const carrier = getShippingCarrierName('vi');
     const p = (providerStatus || 'ASSIGNING_DRIVER').toUpperCase();
     if (p === 'COMPLETED') {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">Lalamove: Đã giao thành công</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">{carrier}: Đã giao thành công</span>;
     }
     if (p === 'PICKED_UP') {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">Lalamove: Đã lấy hàng & Đang giao</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">{carrier}: Đã lấy hàng & Đang giao</span>;
     }
     if (p === 'ON_GOING') {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">Lalamove: Tài xế đang đến lấy hàng</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">{carrier}: Tài xế đang đến lấy hàng</span>;
     }
     if (p === 'ASSIGNING_DRIVER') {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">Lalamove: Đang tìm tài xế</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">{carrier}: Đang tìm tài xế</span>;
     }
     if (p.includes('CANCEL')) {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">Lalamove: Vận đơn đã hủy</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">{carrier}: Vận đơn đã hủy</span>;
     }
     if (p.includes('REJECT') || p.includes('EXPIRE')) {
-      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">Lalamove: Từ chối / Hết hạn</span>;
+      return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">{carrier}: Từ chối / Hết hạn</span>;
     }
     return <span className="px-2.5 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300">{providerStatus}</span>;
   };
@@ -1029,7 +1038,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-[#24263e]/80 mt-0.5 flex items-center gap-2">
-                <span>Đối tác vận chuyển: <strong>Lalamove Delivery</strong></span>
+                <span>Đối tác: <strong>{getShippingCarrierName(lang)}</strong></span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <span className={`w-2 h-2 rounded-full ${pollingActive ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`} />
@@ -1044,10 +1053,10 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
               onClick={handleSyncLalamove}
               disabled={isSyncing || !activeShipment?.orderCode}
               className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-300 shadow-2xs cursor-pointer disabled:opacity-50"
-              title="Đồng bộ trực tiếp từ server Lalamove"
+              title="Đồng bộ trạng thái từ đơn vị vận chuyển"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-orange-600' : ''}`} />
-              <span className="hidden sm:inline">Đồng bộ Lalamove</span>
+              <span className="hidden sm:inline">Đồng bộ vận đơn</span>
             </button>
             <button
               onClick={onClose}
@@ -1118,7 +1127,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     : 'bg-gray-100 hover:bg-gray-200 text-slate-700'
                     }`}
                 >
-                  Kiện {idx + 1} ({s.leg === 'SELLER_TO_CENTER' ? 'Chặng 1: Trung tâm kiểm định' : s.leg === 'CENTER_TO_SELLER' ? 'Hoàn trả' : s.leg === 'CENTER_TO_BUYER' ? 'Giao khách' : s.leg === 'SELLER_TO_BUYER' ? 'Giao trực tiếp' : s.leg === 'BUYER_TO_SELLER' ? 'Hoàn về người bán' : s.leg || 'Lalamove'})
+                  Kiện {idx + 1} ({s.leg === 'SELLER_TO_CENTER' ? 'Chặng 1: Trung tâm kiểm định' : s.leg === 'CENTER_TO_SELLER' ? 'Hoàn trả' : s.leg === 'CENTER_TO_BUYER' ? 'Giao khách' : s.leg === 'SELLER_TO_BUYER' ? 'Giao trực tiếp' : s.leg === 'BUYER_TO_SELLER' ? 'Hoàn về người bán' : s.leg || 'Vận đơn'})
                 </button>
               ))}
             </div>
@@ -1128,7 +1137,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
           {isLoading ? (
             <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-3">
               <RefreshCw className="w-8 h-8 animate-spin text-orange-600" />
-              <span className="font-bold text-sm">Đang tải dữ liệu tracking từ hệ thống Lalamove...</span>
+              <span className="font-bold text-sm">Đang tải dữ liệu theo dõi từ đơn vị vận chuyển...</span>
             </div>
           ) : !activeShipment ? (
             <div className="p-8 text-center bg-slate-50 border border-dashed border-gray-300 rounded-3xl space-y-4">
@@ -1136,28 +1145,36 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
               <h4 className="font-bold text-sm text-slate-800">{returnOnly ? 'Chưa có vận đơn hoàn trả' : 'Chưa có vận đơn nào được tạo'}</h4>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 {returnOnly ? 'Vận đơn hoàn trả sẽ hiện khi trung tâm tạo chuyến.' : isSeller
-                  ? 'Đơn hàng chưa có mã vận đơn Lalamove. Bạn có thể bấm nút bên dưới để tạo vận đơn và phát lệnh điều phối tài xế Lalamove ngay lập tức.'
-                  : 'Người bán chưa khởi tạo mã vận đơn Lalamove cho đơn hàng này. Vui lòng chờ người bán đóng gói và tạo vận đơn bàn giao cho tài xế.'}
+                  ? 'Đơn hàng chưa có mã vận đơn. Bạn có thể bấm nút bên dưới để tạo vận đơn và phát lệnh điều phối tài xế giao hàng ngay lập tức.'
+                  : 'Người bán chưa khởi tạo mã vận đơn cho đơn hàng này. Vui lòng chờ người bán đóng gói và tạo vận đơn bàn giao cho tài xế.'}
               </p>
               {isSeller && !returnOnly && (
-                <div className="pt-2">
-                  <button
-                    onClick={handleManualCreateShipment}
+                <div className="space-y-3 text-left pt-2">
+                  <PackingEvidenceSection
+                    value={packingEvidenceUrls}
+                    onChange={setPackingEvidenceUrls}
+                    onUploadingChange={setIsUploadingPackingEvidence}
                     disabled={isCreatingShipment}
-                    className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#c34c36] to-[#dc4729] hover:opacity-90 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 mx-auto cursor-pointer disabled:opacity-50"
-                  >
-                    {isCreatingShipment ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        <span>Đang kết nối Lalamove...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Truck className="w-4 h-4 text-white" />
-                        <span>Tạo vận đơn Lalamove ngay</span>
-                      </>
-                    )}
-                  </button>
+                  />
+                  <div className="text-center">
+                    <button
+                      onClick={handleManualCreateShipment}
+                      disabled={isCreatingShipment || isUploadingPackingEvidence || packingEvidenceUrls.length === 0}
+                      className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#c34c36] to-[#dc4729] hover:opacity-90 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 mx-auto cursor-pointer disabled:opacity-50"
+                    >
+                      {isCreatingShipment || isUploadingPackingEvidence ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-white" />
+                          <span>{isUploadingPackingEvidence ? 'Đang tải bằng chứng...' : 'Đang kết nối đơn vị vận chuyển...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Truck className="w-4 h-4 text-white" />
+                          <span>Tạo vận đơn ngay</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1167,7 +1184,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
               <div className="bg-gradient-to-br from-white via-slate-50 to-[#faf8f5] p-5 rounded-3xl border border-gray-200 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3.5">
                   <div className="space-y-1">
-                    <span className="text-[10px] text-slate-400 uppercase font-black block">Mã vận đơn Lalamove</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-black block">Mã vận đơn</span>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-base sm:text-lg font-black text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200 shadow-2xs">
                         {activeShipment.orderCode || 'CHƯA_CÓ_MÃ'}
@@ -1205,7 +1222,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     <span>Cước trả hàng thực tế {activeShipment.actualFee == null ? 'đang chờ đối soát' : formatVND(activeShipment.actualFee)}</span>
                     {(activeShipment.shareLink || trackingData?.shareLink) && (
                       <a href={activeShipment.shareLink || trackingData?.shareLink} target="_blank" rel="noreferrer" className="font-bold text-orange-600 hover:underline">
-                        Theo dõi trên Lalamove
+                        Theo dõi hành trình giao hàng
                       </a>
                     )}
                   </div>
@@ -1260,27 +1277,40 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       {interruptionDetails?.description || 'Vận đơn đang chờ xử lý lại do sự cố vận chuyển.'}
                     </p>
                     {(canRebookShipment || canRebookReturnShipment) && (
-                      <button
-                        onClick={canRebookReturnShipment ? handleRebookReturnShipment : handleManualCreateShipment}
-                        disabled={isCreatingShipment}
-                        className="px-4 py-2 bg-gradient-to-r from-[#c34c36] to-[#dc4729] hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
-                      >
-                        {isCreatingShipment ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Đang kết nối Lalamove...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Truck className="w-3.5 h-3.5" />
-                            <span>
-                              {canRebookReturnShipment
-                                ? (lang === 'vi' ? 'Tạo lại vận đơn hoàn' : 'Rebook return shipment')
-                                : (lang === 'vi' ? 'Tạo lại vận đơn' : 'Rebook shipment')}
-                            </span>
-                          </>
+                      <div className="space-y-2.5 pt-1">
+                        {!canRebookReturnShipment && isSeller && (
+                          <PackingEvidenceSection
+                            value={packingEvidenceUrls}
+                            onChange={setPackingEvidenceUrls}
+                            onUploadingChange={setIsUploadingPackingEvidence}
+                            disabled={isCreatingShipment}
+                          />
                         )}
-                      </button>
+                        <button
+                          onClick={canRebookReturnShipment ? handleRebookReturnShipment : handleManualCreateShipment}
+                          disabled={
+                            isCreatingShipment
+                            || (!canRebookReturnShipment && (isUploadingPackingEvidence || packingEvidenceUrls.length === 0))
+                          }
+                          className="px-4 py-2 bg-gradient-to-r from-[#c34c36] to-[#dc4729] hover:opacity-90 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-60"
+                        >
+                          {isCreatingShipment || (!canRebookReturnShipment && isUploadingPackingEvidence) ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>{isUploadingPackingEvidence ? 'Đang tải bằng chứng...' : 'Đang kết nối đơn vị vận chuyển...'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Truck className="w-3.5 h-3.5" />
+                              <span>
+                                {canRebookReturnShipment
+                                  ? (lang === 'vi' ? 'Tạo lại vận đơn hoàn' : 'Rebook return shipment')
+                                  : (lang === 'vi' ? 'Tạo lại vận đơn' : 'Rebook shipment')}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -1304,7 +1334,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                           )}
                         </div>
                         <p className="text-xs text-indigo-950 font-semibold mt-0.5">
-                          Tài xế Lalamove đang trên đường đến điểm lấy hàng. Đang kết nối tín hiệu tài xế...
+                          Tài xế đơn vị vận chuyển đang trên đường đến điểm lấy hàng. Đang kết nối tín hiệu tài xế...
                         </p>
                       </div>
                     </div>
@@ -1326,7 +1356,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-black uppercase bg-orange-200 text-orange-900 px-2 py-0.5 rounded">
-                          Tài xế Lalamove
+                          {getShippingDriverName('vi')}
                         </span>
                         <span className="font-bold text-slate-800 text-xs">Thông tin người vận chuyển</span>
                       </div>
@@ -1337,7 +1367,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                           rel="noreferrer"
                           className="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
                         >
-                          <span>Mở theo dõi Lalamove</span>
+                          <span>Mở bản đồ theo dõi</span>
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                       )}
@@ -1391,7 +1421,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                     <div className="p-4 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-emerald-950 space-y-1.5 animate-fadeIn">
                       <div className="flex items-center gap-2 font-bold text-xs text-emerald-900">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>Chuyến xe Lalamove đã hoàn tất giao hàng thành công!</span>
+                        <span>Chuyến xe vận chuyển đã hoàn tất giao hàng thành công!</span>
                       </div>
 
                     </div>
@@ -1427,7 +1457,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold block">Ghi chú tài xế / cảnh báo Lalamove:</span>
+                      <span className="font-bold block">Ghi chú tài xế / cảnh báo vận chuyển:</span>
                       <span>{translateApiError(activeShipment.lastError)}</span>
                     </div>
                   </div>
@@ -1446,7 +1476,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
                   <h4 className="font-extrabold text-xs uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-orange-600" />
-                    <span>Lịch sử sự kiện Lalamove ({groupedEvents.length} mốc tiến trình{events.length > groupedEvents.length ? ` • ${events.length} lần cập nhật` : ''})</span>
+                    <span>Lịch sử sự kiện ({groupedEvents.length} mốc tiến trình{events.length > groupedEvents.length ? ` • ${events.length} lần cập nhật` : ''})</span>
                   </h4>
                   <span className="text-[11px] text-slate-400">Thời gian thực</span>
                 </div>
@@ -1459,7 +1489,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       <p className="font-bold">Tài xế đã nhận đơn & đang di chuyển tới lấy hàng.</p>
                       <p className="text-indigo-800 text-[11px] leading-relaxed">
                         Tiến trình tiếp theo <strong>&quot;Đã lấy kiện&quot;</strong> sẽ tự động cập nhật khi tài xế đến lấy hàng và xác nhận trên ứng dụng.
-                        Bạn có thể nhấn nút <strong>&quot;Đồng bộ từ Lalamove&quot;</strong> bên dưới để làm mới dữ liệu bất kỳ lúc nào.
+                        Bạn có thể nhấn nút <strong>&quot;Đồng bộ vận đơn&quot;</strong> ở trên để làm mới dữ liệu bất kỳ lúc nào.
                       </p>
                     </div>
                   </div>
@@ -1467,7 +1497,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
 
                 {groupedEvents.length === 0 ? (
                   <div className="py-6 text-center text-slate-400 text-xs italic">
-                    Chưa có nhật ký sự kiện ghi nhận từ Lalamove. Hệ thống sẽ cập nhật khi tài xế nhận đơn và bắt đầu giao.
+                    Chưa có nhật ký sự kiện ghi nhận từ đơn vị vận chuyển. Hệ thống sẽ cập nhật khi tài xế nhận đơn và bắt đầu giao.
                   </div>
                 ) : (
                   <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
@@ -1523,7 +1553,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
 
                           {ev.count > 1 && (
                             <div className="text-[10px] text-slate-400 font-medium pt-0.5 flex items-center gap-1">
-                              <span>Đã đồng bộ tín hiệu {ev.count} lần từ hệ thống đối tác Lalamove</span>
+                              <span>Đã đồng bộ tín hiệu {ev.count} lần từ hệ thống đơn vị vận chuyển</span>
                             </div>
                           )}
                         </div>
@@ -1532,6 +1562,15 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {activeShipment.packingEvidenceUrls && activeShipment.packingEvidenceUrls.length > 0 && (
+                <PackingEvidenceGallery
+                  urls={activeShipment.packingEvidenceUrls}
+                  title="Video & Hình ảnh đóng gói trước khi tạo vận đơn"
+                  subtitle={activeShipment.createdAt ? new Date(activeShipment.createdAt).toLocaleString('vi-VN') : null}
+                  size="sm"
+                />
+              )}
 
               {/* Action Buttons Toolbar */}
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
@@ -1554,7 +1593,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       disabled={isCancelling}
                       className="px-3.5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition border border-rose-200 cursor-pointer disabled:opacity-50"
                     >
-                      {isCancelling ? 'Đang hủy...' : 'Hủy vận đơn Lalamove'}
+                      {isCancelling ? 'Đang hủy...' : 'Hủy vận đơn'}
                     </button>
                   )}
                 </div>
@@ -1587,7 +1626,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                         </button>
                       ) : (
                         <span className="text-[11px] text-slate-500 italic">
-                          (Nút xác nhận nhận hàng sẽ mở sau khi Lalamove hoàn tất giao hàng và quỹ Escrow đang giữ)
+                          (Nút xác nhận nhận hàng sẽ mở sau khi đơn vị vận chuyển hoàn tất giao hàng và quỹ Escrow đang giữ)
                         </span>
                       )}
                   </div>

@@ -1441,7 +1441,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <p className="text-[11px] text-rose-800 leading-relaxed">
                 {isSeller
                   ? (lang === 'vi'
-                    ? 'Vận đơn Lalamove gửi kiện hàng đến trung tâm kiểm định đã bị hủy. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới để gọi tài xế mới.'
+                    ? 'Vận đơn gửi kiện hàng đến trung tâm kiểm định đã bị hủy. Vui lòng bấm "Tạo lại vận đơn" bên dưới để gọi tài xế mới.'
                     : 'The shipment to Hub was cancelled. Please create a new shipment.')
                   : (lang === 'vi'
                     ? 'Vận đơn chuyển kiện hàng đến trung tâm kiểm định đã bị hủy. Người bán sẽ điều phối lại chuyến xe mới để gửi kiện hàng đến trung tâm kiểm định.'
@@ -1454,7 +1454,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                   className="w-full mt-1.5 py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 >
                   <Truck className="w-4 h-4" />
-                  <span>{lang === 'vi' ? 'Tạo lại vận đơn Lalamove' : 'Re-create Shipment'}</span>
+                  <span>{lang === 'vi' ? 'Tạo lại vận đơn' : 'Re-create Shipment'}</span>
                 </button>
               )}
             </div>
@@ -1474,7 +1474,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               <p className="text-[11px] text-rose-800 leading-relaxed">
                 {isSeller
                   ? (lang === 'vi'
-                    ? 'Chuyến xe giao đến trung tâm kiểm định không thành công hoặc không tìm được tài xế nhận đơn. Vui lòng bấm "Tạo lại vận đơn Lalamove" bên dưới.'
+                    ? 'Chuyến xe giao đến trung tâm kiểm định không thành công hoặc không tìm được tài xế nhận đơn. Vui lòng bấm "Tạo lại vận đơn" bên dưới.'
                     : 'The delivery to Hub failed. Please create a new shipment.')
                   : (lang === 'vi'
                     ? 'Chuyến xe giao kiện hàng đến trung tâm kiểm định gặp sự cố hoặc quá hạn nhận đơn. Người bán đang xử lý điều phối lại vận đơn.'
@@ -1487,7 +1487,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                   className="w-full mt-1.5 py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                 >
                   <Truck className="w-4 h-4" />
-                  <span>{lang === 'vi' ? 'Tạo lại vận đơn Lalamove' : 'Re-create Shipment'}</span>
+                  <span>{lang === 'vi' ? 'Tạo lại vận đơn' : 'Re-create Shipment'}</span>
                 </button>
               )}
             </div>
@@ -1506,8 +1506,8 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
               </div>
               <p className="text-[11px] text-cyan-800 leading-relaxed">
                 {lang === 'vi'
-                  ? 'Tài xế Lalamove đang giao kiện hàng đến trung tâm kiểm định. Kỹ thuật viên sẽ tiếp nhận khi máy tới nơi.'
-                  : 'Lalamove driver is delivering the parcel to the Hub.'}
+                  ? 'Tài xế đơn vị vận chuyển đang giao kiện hàng đến trung tâm kiểm định. Kỹ thuật viên sẽ tiếp nhận khi máy tới nơi.'
+                  : 'Delivery driver is delivering the parcel to the Hub.'}
               </p>
             </div>
           ) : isAtHome ? (
@@ -1615,7 +1615,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                   <div className="mt-2 py-2 px-3 bg-emerald-100/90 border border-emerald-300 rounded-xl text-emerald-800 font-bold text-xs flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>{lang === 'vi' ? 'Đã tạo vận đơn Lalamove' : 'Lalamove shipment created'}</span>
+                      <span>{lang === 'vi' ? 'Đã tạo vận đơn' : 'Shipment created'}</span>
                     </div>
                     <span className="text-[10px] text-emerald-700 bg-white/70 px-2 py-0.5 rounded-md border border-emerald-200">
                       {lang === 'vi' ? 'Chặng 1' : 'Leg 1'}
@@ -1628,7 +1628,7 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                     className="w-full mt-2 py-2.5 px-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                   >
                     <Truck className="w-4 h-4" />
-                    <span>{lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Lalamove Shipment'}</span>
+                    <span>{lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Shipment'}</span>
                   </button>
                 ) : (
                   <p role="status" className="mt-2 text-[11px] text-slate-600">
@@ -1668,8 +1668,8 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                           : 'Product passed inspection. You have completed purchase.'))
                       : isDelivering
                         ? (isSeller
-                          ? (lang === 'vi' ? 'Đang giao hàng đến người mua • Lalamove' : 'Delivering to buyer • Lalamove')
-                          : (lang === 'vi' ? 'Đang giao hàng tới bạn • Lalamove' : 'Delivering to you • Lalamove'))
+                          ? (lang === 'vi' ? 'Đang giao hàng đến người mua • Đơn vị vận chuyển' : 'Delivering to buyer • Shipping Partner')
+                          : (lang === 'vi' ? 'Đang giao hàng tới bạn • Đơn vị vận chuyển' : 'Delivering to you • Shipping Partner'))
                         : isSeller
                           ? (lang === 'vi'
                             ? 'Sản phẩm đã kiểm định ĐẠT CHUẨN. Đang chờ người mua xác nhận mua hàng.'
@@ -1741,8 +1741,8 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                     <Truck className="w-4 h-4 text-blue-600 shrink-0" />
                     <span>
                       {isSeller
-                        ? (lang === 'vi' ? 'Đang giao hàng đến người mua • Lalamove' : 'Delivering to Buyer • Lalamove')
-                        : (lang === 'vi' ? 'Đang giao hàng tới bạn • Lalamove' : 'Delivering to You • Lalamove')}
+                        ? (lang === 'vi' ? 'Đang giao hàng đến người mua • Đơn vị vận chuyển' : 'Delivering to Buyer • Shipping Partner')
+                        : (lang === 'vi' ? 'Đang giao hàng tới bạn • Đơn vị vận chuyển' : 'Delivering to You • Shipping Partner')}
                     </span>
                   </div>
                   {buyerShipment?.orderCode && (
@@ -1754,11 +1754,11 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <p className="text-[11px] text-blue-800 leading-relaxed">
                   {isSeller
                     ? (lang === 'vi'
-                      ? 'Kiện hàng đã được bàn giao cho tài xế Lalamove vận chuyển giao đến người mua.'
-                      : 'Parcel is sealed with tamper-proof seal and handed to Lalamove driver for delivery to buyer.')
+                      ? 'Kiện hàng đã được bàn giao cho tài xế đơn vị vận chuyển giao đến người mua.'
+                      : 'Parcel is sealed with tamper-proof seal and handed to delivery driver for delivery to buyer.')
                     : (lang === 'vi'
-                      ? 'Tài xế Lalamove đang vận chuyển kiện hàng đến địa chỉ nhận hàng của bạn.'
-                      : 'Lalamove driver is delivering the sealed parcel to your address.')}
+                      ? 'Tài xế đơn vị vận chuyển đang giao kiện hàng đến địa chỉ nhận hàng của bạn.'
+                      : 'Delivery driver is delivering the sealed parcel to your address.')}
                 </p>
               </div>
             ) : isAwaitingPickup ? isAtHome && (
@@ -1781,11 +1781,11 @@ export const InspectionProposalCard: React.FC<InspectionProposalCardProps> = ({
                 <p className="text-[11px] text-teal-800 leading-relaxed">
                   {isSeller
                     ? (lang === 'vi'
-                      ? 'Đã tạo vận đơn Lalamove thành công. Vui lòng giữ nguyên tem niêm phong và bàn giao kiện hàng cho tài xế khi đến lấy.'
-                      : 'Lalamove shipment created successfully. Keep tamper seal intact and hand over parcel to driver upon arrival.')
+                      ? 'Đã tạo vận đơn thành công. Vui lòng giữ nguyên tem niêm phong và bàn giao kiện hàng cho tài xế khi đến lấy.'
+                      : 'Shipment created successfully. Keep tamper seal intact and hand over parcel to driver upon arrival.')
                     : (lang === 'vi'
-                      ? 'Người bán đã tạo vận đơn Lalamove thành công. Tài xế sẽ đến nhận kiện hàng nguyên tem niêm phong để phát đến bạn.'
-                      : 'Lalamove shipment created. Driver will pick up sealed package from seller.')}
+                      ? 'Người bán đã tạo vận đơn thành công. Tài xế sẽ đến nhận kiện hàng nguyên tem niêm phong để phát đến bạn.'
+                      : 'Shipment created. Driver will pick up sealed package from seller.')}
                 </p>
               </div>
             ) : isPurchaseAccepted ? (

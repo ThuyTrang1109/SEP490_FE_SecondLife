@@ -587,7 +587,7 @@ export const InspectionProposalModal: React.FC<InspectionProposalModalProps> = (
                   {inspectionMethod === 'AT_CENTER' && <Check className="w-3.5 h-3.5 text-blue-600" />}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">
-                  {lang === 'vi' ? 'Lalamove giao hàng tới trung tâm kiểm định' : 'Lalamove to Hub'}
+                  {lang === 'vi' ? 'Đơn vị vận chuyển giao hàng tới trung tâm kiểm định' : 'Shipping partner to Hub'}
                 </div>
                 <div className="mt-1 font-black text-xs text-blue-700">
                   {formatQuotedFee(atCenterQuotedTotal)}

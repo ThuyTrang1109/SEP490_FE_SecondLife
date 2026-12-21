@@ -162,8 +162,8 @@ export function translateSystemNotification(rawMsg: string | null | undefined): 
   if (lower.includes('seal verified')) return 'Tem niêm phong điện tử NFC đã được xác thực thành công.';
   if (lower.includes('seal verification failed')) return 'Xác thực tem niêm phong thất bại. Cảnh báo dấu hiệu tháo dỡ!';
 
-  // 6. Giao vận Lalamove
-  if (lower.includes('driver assigned')) return 'Tài xế Lalamove đã nhận đơn và đang di chuyển đến lấy hàng.';
+  // 6. Giao vận đơn vị vận chuyển
+  if (lower.includes('driver assigned')) return 'Tài xế đơn vị vận chuyển đã nhận đơn và đang di chuyển đến lấy hàng.';
   if (lower.includes('driver picking up')) return 'Tài xế đang nhận hàng từ người gửi.';
   if (lower.includes('out for delivery')) return 'Kiện hàng đang trên đường giao đến bạn.';
   if (lower.includes('delivery completed')) return 'Giao hàng thành công! Vui lòng kiểm tra sản phẩm.';

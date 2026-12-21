@@ -919,6 +919,7 @@ export interface CreateShipmentRequestDto {
   reason?: string;
   reportId?: string;
   maxReturnFee?: number;
+  packingEvidenceUrls?: string[];
 }
 
 export interface ShipmentBackend {
@@ -928,6 +929,8 @@ export interface ShipmentBackend {
   cashConfirmedAt?: string | null;
   cashPaidAmount?: number | null;
   cashReimbursedAmount?: number | null;
+  packingEvidenceUrls?: string[];
+  createdAt?: string | null;
   orderId: string;
   inspectionOrderId?: string;
   leg: string;

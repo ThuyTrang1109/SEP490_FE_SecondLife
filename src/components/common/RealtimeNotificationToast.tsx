@@ -15,7 +15,7 @@ import {
 import { NotificationItem, NotificationType } from '../../types/notification';
 import { notificationWsClient } from '../../services/notificationWsClient';
 import { Language, UserProfile, UserRole } from '../../types';
-import { isNotificationForUser, isLegacySellerDisputeLink } from '../../utils/notificationStorage';
+import { isBackendNotificationForUser, isNotificationForUser, isLegacySellerDisputeLink } from '../../utils/notificationStorage';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 
 interface RealtimeNotificationToastProps {
@@ -67,9 +67,12 @@ export const RealtimeNotificationToast: React.FC<RealtimeNotificationToastProps>
     // If not logged in, do not listen or show notifications
     if (!currentUser) return;
 
-    const handleItem = (item: NotificationItem) => {
+    const handleItem = (item: NotificationItem, isBackendSource: boolean) => {
       if (!item) return;
-      if (!isNotificationForUser(item, currentUser, currentRole)) {
+      const isAllowed = isBackendSource
+        ? isBackendNotificationForUser(item, currentUser)
+        : isNotificationForUser(item, currentUser, currentRole);
+      if (!isAllowed) {
         return;
       }
       const notifItem: NotificationItem = {
@@ -85,12 +88,12 @@ export const RealtimeNotificationToast: React.FC<RealtimeNotificationToastProps>
     };
 
     const unsubscribe = notificationWsClient.subscribeListener((item: NotificationItem) => {
-      handleItem(item);
+      handleItem(item, true);
     });
 
     const handleCustom = (e: any) => {
       if (e.detail) {
-        handleItem(e.detail);
+        handleItem(e.detail, false);
       }
     };
     window.addEventListener('secondlife_notification', handleCustom);
@@ -101,7 +104,7 @@ export const RealtimeNotificationToast: React.FC<RealtimeNotificationToastProps>
         try {
           const list: NotificationItem[] = JSON.parse(e.newValue);
           if (Array.isArray(list) && list.length > 0) {
-            handleItem(list[0]);
+            handleItem(list[0], false);
           }
         } catch {}
       }

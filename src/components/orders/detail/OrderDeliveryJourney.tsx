@@ -167,7 +167,7 @@ export function OrderDeliveryJourney({
                       {directOutboundShipment?.status === 'COMPLETED' || detailModalOrder.backendStatus === 'DELIVERED'
                         ? 'Đã giao hàng thành công đến người mua'
                         : directOutboundShipment?.status === 'IN_TRANSIT' || detailModalOrder.backendStatus === 'SHIPPED'
-                          ? 'Tài xế Lalamove đang trên đường giao hàng'
+                          ? 'Tài xế giao hàng đang trên đường giao hàng'
                           : !isDirectSellerConfirmed
                             ? (lang === 'vi' ? 'Đang chờ người bán xác nhận đơn hàng trước khi tạo vận đơn' : 'Awaiting seller order confirmation')
                             : detailModalOrder.shippingLegs[0]?.timeline[detailModalOrder.shippingLegs[0].timeline.length - 1]?.description || ''}
@@ -186,7 +186,7 @@ export function OrderDeliveryJourney({
                         className="text-[11px] text-blue-700 hover:text-blue-900 font-bold underline cursor-pointer flex items-center gap-1"
                       >
                         <Truck className="w-3.5 h-3.5 text-blue-600" />
-                        {lang === 'vi' ? 'Xem hành trình Lalamove' : 'Track Lalamove'}
+                        {lang === 'vi' ? 'Xem hành trình giao hàng' : 'Track delivery'}
                       </button>
                     )}
                     {!isDirectCancelled && isDirectSellerConfirmed && isOrderSeller(detailModalOrder) &&
@@ -196,7 +196,7 @@ export function OrderDeliveryJourney({
                             if (detailModalOrder.escrowStatus === 'AWAITING_PAYMENT') {
                               setInspectionActionNotice(
                                 lang === 'vi'
-                                  ? 'Đơn hàng đang chờ người mua nộp tiền ký quỹ Escrow. Chỉ có thể phát lệnh gọi bưu tá Lalamove sau khi tiền đã được giữ trong Escrow.'
+                                  ? 'Đơn hàng đang chờ người mua nộp tiền ký quỹ Escrow. Chỉ có thể phát lệnh gọi bưu tá giao hàng sau khi tiền đã được giữ trong Escrow.'
                                   : 'Order is awaiting buyer escrow deposit before driver dispatch.'
                               );
                               setTimeout(() => setInspectionActionNotice(null), 5000);
@@ -250,10 +250,10 @@ export function OrderDeliveryJourney({
                         {directReturnShipment.status === 'DELIVERED'
                           ? 'Đã giao lại kiện hàng cho người bán thành công'
                           : directReturnShipment.status === 'IN_TRANSIT' || directReturnShipment.status === 'DELIVERING'
-                            ? 'Tài xế Lalamove đang trên đường giao trả về người bán'
+                            ? 'Tài xế giao hàng đang trên đường giao trả về người bán'
                             : directReturnShipment.status === 'PICKED_UP'
                               ? 'Tài xế đã nhận kiện hàng từ người mua'
-                              : 'Đang điều phối tài xế Lalamove đến lấy hàng hoàn'}
+                              : 'Đang điều phối tài xế giao hàng đến lấy hàng hoàn'}
                       </span> */}
                       <button
                         type="button"
@@ -858,9 +858,9 @@ export function OrderDeliveryJourney({
                       {isModalCompletedOrReleased
                         ? 'Giao dịch đã hoàn tất thành công. Người mua đã nhận hàng và tiền hàng đã được giải ngân về ví người bán.'
                         : atHomeDeliveryCompleted
-                          ? 'Kiện hàng đã được tài xế Lalamove giao thành công tới người mua (Giai đoạn đối soát 48 giờ).'
+                          ? 'Kiện hàng đã được tài xế giao hàng giao thành công tới người mua (Giai đoạn đối soát 48 giờ).'
                           : modalDirectShipment?.orderCode
-                            ? `Đã tạo vận đơn Lalamove (#${modalDirectShipment.orderCode}).`
+                            ? `Đã tạo vận đơn vận chuyển (#${modalDirectShipment.orderCode}).`
                             : isModalInspFailed
                               ? 'Sản phẩm không đạt chuẩn kiểm định. Đơn hàng dừng lại tại nhà người bán, không phát hàng cho người mua.'
                               : isModalRejected
@@ -921,7 +921,7 @@ export function OrderDeliveryJourney({
                                   ? (lang === 'vi' ? '' : 'Pending approval')
                                   : isOrderSellerConfirmed(detailModalOrder)
                                     ? (lang === 'vi' ? 'Đang chuẩn bị điều phối vận chuyển' : 'Preparing dispatch')
-                                    : (lang === 'vi' ? 'Chưa tạo vận đơn Lalamove' : 'Pending courier')
+                                    : (lang === 'vi' ? 'Chưa tạo vận đơn' : 'Pending courier')
                           )}
                         </span>
                       )}
@@ -971,14 +971,14 @@ export function OrderDeliveryJourney({
                         : 'Order was cancelled. Inspection and shipment to Hub have ended.')
                       : isModalWaitingFeePayment
                         ? (lang === 'vi'
-                          ? 'Đang chờ các bên nộp phí kiểm định. Vận đơn Lalamove Chặng 1 sẽ được điều phối sau khi hoàn tất nộp phí.'
+                          ? 'Đang chờ các bên nộp phí kiểm định. Vận đơn Chặng 1 sẽ được điều phối sau khi hoàn tất nộp phí.'
                           : 'Awaiting fee payment. Leg 1 courier dispatch will be arranged once all fees are settled.')
                         : isModalWaitingSellerApproval || isModalWaitingBuyerApproval
                           ? (lang === 'vi'
                             ? 'Đang chờ xác nhận yêu cầu kiểm định từ các bên.'
                             : 'Awaiting approval from parties.')
                           : (detailModalOrder.shippingLegs[0]?.timeline[detailModalOrder.shippingLegs[0].timeline.length - 1]?.description ||
-                            (lang === 'vi' ? '' : 'Hub inspection shipment created. Awaiting Lalamove pickup.'))}
+                            (lang === 'vi' ? '' : 'Hub inspection shipment created. Awaiting driver pickup.'))}
                   </span>
                 </div>
               </div>

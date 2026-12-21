@@ -240,14 +240,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   }, [initialOrders]);
 
-  useEffect(() => {
-    adminService.getAdminUsers({ page: 0, size: 20 })
+  const filterNonDeletedUsers = (items: UserAdminResponseDto[]) =>
+    items.filter((u) => String(u.accountStatus || '').toUpperCase() !== 'DELETED');
+
+  const refreshBackendUsers = () =>
+    adminService.getAdminUsers({ page: 0, size: 100 })
       .then(res => {
-        if (res && res.items && res.items.length > 0) {
-          setBackendUsers(res.items);
+        if (res && res.items) {
+          setBackendUsers(filterNonDeletedUsers(res.items));
         }
       })
       .catch(() => { });
+
+  useEffect(() => {
+    void refreshBackendUsers();
 
     adminService.getSellerVerifications({ page: 0, size: 20 })
       .then(res => {
@@ -589,9 +595,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setUserRoleSelected([...(res?.roleCodes || userRoleSelected)]);
       setUserRoleEffectivePerms(res?.permissionCodes || []);
       // Cập nhật lại danh sách users hiển thị
-      adminService.getAdminUsers({ page: 0, size: 20 })
-        .then(u => { if (u?.items) setBackendUsers(u.items); })
-        .catch(() => { });
+      void refreshBackendUsers();
     } catch (err: any) {
       if (err?.message?.includes('409') || err?.status === 409) {
         triggerNotice('Xung đột dữ liệu (HTTP 409): Vai trò của người dùng đã thay đổi trước đó. Đang tải lại...');
@@ -1073,8 +1077,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         reason: 'Thay đổi trạng thái bởi Admin'
       });
       triggerNotice(`Đã chuyển trạng thái tài khoản thành ${nextStatus}.`);
-      const res = await adminService.getAdminUsers({ page: 0, size: 20 });
-      if (res?.items) setBackendUsers(res.items);
+      await refreshBackendUsers();
     } catch (err: any) {
       dialogService.error(err.message || 'Cập nhật trạng thái người dùng thất bại', 'Lỗi cập nhật');
     }
@@ -1261,7 +1264,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       id: 'customers' as AdminTab,
       label: lang === 'vi' ? 'QUẢN LÝ NGƯỜI DÙNG' : 'CUSTOMERS',
       icon: Users,
-      badge: backendUsers.length || null
+      badge: filterNonDeletedUsers(backendUsers).length || null
     },
     {
       id: 'hubs' as AdminTab,
@@ -2243,7 +2246,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           {/* TAB: CUSTOMERS (QUẢN LÝ KHÁCH HÀNG & NGƯỜI DÙNG)        */}
           {/* ======================================================== */}
           {activeTab === 'customers' && (() => {
-            const filteredBackendUsers = backendUsers.filter((u) =>
+            const visibleBackendUsers = filterNonDeletedUsers(backendUsers);
+            const filteredBackendUsers = visibleBackendUsers.filter((u) =>
               !userSearchTerm ||
               u.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
               (u.fullName && u.fullName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
@@ -2254,7 +2258,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-100">
                   <div className="shrink-0">
                     <h3 className="text-sm font-bold text-slate-900 uppercase">
-                      Danh sách khách hàng & tài khoản hoạt động ({backendUsers.length || 44} Thành viên)
+                      Danh sách khách hàng & tài khoản hoạt động ({visibleBackendUsers.length} Thành viên)
                     </h3>
                     <p className="text-xs text-slate-500">
                       Quản lý danh tính người mua, người bán đã xác thực căn cước & bảo chứng tài chính
@@ -2285,7 +2289,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {backendUsers.length > 0 ? (
+                      {visibleBackendUsers.length > 0 ? (
                         filteredBackendUsers.map((user, i) => (
                           <tr key={user.id || i} className="hover:bg-slate-50/70 transition">
                             <td className="py-3 px-3 max-w-[240px]">
@@ -2393,7 +2397,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                   <span>
                     Hiển thị <strong className="text-slate-900 font-mono">{filteredBackendUsers.length}</strong> / tổng số{' '}
-                    <strong className="text-slate-900 font-mono">{backendUsers.length}</strong> thành viên
+                    <strong className="text-slate-900 font-mono">{visibleBackendUsers.length}</strong> thành viên
                   </span>
                 </div>
               </div>
@@ -2534,7 +2538,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           </span>
                         </div>
                         <div className="p-2 rounded bg-slate-50 col-span-2">
-                          <span className="text-[10px] text-slate-400 block">Vận chuyển Lalamove</span>
+                          <span className="text-[10px] text-slate-400 block">Đơn vị vận chuyển</span>
                           <span className={`text-[11px] block font-bold ${hub.shippingAddressConfigured !== false ? 'text-blue-700' : 'text-amber-700'}`}>
                             {hub.shippingAddressConfigured !== false ? 'Sẵn sàng kết nối' : 'Cần cập nhật kho'}
                           </span>

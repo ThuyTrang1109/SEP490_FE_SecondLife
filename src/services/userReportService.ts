@@ -73,6 +73,7 @@ export interface SellerOrderDisputeDetailDto {
   sellerResponseDeadlineAt?: string | null;
   sellerRespondedAt?: string | null;
   createdAt?: string;
+  buyerSupplements?: ReportSubmissionResponse[];
 }
 
 export interface SellerOrderDisputeDto {
@@ -92,6 +93,7 @@ export interface SellerOrderDisputeDto {
   resolvedAt?: string | null;
   description?: string;
   evidenceUrls?: string[];
+  buyerSupplements?: ReportSubmissionResponse[];
   returnShipmentId?: string | null;
   returnShipment?: any;
 }
@@ -107,6 +109,7 @@ export interface UserReportResponseDto {
   reasonCode: ReportReasonCode;
   description: string;
   evidenceUrls: string[];
+  buyerSupplements?: ReportSubmissionResponse[];
   status: ReportStatus;
   reviewerId?: string | null;
   resolutionAction?: 'NONE' | 'RETURN_AND_REFUND' | null;
@@ -238,6 +241,7 @@ export const userReportService = {
             reasonCode: sellerDetail.reasonCode,
             description: sellerDetail.description,
             evidenceUrls: sellerDetail.buyerEvidenceUrls || [],
+            buyerSupplements: sellerDetail.buyerSupplements || [],
             status: sellerDetail.status || 'OPEN',
             responsibleParty: sellerDetail.responsibleParty,
             decisionReason: sellerDetail.decisionReason,

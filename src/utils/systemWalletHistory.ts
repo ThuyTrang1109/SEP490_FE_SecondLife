@@ -19,7 +19,7 @@ const transactionLabels: Record<string, string> = {
   INSPECTION_RETURN_SHIPPING: 'Cước trả hàng kiểm định',
   PACKAGE_REVENUE: 'Doanh thu bán gói',
   CREDIT_PURCHASE_REVENUE: 'Doanh thu mua lẻ credit',
-  LALAMOVE_SETTLEMENT: 'Quyết toán Lalamove',
+  LALAMOVE_SETTLEMENT: 'Quyết toán vận chuyển',
 };
 
 export function parseMoneyString(valStr: string): number {
@@ -123,12 +123,12 @@ export function toSystemWalletHistoryItem(transaction: SystemWalletTransaction) 
   const deltaAction = transaction.deltaAction ?? (ledgerDelta > 0 ? 'PLUS' : ledgerDelta < 0 ? 'MINUS' : 'ZERO');
   const signedDelta = deltaAction === 'PLUS' ? totalDelta : deltaAction === 'MINUS' ? -totalDelta : 0;
   const typeLabel = isCommission ? 'Hoa hồng sàn'
-    : isCarrierPayout ? 'Quyết toán Lalamove'
+    : isCarrierPayout ? 'Quyết toán vận chuyển'
       : fundCategory === 'HUB_PAYOUT' ? 'Thanh toán ví trung tâm kiểm định' : transactionLabels[type] ?? type;
 
   const breakdownItems: SystemWalletBreakdownItem[] = [];
   if (isCarrierPayout && shippingDelta !== 0) {
-    breakdownItems.push({ label: 'Quyết toán trả Lalamove', delta: shippingDelta });
+    breakdownItems.push({ label: 'Quyết toán trả đơn vị vận chuyển', delta: shippingDelta });
   } else {
     if (sellerPayout) {
       breakdownItems.push({ label: 'Thực trả người bán', delta: -sellerPayout });

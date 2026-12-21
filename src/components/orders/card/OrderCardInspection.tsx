@@ -420,14 +420,14 @@ export function OrderCardInspection({
                               ) : deliveryStage === 'in_transit' ? (
                                 <p className="text-[11px] text-emerald-800 font-semibold bg-emerald-100/60 p-2 rounded-lg border border-emerald-200">
                                   {lang === 'vi'
-                                    ? 'Tài xế Lalamove đã lấy hàng và đang giao đến người mua.'
-                                    : 'The Lalamove driver has picked up the parcel and is delivering it to the buyer.'}
+                                    ? 'Tài xế đơn vị vận chuyển đã lấy hàng và đang giao đến người mua.'
+                                    : 'The delivery driver has picked up the parcel and is delivering it to the buyer.'}
                                 </p>
                               ) : deliveryStage === 'awaiting_pickup' ? (
                                 <p className="text-[11px] text-emerald-800 font-semibold bg-emerald-100/60 p-2 rounded-lg border border-emerald-200">
                                   {lang === 'vi'
-                                    ? 'Đã tạo vận đơn thành công. Vui lòng bàn giao kiện hàng cho tài xế Lalamove khi tài xế đến nhận.'
-                                    : 'Lalamove shipment created successfully. Please keep the tamper seal intact and hand over the parcel to the Lalamove driver upon arrival.'}
+                                    ? 'Đã tạo vận đơn thành công. Vui lòng bàn giao kiện hàng cho tài xế giao hàng khi tài xế đến nhận.'
+                                    : 'Shipment created successfully. Please keep the tamper seal intact and hand over the parcel to the driver upon arrival.'}
                                 </p>
                               ) : (
                                 <p className="text-[11px] text-emerald-800 font-semibold bg-emerald-100/60 p-2 rounded-lg border border-emerald-200">

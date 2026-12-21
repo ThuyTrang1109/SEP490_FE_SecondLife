@@ -156,6 +156,29 @@ export function isNotificationForUser(
 }
 
 /**
+ * Kiểm tra thông báo trả về trực tiếp từ Backend REST / STOMP /user/queue/notifications.
+ * Các thông báo này đã được backend lọc theo phiên đăng nhập, nhưng DTO không trả recipientId/recipientRole.
+ */
+export function isBackendNotificationForUser(
+  item: NotificationItem | null | undefined,
+  currentUser: UserProfile | null | undefined
+): boolean {
+  if (!item || !currentUser) return false;
+
+  const targetId = item.recipientId || item.userId;
+  if (!targetId) return true;
+
+  const currentUserId = String(currentUser.id || '');
+  if (String(targetId) === currentUserId) return true;
+
+  const currentUserEmail = (currentUser.email || '').trim().toLowerCase();
+  const itemRecipientEmail = String((item as any)?.recipientEmail || (item as any)?.sellerEmail || '')
+    .trim()
+    .toLowerCase();
+  return Boolean(currentUserEmail && itemRecipientEmail && currentUserEmail === itemRecipientEmail);
+}
+
+/**
  * Lấy danh sách thông báo cục bộ chỉ thuộc về người dùng hiện tại
  */
 export function getScopedLocalNotifications(

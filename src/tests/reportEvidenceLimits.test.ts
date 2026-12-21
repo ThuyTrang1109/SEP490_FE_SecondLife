@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateReportEvidenceFiles } from '../utils/reportEvidenceLimits';
+import {
+  REPORT_RESPONSE_MAX_SUBMISSIONS,
+  countTotalReportSubmissions,
+  hasReachedReportResponseLimit,
+  validateReportEvidenceFiles,
+} from '../utils/reportEvidenceLimits';
 
 const image = (size: number) => new File([new Uint8Array(size)], 'package.jpg', { type: 'image/jpeg' });
 const video = (size: number) => new File([new Uint8Array(size)], 'packing.mp4', { type: 'video/mp4' });
@@ -44,4 +49,19 @@ test('evidence accepts video below 90 seconds and rejects video at 90 seconds', 
   duration = 90;
   await assert.rejects(validateReportEvidenceFiles([evidence], 4, true), /packing\.mp4.*ngắn hơn 90 giây/);
   await assert.rejects(validateReportEvidenceFiles([movWithoutMimeType], 4, true), /packing\.MOV.*ngắn hơn 90 giây/);
+});
+
+test('report response supplemental limit counts total submissions (buyer includes initial report)', () => {
+  assert.equal(REPORT_RESPONSE_MAX_SUBMISSIONS, 3);
+  // Buyer: 1 initial report + up to 2 supplemental submissions = 3 total
+  assert.equal(countTotalReportSubmissions(0, true), 1);
+  assert.equal(countTotalReportSubmissions(1, true), 2);
+  assert.equal(countTotalReportSubmissions(2, true), 3);
+  assert.equal(hasReachedReportResponseLimit(0, true), false);
+  assert.equal(hasReachedReportResponseLimit(1, true), false);
+  assert.equal(hasReachedReportResponseLimit(2, true), true);
+  // Seller: no initial report, up to 3 responses = 3 total
+  assert.equal(countTotalReportSubmissions(2, false), 2);
+  assert.equal(hasReachedReportResponseLimit(2, false), false);
+  assert.equal(hasReachedReportResponseLimit(3, false), true);
 });

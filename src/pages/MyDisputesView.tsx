@@ -38,8 +38,14 @@ import { observeResourceChanges } from '../services/observeResourceChanges';
 import { formatVND } from '../utils/translations';
 import { formatDisputeDateTime } from '../utils/orders/orderDispute';
 import {
+  REPORT_RESPONSE_MAX_SUBMISSIONS,
+  countTotalReportSubmissions,
+  hasReachedReportResponseLimit,
+} from '../utils/reportEvidenceLimits';
+import {
   userReportService,
   UserReportResponseDto,
+  ReportSubmissionResponse,
   ReportStatus,
   ReportReasonCode,
   ResponsibleParty
@@ -109,7 +115,9 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [detailRefresh, setDetailRefresh] = useState(0);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailResponses, setDetailResponses] = useState<ReportSubmissionResponse[]>([]);
   const [returnShipment, setReturnShipment] = useState<ShipmentBackend | null>(null);
   const [showResponse, setShowResponse] = useState(false);
   const [preview, setPreview] = useState<EvidenceView | null>(null);
@@ -124,17 +132,32 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
     if (!detailId) return;
     let active = true;
     setDetailError(null);
-    userReportService.getReportById(detailId).then(async (report) => {
-      if (!active) return;
-      setSelectedReport(report);
-      if (report.orderId && report.returnShipmentId && !report.refundedAt) {
-        const shipments = await shippingService.getOrderShipments(report.orderId);
-        if (active) setReturnShipment(shipments.find((item) =>
-          item.leg === 'BUYER_TO_SELLER' && item.shipmentId === report.returnShipmentId) ?? null);
-      }
-    }).catch((error: unknown) => {
-      if (active) setDetailError(error instanceof Error ? error.message : 'Không tải được thông tin khiếu nại.');
-    });
+    setDetailLoading(true);
+
+    Promise.all([
+      userReportService.getReportById(detailId),
+      userReportService.getReportResponses(detailId, 0, 50).catch(() => null),
+    ])
+      .then(async ([report, responsesPage]) => {
+        if (!active) return;
+        setSelectedReport(report);
+        setDetailResponses(responsesPage?.items ?? []);
+        setReports((prev) => prev.map((item) => (item.id === report.id ? { ...item, ...report } : item)));
+        if (report.orderId && report.returnShipmentId && !report.refundedAt) {
+          const shipments = await shippingService.getOrderShipments(report.orderId);
+          if (active) {
+            setReturnShipment(
+              shipments.find((item) => item.leg === 'BUYER_TO_SELLER' && item.shipmentId === report.returnShipmentId) ?? null
+            );
+          }
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setDetailError(error instanceof Error ? error.message : 'Không tải được thông tin khiếu nại.');
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
+      });
     return () => { active = false; };
   }, [detailId, detailRefresh]);
 
@@ -168,6 +191,7 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
   const closeDetail = () => {
     setDetailId(null);
     setSelectedReport(null);
+    setDetailResponses([]);
     setReturnShipment(null);
     setShowResponse(false);
     if (initialReportId) onCloseReport?.();
@@ -197,7 +221,18 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
       } else {
         const res = await userReportService.getMyReports(0, 50);
         const items = res?.items || [];
-        setReports(items);
+        const enriched = await Promise.all(
+          items.map(async (item) => {
+            if (!item.orderId) return item;
+            try {
+              const respPage = await userReportService.getReportResponses(item.id, 0, 50);
+              return { ...item, buyerSupplements: respPage.items || [] };
+            } catch {
+              return item;
+            }
+          })
+        );
+        setReports(enriched);
       }
     } catch (err: any) {
       console.error('[MyDisputesView] Failed to fetch reports:', err);
@@ -690,28 +725,35 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
                           "{report.description}"
                         </p>
 
-                        {/* Evidence Photo / Video Thumbnails */}
-                        {report.evidenceUrls && report.evidenceUrls.length > 0 && (
-                          <div className="space-y-2 pt-1.5">
-                            <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
-                              <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
-                              <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
-                              <span className="text-[10px] text-slate-400 font-normal">
-                                ({report.evidenceUrls.length} {lang === 'vi' ? 'tệp ảnh/video' : 'media files'})
-                              </span>
+                        {/* Evidence Photo / Video Thumbnails (initial + buyer supplements merged cleanly) */}
+                        {(() => {
+                          const allMediaUrls = [
+                            ...(report.evidenceUrls || []),
+                            ...(report.buyerSupplements || []).flatMap((s) => s.evidenceUrls || []),
+                          ];
+                          if (allMediaUrls.length === 0) return null;
+                          return (
+                            <div className="space-y-2 pt-1.5">
+                              <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                                <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                                <span>{lang === 'vi' ? 'Bằng chứng đã cung cấp' : 'Uploaded evidence'}</span>
+                                <span className="text-[10px] text-slate-400 font-normal">
+                                  ({allMediaUrls.length} {lang === 'vi' ? 'tệp ảnh/video' : 'media files'})
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
+                                {allMediaUrls.map((url, idx) => (
+                                  <DisputeEvidenceMediaItem
+                                    key={`${url}-${idx}`}
+                                    url={url}
+                                    idx={idx}
+                                    onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
+                                  />
+                                ))}
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2.5 flex-wrap pt-0.5">
-                              {report.evidenceUrls.map((url, idx) => (
-                                <DisputeEvidenceMediaItem
-                                  key={`${url}-${idx}`}
-                                  url={url}
-                                  idx={idx}
-                                  onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
 
                       {/* Arbitration Resolution Column */}
@@ -771,7 +813,7 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
                         </div>
 
                         <button
-                          onClick={() => { setReturnShipment(null); setSelectedReport(report); setDetailId(report.id); }}
+                          onClick={() => { setReturnShipment(null); setDetailResponses([]); setSelectedReport(report); setDetailId(report.id); }}
                           className="w-full py-1.5 px-3 bg-white hover:bg-slate-50 text-[#24263e] border border-slate-300 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <span>{lang === 'vi' ? 'Xem toàn bộ tiến trình' : 'View Full Timeline'}</span>
@@ -917,6 +959,46 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
                         </div>
                       </div>
                     )}
+
+                    {/* Bằng chứng & nội dung bổ sung của người mua */}
+                    {detailResponses.length > 0 && (
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/70 space-y-2">
+                        <div className="text-[11px] font-bold text-blue-800 flex items-center gap-1.5">
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>
+                            {lang === 'vi'
+                              ? `Bổ sung bằng chứng (${detailResponses.length})`
+                              : `Supplemental Evidence (${detailResponses.length})`}
+                          </span>
+                        </div>
+                        {detailResponses.map((resp, respIdx) => (
+                          <div
+                            key={resp.id || `resp-${respIdx}`}
+                            className="p-2.5 rounded-lg bg-blue-50/70 border border-blue-200/70 space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                              <span className="font-bold text-blue-900">Lần bổ sung #{respIdx + 1}</span>
+                              <span>{new Date(resp.createdAt).toLocaleString('vi-VN')}</span>
+                            </div>
+                            {resp.description && (
+                              <p className="text-xs text-slate-700 whitespace-pre-wrap">"{resp.description}"</p>
+                            )}
+                            {resp.evidenceUrls && resp.evidenceUrls.length > 0 && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {resp.evidenceUrls.map((url, idx) => (
+                                  <DisputeEvidenceMediaItem
+                                    key={`resp-ev-${resp.id}-${url}-${idx}`}
+                                    url={url}
+                                    idx={idx}
+                                    onOpen={(view) => setPreview({ kind: view.kind, src: view.src, dispose: view.dispose || (() => { }) })}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Step 2: In Review */}
@@ -952,7 +1034,7 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
                       3
                     </div>
                     <div className="text-xs font-black text-[#24263e]">
-                      {lang === 'vi' ? 'Phán quyết trọng tài cuối cùng' : 'Final Arbitration Decision'}
+                      {lang === 'vi' ? 'Quyết định cuối cùng' : 'Final Arbitration Decision'}
                     </div>
                     {selectedReport.resolvedAt ? (
                       <div className="mt-1.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
@@ -999,17 +1081,46 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
                 </section>
               )}
 
-              {selectedReport.orderId && selectedReport.status === 'OPEN' && (
-                <button type="button" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold"
-                  onClick={() => setShowResponse(true)}>
-                  Bổ sung bằng chứng
-                </button>
-              )}
+              {selectedReport.orderId && selectedReport.status === 'OPEN' && (() => {
+                const buyerSupplementCount = detailResponses.filter(
+                  (item) => item.authorRole !== 'SELLER' && item.authorRole !== 'STAFF'
+                ).length;
+                const totalBuyerSubmissions = countTotalReportSubmissions(buyerSupplementCount, true);
+                const reachedSupplementLimit = hasReachedReportResponseLimit(buyerSupplementCount, true);
+                return (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={reachedSupplementLimit}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={() => setShowResponse(true)}
+                    >
+                      Bổ sung bằng chứng ({totalBuyerSubmissions}/{REPORT_RESPONSE_MAX_SUBMISSIONS})
+                    </button>
+                    {reachedSupplementLimit && (
+                      <span className="text-[11px] font-medium text-amber-800">
+                        Đã đạt giới hạn tối đa {REPORT_RESPONSE_MAX_SUBMISSIONS}/{REPORT_RESPONSE_MAX_SUBMISSIONS} lần (1 lần khiếu nại ban đầu + {REPORT_RESPONSE_MAX_SUBMISSIONS - 1} lần bổ sung).
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Modal Footer - Khóa cứng ở đáy */}
             <div className="p-4 bg-slate-50 border-t border-gray-100 flex justify-end gap-2 shrink-0 select-none z-20">
-              <button onClick={() => setDetailRefresh((value) => value + 1)} className="rounded-xl border px-3 py-2 text-xs font-bold">Làm mới</button>
+              <button
+                type="button"
+                disabled={detailLoading}
+                onClick={() => {
+                  setDetailRefresh((value) => value + 1);
+                  void fetchReports(true);
+                }}
+                className="rounded-xl border border-slate-300 bg-white hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${detailLoading ? 'animate-spin' : ''}`} />
+                <span>{detailLoading ? 'Đang tải...' : 'Làm mới'}</span>
+              </button>
               <button
                 onClick={closeDetail}
                 className="px-4 py-2 bg-[#24263e] hover:bg-black text-white rounded-xl text-xs font-bold transition cursor-pointer"
@@ -1026,7 +1137,10 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
         <SellerDisputeResponseModal isOpen reportId={selectedReport.id} orderId={selectedReport.orderId}
           participant="buyer" onClose={() => setShowResponse(false)}
           responseState={selectedReport.status === 'OPEN' ? 'available' : 'closed'}
-          onSuccess={() => setDetailRefresh((value) => value + 1)} />
+          onSuccess={() => {
+            setDetailRefresh((value) => value + 1);
+            void fetchReports(true);
+          }} />
       )}
 
       {typeof document !== 'undefined' && preview && createPortal(

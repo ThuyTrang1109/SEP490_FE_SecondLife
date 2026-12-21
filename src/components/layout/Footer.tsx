@@ -34,7 +34,7 @@ const features = [
     icon: Truck,
     style: 'bg-amber-500/15 text-amber-300',
     title: { vi: 'Giao nhận tận nơi', en: 'Door-to-door delivery' },
-    description: { vi: 'Vận chuyển qua Lalamove', en: 'Delivery via Lalamove' },
+    description: { vi: 'Vận chuyển nhanh toàn trình', en: 'Tracked courier delivery' },
   },
   {
     icon: Sparkles,
@@ -176,7 +176,7 @@ export const Footer: React.FC<FooterProps> = ({ lang = 'vi', onOpenPolicy }) => 
             <div>
               <h2 className="mb-2 text-sm font-bold">{lang === 'vi' ? 'Thanh toán và vận chuyển' : 'Payments and delivery'}</h2>
               <ul className="flex flex-wrap gap-1.5">
-                {['VietQR', 'Escrow', 'Lalamove'].map((label) => (
+                {['VietQR', 'Escrow', 'Đơn vị vận chuyển'].map((label) => (
                   <li key={label} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs font-medium text-white/75">
                     {label}
                   </li>

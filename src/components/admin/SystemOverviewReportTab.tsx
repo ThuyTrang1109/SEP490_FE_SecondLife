@@ -455,8 +455,13 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
       }
 
       if (usersRes.status === 'fulfilled' && usersRes.value && usersRes.value.items.length > 0) {
-        setUsers(usersRes.value.items);
-        setTotalUsersElements(usersRes.value.totalElements);
+        const nonDeletedUsers = usersRes.value.items.filter((u) => String(u.accountStatus || '').toUpperCase() !== 'DELETED');
+        setUsers(nonDeletedUsers);
+        setTotalUsersElements(
+          nonDeletedUsers.length < usersRes.value.items.length
+            ? nonDeletedUsers.length
+            : usersRes.value.totalElements
+        );
       }
 
       if (verifRes.status === 'fulfilled' && verifRes.value && verifRes.value.items.length > 0) {
@@ -860,7 +865,7 @@ export const SystemOverviewReportTab: React.FC<SystemOverviewReportTabProps> = (
   // 5. REAL USERS, eKYC & LISTINGS ANALYTICS FROM DATABASE
   // ============================================================================
   const userAndListingAnalytics = useMemo(() => {
-    const filteredUsers = users.filter((u) => isWithinDateRange(u.createdAt));
+    const filteredUsers = users.filter((u) => String(u.accountStatus || '').toUpperCase() !== 'DELETED' && isWithinDateRange(u.createdAt));
 
     const totalUsers = allTime && totalUsersElements > filteredUsers.length ? totalUsersElements : filteredUsers.length;
     const activeUsers = filteredUsers.filter((u) => u.accountStatus === 'ACTIVE').length;

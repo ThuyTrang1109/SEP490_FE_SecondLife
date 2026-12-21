@@ -1663,7 +1663,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
             </div>
 
             {returnShipment.deliveredAt && <p className="text-xs">Giao hoàn lúc {new Date(returnShipment.deliveredAt).toLocaleString('vi-VN')}</p>}
-            {returnShipment.shareLink && <a href={returnShipment.shareLink} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-700 hover:underline">Theo dõi trên Lalamove</a>}
+            {returnShipment.shareLink && <a href={returnShipment.shareLink} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-700 hover:underline">Theo dõi đơn vị vận chuyển</a>}
             <p className="text-xs text-amber-900">{getReturnReserveMessage(returnReserveFee, returnShipment)}</p>
           </div>
         )}
@@ -1698,7 +1698,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                       {returnFee.actualFee != null
                         ? 'Đã chốt cước thực tế sau khi hoàn hàng.'
                         : returnFee.quotedFee != null
-                          ? 'Đang thu bù theo báo giá chuyến hoàn Lalamove.'
+                          ? 'Đang thu bù theo báo giá chuyến hoàn trả.'
                           : 'Chuyến hoàn trước đó đã hủy; phần đã thu sẽ được cấn trừ khi đặt lại hoặc khi quyết toán.'}
                     </p>
                   </div>
@@ -2034,7 +2034,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                           : 'Bạn có 48 giờ để kiểm tra và đối soát thiết bị trước khi hệ thống tự động giải ngân cho người bán.')
                         : isAtHome
                           ? (isUserSeller
-                            ? 'Vui lòng đóng gói cẩn thận (giữ nguyên tem niêm phong) và bàn giao cho tài xế Lalamove giao tới người mua.'
+                            ? 'Vui lòng đóng gói cẩn thận (giữ nguyên tem niêm phong) và bàn giao cho tài xế giao hàng tới người mua.'
                             : 'Người bán đang đóng gói kiện hàng nguyên tem niêm phong để bàn giao tài xế giao thẳng đến bạn.')
                           : (isUserSeller
                             ? 'Trung tâm kiểm định đang chuẩn bị đóng gói và bàn giao bưu tá để phát đến người mua.'
@@ -2153,9 +2153,9 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                       : isInboundDelivered
                         ? 'Trung tâm kiểm định đã nhận kiện hàng từ đơn vị vận chuyển. Kỹ thuật viên sẽ tiếp nhận máy lên bàn đo kiểm và tiến hành thẩm định.'
                         : isInboundCancelled
-                          ? 'Chuyến xe giao máy đến trung tâm kiểm định đã bị hủy. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
+                          ? 'Chuyến xe giao máy đến trung tâm kiểm định đã bị hủy. Vui lòng bấm tạo lại vận đơn bên dưới.'
                           : isInboundFailed
-                            ? 'Chuyến xe Lalamove giao máy đến trung tâm kiểm định thất bại hoặc quá hạn nhận đơn. Vui lòng bấm tạo lại vận đơn Lalamove bên dưới.'
+                            ? 'Chuyến xe giao máy đến trung tâm kiểm định thất bại hoặc quá hạn nhận đơn. Vui lòng bấm tạo lại vận đơn bên dưới.'
                             : isShippingToCenter
                               ? 'Tài xế đang vận chuyển máy đến Trung tâm. KTV sẽ tiếp nhận ngay khi máy tới nơi.'
                               : isInspecting
@@ -2182,10 +2182,10 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                                 ? `Trung tâm kiểm định đã đề xuất thời gian mới: ${new Date(currentAppt?.counterScheduledAt || (inspectionDto as any)?.counterScheduledAt).toLocaleString('vi-VN')}. Vui lòng bấm Hẹn lại lịch khác nếu không phù hợp.`
                                                 : `Kỹ thuật viên SecondLife sẽ có mặt tại nhà bạn vào lúc ${new Date(currentAppt?.scheduledAt || inspectionDto?.appointmentScheduledAt!).toLocaleString('vi-VN')} để kiểm định thiết bị.`)
                                           : (buyerFeeShare === 0
-                                            ? 'Bạn (Người bán) đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'
+                                            ? 'Bạn (Người bán) đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo vận đơn để giao máy đến trung tâm kiểm định.'
                                             : sellerFeeShare === 0
-                                              ? 'Người mua đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'
-                                              : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Vui lòng đóng gói và tạo đơn Lalamove để giao máy đến trung tâm kiểm định.'))
+                                              ? 'Người mua đã nộp đủ 100% phí kiểm định. Vui lòng đóng gói và tạo vận đơn để giao máy đến trung tâm kiểm định.'
+                                              : 'Hai bên đã nộp đủ phí kiểm định (chia phí). Vui lòng đóng gói và tạo vận đơn để giao máy đến trung tâm kiểm định.'))
                                         : (isAtHome
                                           ? 'Hệ thống đang chuẩn bị xếp lịch kỹ thuật viên đến tận nhà bạn để kiểm định máy.'
                                           : 'Kỹ thuật viên đang chuẩn bị tiếp nhận đơn kiểm định trên hệ thống.')}
@@ -2212,7 +2212,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                   className="px-4 py-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white rounded-xl font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
                 >
                   <Truck className="w-3.5 h-3.5" />
-                  <span>{isInboundCancelled || isInboundFailed ? 'Tạo lại vận đơn Lalamove' : 'Đã gói hàng • Tạo đơn vận chuyển'}</span>
+                  <span>{isInboundCancelled || isInboundFailed ? 'Tạo lại vận đơn' : 'Đã gói hàng • Tạo đơn vận chuyển'}</span>
                 </button>
               )}
             </div>
@@ -3120,7 +3120,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
                                 : 'Đơn hàng đã hoàn tất thành công. Bạn đã nhận hàng và tiền hàng đã được giải ngân cho người bán.')
                               : (isUserSeller
                                 ? (isAtHome
-                                  ? 'Người mua đã thanh toán tiền mua sản phẩm. Vui lòng đóng gói cẩn thận và bàn giao cho tài xế Lalamove khi tài xế đến lấy hàng.'
+                                  ? 'Người mua đã thanh toán tiền mua sản phẩm. Vui lòng đóng gói cẩn thận và bàn giao cho tài xế giao hàng khi tài xế đến lấy hàng.'
                                   : 'Người mua đã thanh toán tiền mua sản phẩm. Trung tâm kiểm định đang chuẩn bị giao hàng đến người mua.')
                                 : 'Bạn đã hoàn tất thanh toán tiền sản phẩm (GĐ 2). Đơn hàng đang được điều phối vận chuyển đến bạn.')}
                           </p>
@@ -3927,7 +3927,7 @@ export const BuyerInspectionDecisionView: React.FC<BuyerInspectionDecisionViewPr
             }
             setAlertNotice({
               type: 'success',
-              message: 'Đã tạo vận đơn Lalamove thành công! Tài xế đang được điều phối đến lấy máy.'
+              message: 'Đã tạo vận đơn thành công! Tài xế đang được điều phối đến lấy máy.'
             });
           }}
           lang={lang}

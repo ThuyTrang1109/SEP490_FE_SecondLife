@@ -288,8 +288,8 @@ export const FUND_SOURCE_TRANSACTION_TYPE_LABELS: Record<FundSourceTransactionTy
   USER_WITHDRAWAL: 'Chi rút tiền ví',
   USER_DEPOSIT: 'Nạp tiền ví (SePay)',
   ORDER_BANK_PAYMENT: 'Thanh toán đơn qua NH',
-  LALAMOVE_PAYMENT: 'Thanh toán cước Lalamove',
-  LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp Lalamove',
+  LALAMOVE_PAYMENT: 'Thanh toán cước vận chuyển',
+  LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp vận chuyển',
   PROFIT_SWEEP_OUT: 'Kết chuyển lợi nhuận (Xuất nguồn)',
   PROFIT_SWEEP_IN: 'Kết chuyển lợi nhuận (Nhận TK vận hành)',
   OTHER_ADJUSTMENT: 'Điều chỉnh khác',
@@ -594,8 +594,8 @@ const TRACE_EVENT_CODE_VI: Record<string, string> = {
   USER_DEPOSIT: 'Nạp tiền ví (SePay)',
   ORDER_BANK_PAYMENT: 'Thanh toán đơn VietQR',
   USER_WITHDRAWAL: 'Chi rút tiền thủ công',
-  LALAMOVE_PAYMENT: 'Thanh toán cước Lalamove',
-  LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp Lalamove',
+  LALAMOVE_PAYMENT: 'Thanh toán cước vận chuyển',
+  LALAMOVE_TOPUP: 'Nạp ví doanh nghiệp vận chuyển',
   PROFIT_SWEEP_OUT: 'Kết chuyển lợi nhuận (Xuất nguồn)',
   PROFIT_SWEEP_IN: 'Kết chuyển lợi nhuận (Nhận TK vận hành)',
   OTHER_ADJUSTMENT: 'Điều chỉnh khác',
@@ -644,7 +644,7 @@ const TRACE_ACCOUNT_LABEL_VI: Record<string, string> = {
   USER_WALLET: 'Ví người dùng',
   NOT_RECORDED: 'Chưa ghi nhận nguồn',
   SEPAY: 'Cổng thanh toán SePay',
-  LALAMOVE: 'Lalamove Việt Nam',
+  LALAMOVE: 'Đơn vị vận chuyển',
 };
 
 const TRACE_ACTOR_ROLE_VI: Record<string, string> = {

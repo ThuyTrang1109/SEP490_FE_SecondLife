@@ -409,7 +409,7 @@ export function OrderCardActions({
                     setCreateShipmentOrder(ord);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:opacity-90 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap shrink-0"
-                  title={lang === 'vi' ? 'Tạo vận đơn Lalamove để tài xế đến lấy hàng' : 'Create Lalamove shipment'}
+                  title={lang === 'vi' ? 'Tạo vận đơn để tài xế đến lấy hàng' : 'Create shipment'}
                 >
                   <Truck className="w-3.5 h-3.5" />
                   <span>
@@ -429,10 +429,10 @@ export function OrderCardActions({
                     setTrackingOrder(ord);
                   }}
                   className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
-                  title={lang === 'vi' ? 'Theo dõi hành trình Lalamove' : 'Track Lalamove shipment'}
+                  title={lang === 'vi' ? 'Theo dõi hành trình giao hàng' : 'Track shipment'}
                 >
                   <Truck className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{lang === 'vi' ? 'Theo dõi Lalamove' : 'Lalamove Tracking'}</span>
+                  <span>{lang === 'vi' ? 'Theo dõi vận đơn' : 'Track Shipment'}</span>
                 </button>
               )}
 
@@ -445,7 +445,7 @@ export function OrderCardActions({
                     setCreateShipmentOrder(ord);
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:opacity-90 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm whitespace-nowrap shrink-0"
-                  title={lang === 'vi' ? 'Vận đơn trước đó đã bị hủy/từ chối. Bấm để tạo lại vận đơn Lalamove mới' : 'Previous shipment was cancelled/rejected. Click to rebook'}
+                  title={lang === 'vi' ? 'Vận đơn trước đó đã bị hủy/từ chối. Bấm để tạo lại vận đơn mới' : 'Previous shipment was cancelled/rejected. Click to rebook'}
                 >
                   <Truck className="w-3.5 h-3.5" />
                   <span>{lang === 'vi' ? 'Tạo lại vận đơn' : 'Rebook shipment'}</span>
@@ -488,7 +488,7 @@ export function OrderCardActions({
                       >
                         <Truck className="w-3.5 h-3.5" />
                         <span>
-                          {lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Lalamove Order'}
+                          {lang === 'vi' ? 'Đã gói hàng • Tạo đơn vận chuyển' : 'Packed • Create Shipment'}
                         </span>
                       </button>
                     )}
@@ -616,7 +616,7 @@ export function OrderCardActions({
                     className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap shrink-0"
                   >
                     <Truck className="w-3.5 h-3.5 text-blue-600" />
-                    <span>{lang === 'vi' ? 'Theo dõi Lalamove' : 'Lalamove Tracking'}</span>
+                    <span>{lang === 'vi' ? 'Theo dõi vận đơn' : 'Track Shipment'}</span>
                   </button>
                 )}
 

@@ -43,6 +43,7 @@ import { getPreListingHomeAppointmentStage, getPreListingHomeIntakeStage } from 
 import { formatInspectionFailureReason } from '../../utils/inspectionPurchase';
 import { notificationWsClient } from '../../services/notificationWsClient';
 import { getSellerPreListingInspections, pickPreferredPreListingOrder } from '../../services/orderFeedService';
+import { PackingEvidenceSection } from '../shipping/PackingEvidenceSection';
 
 function isSameMinuteSlot(dateStr: string, timeStr: string, isoTarget?: string | null): boolean {
   if (!dateStr || !timeStr || !isoTarget) return false;
@@ -139,7 +140,7 @@ function ShipmentStatusDetails({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-            {lang === 'vi' ? 'Mã vận đơn Lalamove:' : 'Lalamove Tracking Code:'}
+            {lang === 'vi' ? 'Mã vận đơn vận chuyển:' : 'Shipping Tracking Code:'}
           </span>
           <span className="font-mono font-black text-slate-900 text-xs bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
             {orderCode || (lang === 'vi' ? 'Chưa có mã' : 'No code')}
@@ -164,14 +165,14 @@ function ShipmentStatusDetails({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
         <span className="text-[11px] text-slate-500">
           {lang === 'vi'
-            ? 'Theo dõi trực tiếp lộ trình xe và lịch sử sự kiện Lalamove:'
+            ? 'Theo dõi trực tiếp lộ trình xe và lịch sử sự kiện vận chuyển:'
             : 'Track driver delivery progress in real-time:'}
         </span>
         <button
           type="button"
           onClick={onOpenTracking}
           className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-xs px-3.5 py-1.5 shadow-xs transition cursor-pointer"
-          title={lang === 'vi' ? 'Mở cửa sổ Quá trình giao hàng Lalamove' : 'Open Delivery Progress Tracking'}
+          title={lang === 'vi' ? 'Mở cửa sổ Quá trình giao hàng' : 'Open Delivery Progress Tracking'}
         >
           <Truck className="size-3.5 text-white" />
           <span>{lang === 'vi' ? 'Xem quá trình giao hàng' : 'View Delivery Progress'}</span>
@@ -277,7 +278,7 @@ function InspectionOrderFeeDetails({
             {isAtCenter ? (
               <>
                 <div className="flex items-center justify-between">
-                  <span>{vi ? '• Cước Lalamove chặng 1 (Kho người bán → Trung tâm kiểm định):' : '• Leg 1 Lalamove courier (to Hub):'}</span>
+                  <span>{vi ? '• Cước vận chuyển chặng 1 (Kho người bán → Trung tâm kiểm định):' : '• Leg 1 shipping courier (to Hub):'}</span>
                   <span className="font-bold text-slate-800">{formatVND(shippingFee)}</span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -396,6 +397,8 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
   const [shipmentLoadFailed, setShipmentLoadFailed] = useState(false);
   const [isBookingShipment, setIsBookingShipment] = useState(false);
   const [shipmentError, setShipmentError] = useState<string | null>(null);
+  const [packingEvidenceUrls, setPackingEvidenceUrls] = useState<string[]>([]);
+  const [isUploadingPackingEvidence, setIsUploadingPackingEvidence] = useState(false);
 
   // Lalamove Tracking Modal State (Ảnh 1)
   const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
@@ -993,14 +996,19 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
   // 6. AT_CENTER Shipment Tracking & Creation
   // ---------------------------------------------------------------------------
   const handleCreateInboundShipment = async () => {
-    if (!order) return;
+    if (!order || isUploadingPackingEvidence) return;
+    if (packingEvidenceUrls.length === 0) {
+      setShipmentError('Vui lòng tải lên ít nhất 1 video hoặc hình ảnh đóng gói trước khi tạo vận đơn.');
+      return;
+    }
     setIsBookingShipment(true);
     setShipmentError(null);
 
     try {
       await shippingService.createInspectionShipment(order.id, {
         leg: 'SELLER_TO_CENTER',
-        requestId: crypto.randomUUID()
+        requestId: crypto.randomUUID(),
+        packingEvidenceUrls,
       });
       await loadOrderShipments(order.id);
     } catch (err: any) {
@@ -1217,7 +1225,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 <div>
                   <h4 className="font-black text-sm text-slate-900">Tại trung tâm kiểm định</h4>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Gửi máy qua Lalamove tới Trung tâm kiểm định SecondLife. Trung tâm kiểm định chuyên sâu và gửi trả lại bạn.
+                    Gửi máy qua đơn vị vận chuyển tới Trung tâm kiểm định SecondLife. Trung tâm kiểm định chuyên sâu và gửi trả lại bạn.
                   </p>
                 </div>
               </button>
@@ -1437,7 +1445,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                     ) : (
                       <>
                         <div className="flex items-center justify-between text-slate-600">
-                          <span>Cước vận chuyển tới trung tâm (Lalamove):</span>
+                          <span>Cước vận chuyển tới trung tâm (Đơn vị vận chuyển):</span>
                           <span className="font-bold text-slate-900">{formatVND(shippingFee)}</span>
                         </div>
                         <div className="flex items-center justify-between text-slate-600">
@@ -1677,7 +1685,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                 <div className="space-y-2 border-t border-slate-200 pt-2">
                   <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                     <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                    Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
+                    Chặng 1 · Gửi hàng tới trung tâm kiểm định qua đơn vị vận chuyển
                   </h4>
 
                   {inboundShipment && (
@@ -1693,19 +1701,27 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   )}
                   {shipmentLoadNotice && <p className="text-slate-600">{shipmentLoadNotice}</p>}
                   {canBookInbound && (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-slate-600">
-                        {inboundShipment ? 'Bạn có thể tạo vận đơn mới.' : 'Chưa tạo vận đơn gửi hàng tới trung tâm kiểm định.'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleCreateInboundShipment}
+                    <div className="space-y-3 pt-1">
+                      <PackingEvidenceSection
+                        value={packingEvidenceUrls}
+                        onChange={setPackingEvidenceUrls}
+                        onUploadingChange={setIsUploadingPackingEvidence}
                         disabled={isBookingShipment}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 px-3.5 py-1.5 font-bold text-white transition disabled:opacity-60"
-                      >
-                        {isBookingShipment && <Loader2 className="size-3.5 animate-spin" />}
-                        <span>Gọi tài xế Lalamove</span>
-                      </button>
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-slate-600">
+                          {inboundShipment ? 'Bạn có thể tạo vận đơn mới.' : 'Chưa tạo vận đơn gửi hàng tới trung tâm kiểm định.'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCreateInboundShipment}
+                          disabled={isBookingShipment || isUploadingPackingEvidence || packingEvidenceUrls.length === 0}
+                          className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 px-3.5 py-1.5 font-bold text-white transition disabled:opacity-60"
+                        >
+                          {(isBookingShipment || isUploadingPackingEvidence) && <Loader2 className="size-3.5 animate-spin" />}
+                          <span>{isUploadingPackingEvidence ? 'Đang tải bằng chứng...' : 'Gọi tài xế giao hàng'}</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1826,7 +1842,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       <div className="space-y-2 border-t border-slate-200 pt-2.5">
                         <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                           <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                          Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
+                          Chặng 1 · Gửi hàng tới trung tâm kiểm định qua đơn vị vận chuyển
                         </h4>
                         {inboundShipment ? (
                           <ShipmentStatusDetails
@@ -1972,7 +1988,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                   <div className="space-y-2 border-t border-slate-200 pt-2.5">
                     <h4 className="flex items-center gap-1.5 font-bold text-slate-800">
                       <Truck aria-hidden="true" className="size-4 text-orange-600" />
-                      Chặng 1 · Gửi hàng tới trung tâm kiểm định qua Lalamove
+                      Chặng 1 · Gửi hàng tới trung tâm kiểm định qua đơn vị vận chuyển
                     </h4>
                     {inboundShipment ? (
                       <ShipmentStatusDetails
@@ -2007,7 +2023,7 @@ export const PreListingInspectionWorkflow: React.FC<PreListingInspectionWorkflow
                       />
                     ) : (
                       <p className="text-slate-500 italic text-[11px]">
-                        Trung tâm kiểm định đang chuẩn bị đóng gói và điều phối tài xế Lalamove gửi hoàn trả thiết bị về địa chỉ của bạn.
+                        Trung tâm kiểm định đang chuẩn bị đóng gói và điều phối tài xế giao hàng gửi hoàn trả thiết bị về địa chỉ của bạn.
                       </p>
                     )}
                   </div>

@@ -238,7 +238,7 @@ export function resolveAppRoute(input: string, role: UserRole = 'buyer'): RouteM
   } else if (oldOrder) {
     target = paths.orders(role, decodePart(oldOrder[1]));
   }
-  const oldInspection = url.pathname.match(/^\/(?:buyer\/inspections|seller\/inspections|inspections|inspection\/orders|inspector\/orders)\/([^/]+)(?:\/decision)?$/);
+  const oldInspection = url.pathname.match(/^\/(?:buyer\/inspections|seller\/inspections|inspections|inspection\/orders|inspector\/orders|inspector-center\/orders)\/([^/]+)(?:\/decision)?$/);
   if (oldInspection) {
     const id = decodePart(oldInspection[1]);
     const targetRole = url.pathname.startsWith('/seller') ? 'seller' : (url.pathname.startsWith('/buyer') ? 'buyer' : (role === 'seller' ? 'seller' : 'buyer'));

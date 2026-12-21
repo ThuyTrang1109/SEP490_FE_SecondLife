@@ -29,6 +29,7 @@ import {
   compareNotificationsNewestFirst,
   filterDuplicateLocalNotifications,
   getScopedLocalNotifications,
+  isBackendNotificationForUser,
   isNotificationForUser,
   isLegacySellerDisputeLink,
   markScopedLocalNotificationRead,
@@ -101,12 +102,17 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         console.warn('Backend notification fetch fallback:', beErr);
       }
 
+      const validBackendNotifs = listContent.filter((n) =>
+        isBackendNotificationForUser(n, currentUser)
+      );
+
       // Merge local notifications (scoped strictly to current user)
-      pruneDuplicateLocalOrderNotifications(currentUser, listContent);
+      pruneDuplicateLocalOrderNotifications(currentUser, validBackendNotifs);
       const localNotifs = filterDuplicateLocalNotifications(
         getScopedLocalNotifications(currentUser, currentRole),
-        listContent
+        validBackendNotifs
       ).filter((n) => {
+        if (!isNotificationForUser(n, currentUser, currentRole)) return false;
         if (selectedType && selectedType !== 'ALL') {
           if ((n.type || '').toUpperCase() !== selectedType.toUpperCase()) return false;
         }
@@ -116,12 +122,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         return true;
       });
 
-      const combined = [...localNotifs, ...listContent];
+      const combined = [...localNotifs, ...validBackendNotifs];
       const seen = new Set<string>();
       const unique = combined.filter((n) => {
         if (!n?.id || seen.has(n.id)) return false;
         seen.add(n.id);
-        return isNotificationForUser(n, currentUser, currentRole);
+        return true;
       });
 
       const localUnread = localNotifs.filter((n) => !n.isRead).length;
@@ -363,8 +369,8 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
                 </h1>
                 <p className="text-xs text-slate-500">
                   {lang === 'vi'
-                    ? 'Quản lý toàn bộ thông báo in-app, tiến trình vận chuyển Lalamove và hoạt động tài khoản'
-                    : 'Manage in-app alerts, Lalamove tracking updates and account events'}
+                    ? 'Quản lý toàn bộ thông báo in-app, tiến trình vận chuyển và hoạt động tài khoản'
+                    : 'Manage in-app alerts, delivery tracking updates and account events'}
                 </p>
               </div>
             </div>

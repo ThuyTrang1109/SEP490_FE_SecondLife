@@ -434,7 +434,7 @@ export function BuyerAddressSelectModal({
               {/* Lalamove Address & Map Picker */}
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {lang === 'vi' ? 'Địa chỉ & Ghim vị trí Lalamove *' : 'Address & Map Pin *'}
+                  {lang === 'vi' ? 'Địa chỉ & Ghim vị trí giao hàng *' : 'Address & Map Pin *'}
                 </label>
                 <LalamoveAddressPicker
                   initialName={formName}
@@ -463,7 +463,7 @@ export function BuyerAddressSelectModal({
                   }}
                   lang={lang}
                   title={lang === 'vi' ? 'Tìm địa chỉ & kéo ghim giao hàng' : 'Search address & drag pin'}
-                  description={lang === 'vi' ? 'Lalamove sẽ dùng tọa độ ghim này để tính chính xác cước phí' : 'Coordinates will be used for shipping quote'}
+                  description={lang === 'vi' ? 'Đơn vị vận chuyển sẽ dùng tọa độ ghim này để tính chính xác cước phí' : 'Coordinates will be used for shipping quote'}
                 />
               </div>
 

@@ -306,7 +306,7 @@ test('the shipment modal offers only the outbound action allowed by the inspecti
   const inboundHtml = render({ status: 'PASSED' }, {
     inspectionShipments: [shipment('inbound-1', 'SELLER_TO_CENTER', 'DELIVERED')],
   });
-  assert.match(inboundHtml, /Tiến trình vận chuyển Lalamove \(Người bán → Hub\)/);
+  assert.match(inboundHtml, /Tiến trình vận chuyển \(Người bán → Trung tâm kiểm định\)/);
   assert.match(inboundHtml, /Chặng 1: Seller ➔ Hub/);
   assert.match(inboundHtml, /Tạo vận đơn/);
   assert.match(inboundHtml, /Đã giao thành công/);
@@ -451,7 +451,7 @@ test('center shipment progress ends at delivery with four completed steps', () =
 
 test('seller and center use the delivered inbound status even with an older provider status', () => {
   const inbound = shipment('second-attempt', 'SELLER_TO_CENTER', 'DELIVERED', 'ON_GOING');
-  assert.deepEqual(getInboundShipmentProgress(inbound), { step: 3, label: 'Lalamove đã giao tới Hub' });
+  assert.deepEqual(getInboundShipmentProgress(inbound), { step: 3, label: 'Đơn vị vận chuyển đã giao tới trung tâm kiểm định' });
   assert.deepEqual(getInboundShipmentProgress(inbound, 'en'), { step: 3, label: 'Delivered to Hub' });
 });
 

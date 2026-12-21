@@ -613,7 +613,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
                 Rút tiền User: <strong className="font-mono tabular-nums">{formatVND(withdrawalOutflow)}</strong>
               </span>
               <span>
-                Lalamove: <strong className="font-mono tabular-nums">{formatVND(lalamoveOutflow)}</strong>
+                Đơn vị vận chuyển: <strong className="font-mono tabular-nums">{formatVND(lalamoveOutflow)}</strong>
               </span>
             </div>
             <div className="text-rose-700/80 truncate">
@@ -892,7 +892,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2 text-[10.5px]">
                   <span className="font-semibold text-slate-700 truncate">
-                    Thanh toán Lalamove (Chuyến &amp; Nạp ví)
+                    Thanh toán đơn vị vận chuyển (Chuyến &amp; Nạp ví)
                   </span>
                   <span className="font-mono font-bold text-orange-900 shrink-0">
                     {formatVND(lalamoveOutflow)}{' '}
@@ -1600,7 +1600,7 @@ export const AdminFundFlowHistoryPanel: React.FC<AdminFundFlowHistoryPanelProps>
                   {detail.lalamovePaymentId && (
                     <div className="flex items-center gap-1 min-w-0">
                       <Link2 className="w-3 h-3 text-orange-600 shrink-0" />
-                      <span className="text-slate-500 shrink-0">Lalamove:</span>
+                      <span className="text-slate-500 shrink-0">Đơn vị vận chuyển:</span>
                       <strong className="font-mono text-orange-800 truncate" title={detail.lalamovePaymentId}>
                         {detail.lalamovePaymentId}
                       </strong>

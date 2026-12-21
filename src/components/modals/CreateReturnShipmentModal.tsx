@@ -217,7 +217,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-black text-white tracking-tight">
-                  {vi ? 'Tạo vận đơn hoàn hàng • Lalamove' : 'Create Return Shipment • Lalamove'}
+                  {vi ? 'Tạo vận đơn hoàn hàng • Đơn vị vận chuyển' : 'Create Return Shipment • Shipping Partner'}
                 </h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
                   {vi ? 'Người mua → Người bán' : 'Buyer → Seller'}
@@ -292,7 +292,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
             <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-gray-200">
               <span className="font-black uppercase text-[11px] text-slate-700 tracking-wider flex items-center gap-1.5">
                 <Truck className="w-4 h-4 text-indigo-600" />
-                {vi ? 'Lộ trình vận chuyển hoàn hàng Lalamove' : 'Lalamove Return Logistics Route'}
+                {vi ? 'Lộ trình vận chuyển hoàn hàng' : 'Return Logistics Route'}
               </span>
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
                 {vi ? 'Giao Thẳng (Người mua → Người bán)' : 'Direct Return'}
@@ -307,7 +307,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
                     1
                   </div>
                   <span className="text-xs font-black text-slate-900 uppercase tracking-wide">
-                    {vi ? 'Địa chỉ gửi (Tài xế Lalamove đến lấy hàng)' : 'Sender Address (Pickup)'}
+                    {vi ? 'Địa chỉ gửi (Tài xế đến lấy hàng)' : 'Sender Address (Pickup)'}
                   </span>
                 </div>
                 <span className="text-[10px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
@@ -342,7 +342,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
               <div className="h-px bg-indigo-200 flex-1" />
               <div className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 rounded-full border border-indigo-200 text-[10px] font-extrabold">
                 <ArrowDown className="w-3 h-3 text-indigo-600 animate-bounce" />
-                <span>{vi ? 'Tài xế Lalamove vận chuyển hoàn về người bán' : 'In transit back to seller'}</span>
+                <span>{vi ? 'Tài xế đơn vị vận chuyển hoàn hàng về người bán' : 'In transit back to seller'}</span>
               </div>
               <div className="h-px bg-indigo-200 flex-1" />
             </div>
@@ -412,7 +412,7 @@ export const CreateReturnShipmentModal: React.FC<CreateReturnShipmentModalProps>
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
-                <span>{vi ? 'Đang tạo vận đơn Lalamove…' : 'Booking with Lalamove…'}</span>
+                <span>{vi ? 'Đang tạo vận đơn hoàn…' : 'Creating return shipment…'}</span>
               </>
             ) : (
               <>

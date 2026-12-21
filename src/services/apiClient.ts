@@ -514,9 +514,9 @@ export function translateApiError(msg: string | null | undefined): string {
   if (/verification not found/i.test(s)) return 'Không tìm thấy hồ sơ xác thực người bán.';
   if (/identity.*restricted/i.test(s)) return 'Danh tính người dùng đang bị hạn chế; không thể duyệt hồ sơ.';
 
-  // 3. Đơn hàng, Vận chuyển, Ký quỹ Escrow & Lalamove
+  // 3. Đơn hàng, Vận chuyển, Ký quỹ Escrow & Đơn vị vận chuyển
   if (/không có loại xe lalamove đủ tải trọng/i.test(s)) {
-    return 'Kiện hàng vượt quá tải trọng hoặc kích thước của các loại xe Lalamove tại điểm lấy hàng. Vui lòng liên hệ người bán để thỏa thuận phương thức vận chuyển khác.';
+    return 'Kiện hàng vượt quá tải trọng hoặc kích thước của các loại xe đơn vị vận chuyển tại điểm lấy hàng. Vui lòng liên hệ người bán để thỏa thuận phương thức vận chuyển khác.';
   }
   if (/shipping supports packages up to 50\s*kg and 200\s*cm/i.test(s) || /up to 50\s*kg and 200\s*cm/i.test(s)) {
     return 'Dịch vụ vận chuyển chỉ hỗ trợ kiện hàng tối đa 50 kg và kích thước mỗi chiều không quá 200 cm (2 mét).';
@@ -547,7 +547,7 @@ export function translateApiError(msg: string | null | undefined): string {
   if (/shipment requires a positive product price in whole vnd/i.test(s)) return 'Giá trị sản phẩm khai báo vận chuyển phải là số nguyên dương hợp lệ.';
   if (/shipment not found/i.test(s)) return 'Không tìm thấy thông tin vận đơn.';
   if (/pickup coordinates are outside the valid geographical ranges/i.test(s)) return 'Tọa độ địa chỉ lấy hàng nằm ngoài phạm vi hỗ trợ.';
-  if (/driver not found|no driver assigned/i.test(s)) return 'Chưa có tài xế nhận chuyến hoặc đang tìm tài xế Lalamove.';
+  if (/driver not found|no driver assigned/i.test(s)) return 'Chưa có tài xế nhận chuyến hoặc đang tìm tài xế giao hàng.';
   if (/driver cancelled/i.test(s)) return 'Tài xế đã hủy chuyến nhận hàng.';
   if (/delivery failed/i.test(s)) return 'Giao hàng không thành công.';
   if (/order tracking not available/i.test(s)) return 'Hiện chưa có thông tin hành trình vận chuyển.';

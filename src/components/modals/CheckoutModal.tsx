@@ -498,14 +498,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
     const trimmedStreet = formStreet.trim();
     if (!trimmedStreet || !formLat || !formLng) {
-      setFormErrorMsg(lang === 'vi' ? 'Vui lòng chọn địa chỉ và bấm xác nhận vị trí trên bản đồ Lalamove' : 'Please pick and confirm delivery address on map');
+      setFormErrorMsg(lang === 'vi' ? 'Vui lòng chọn địa chỉ và bấm xác nhận vị trí trên bản đồ' : 'Please pick and confirm delivery address on map');
       return;
     }
     const cityKey = normalizeCityKey(formCity || trimmedStreet);
     if (cityKey === 'OTHER') {
       setFormErrorMsg(
         lang === 'vi'
-          ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được Lalamove hỗ trợ: Bắc Ninh, Hải Phòng, hưng yên, ninh bình, đồng nai, bình dương, Vũng Tàu). Vui lòng chọn địa chỉ trong khu vực hỗ trợ.'
+          ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được đơn vị vận chuyển hỗ trợ: Bắc Ninh, Hải Phòng, hưng yên, ninh bình, đồng nai, bình dương, Vũng Tàu). Vui lòng chọn địa chỉ trong khu vực hỗ trợ.'
           : 'Service is currently only available in Hanoi and Ho Chi Minh City (& nearby regions).'
       );
       return;
@@ -1128,14 +1128,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             setQuoteErrorDetails(null);
             setQuoteError(
               lang === 'vi'
-                ? 'Kết nối đến hệ thống Lalamove quá thời gian quy định (Timeout). Hệ thống đang thử nghiệm nhiều loại xe (Xe máy, Bán tải, Xe tải) cho kiện hàng nhưng máy chủ phản hồi chậm. Vui lòng bấm "Thử lại" hoặc đổi địa chỉ nhận hàng.'
-                : 'Lalamove quote request timed out. Please click "Retry" or verify delivery address.'
+                ? 'Kết nối đến hệ thống đơn vị vận chuyển quá thời gian quy định (Timeout). Hệ thống đang thử nghiệm nhiều loại xe (Xe máy, Bán tải, Xe tải) cho kiện hàng nhưng máy chủ phản hồi chậm. Vui lòng bấm "Thử lại" hoặc đổi địa chỉ nhận hàng.'
+                : 'Carrier quote request timed out. Please click "Retry" or verify delivery address.'
             );
           } else {
             const status = typeof err?.status === 'number' ? err.status : undefined;
             const code = err?.code || (err as any)?.response?.data?.code;
             const details = err?.details || (err as any)?.response?.data?.details;
-            let rawMsg = (err as any)?.response?.data?.message || err?.message || 'Không thể tính phí vận chuyển Lalamove.';
+            let rawMsg = (err as any)?.response?.data?.message || err?.message || 'Không thể tính phí vận chuyển.';
 
             setQuoteErrorStatus(status ?? null);
             setQuoteErrorCode(code ?? null);
@@ -1145,16 +1145,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             if (status === 422 && code === 'NO_SUITABLE_VEHICLE_FOR_ROUTE') {
               errMsg = rawMsg;
             } else if (status === 429 || rawMsg.includes('ERR_RATE_LIMIT_EXCEEDED')) {
-              errMsg = 'Hệ thống Lalamove đang bận xử lý nhiều báo giá. Vui lòng chờ 2-3 giây rồi bấm thử lại.';
+              errMsg = 'Hệ thống đơn vị vận chuyển đang bận xử lý nhiều báo giá. Vui lòng chờ 2-3 giây rồi bấm thử lại.';
             } else if (status === 504) {
-              errMsg = 'Hệ thống Lalamove phản hồi quá thời gian quy định (Timeout). Vui lòng thử lại sau giây lát.';
+              errMsg = 'Hệ thống đơn vị vận chuyển phản hồi quá thời gian quy định (Timeout). Vui lòng thử lại sau giây lát.';
             } else if (status === 502 || status === 503) {
-              errMsg = 'Dịch vụ Lalamove hiện đang gián đoạn kết nối hoặc đang bảo trì. Vui lòng thử lại sau.';
+              errMsg = 'Dịch vụ đơn vị vận chuyển hiện đang gián đoạn kết nối hoặc đang bảo trì. Vui lòng thử lại sau.';
             } else if (typeof rawMsg === 'string') {
               if (rawMsg.includes('Seller pickup address is not configured')) {
-                errMsg = 'Người bán chưa cấu hình địa chỉ kho lấy hàng Lalamove. Không thể tạo đơn hàng.';
+                errMsg = 'Người bán chưa cấu hình địa chỉ kho lấy hàng. Không thể tạo đơn hàng.';
               } else if (rawMsg.includes('Seller must save the packed weight and dimensions') || rawMsg.includes('Shipping weight is required')) {
-                errMsg = 'Người bán chưa cấu hình kích thước và trọng lượng kiện hàng. Không thể tính phí vận chuyển Lalamove. Vui lòng liên hệ người bán cập nhật bài đăng.';
+                errMsg = 'Người bán chưa cấu hình kích thước và trọng lượng kiện hàng. Không thể tính phí vận chuyển. Vui lòng liên hệ người bán cập nhật bài đăng.';
               } else if (
                 rawMsg.includes('Shipping supports packages up to 50 kg and 200 cm') ||
                 rawMsg.toLowerCase().includes('up to 50 kg and 200 cm')
@@ -1284,7 +1284,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const selectedCenter = inspectionCenters.find((c) => c.id === selectedCenterId) || inspectionCenters[0] || resolveInspectionCenter();
 
   const formatLalamoveServiceType = (st?: string) => {
-    if (!st) return 'Lalamove';
+    if (!st) return 'Đơn vị vận chuyển';
     switch (st.toUpperCase()) {
       case 'MOTORCYCLE': return 'Xe máy';
       case 'VAN': return 'Xe bán tải';
@@ -1388,14 +1388,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (status === 422 || code === 'NO_SUITABLE_VEHICLE_FOR_ROUTE') {
         setInspectionQuoteError(
           err?.message || (lang === 'vi'
-            ? 'Tuyến vận chuyển từ người bán đến trung tâm kiểm định không có xe Lalamove phù hợp kích thước/khối lượng kiện hàng. Vui lòng chọn trung tâm khác hoặc phương thức Kiểm định tại nhà.'
-            : 'No suitable Lalamove vehicle for this route. Please choose another center or on-site inspection.')
+            ? 'Tuyến vận chuyển từ người bán đến trung tâm kiểm định không có xe vận chuyển phù hợp kích thước/khối lượng kiện hàng. Vui lòng chọn trung tâm khác hoặc phương thức Kiểm định tại nhà.'
+            : 'No suitable delivery vehicle for this route. Please choose another center or on-site inspection.')
         );
       } else if (status === 429) {
         setInspectionQuoteError(
           lang === 'vi'
-            ? 'Hệ thống định giá Lalamove đang bận xử lý (quá giới hạn tần suất). Vui lòng thử lại sau giây lát.'
-            : 'Lalamove rate limit reached. Please try again shortly.'
+            ? 'Hệ thống định giá vận chuyển đang bận xử lý (quá giới hạn tần suất). Vui lòng thử lại sau giây lát.'
+            : 'Carrier rate limit reached. Please try again shortly.'
         );
       } else if (status === 409) {
         setInspectionQuoteError(
@@ -1406,7 +1406,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       } else if (status && status >= 500) {
         setInspectionQuoteError(
           lang === 'vi'
-            ? 'Hệ thống Lalamove hoặc máy chủ định giá tạm thời gián đoạn (502/503/504). Vui lòng thử lại sau.'
+            ? 'Hệ thống đơn vị vận chuyển hoặc máy chủ định giá tạm thời gián đoạn (502/503/504). Vui lòng thử lại sau.'
             : 'Carrier integration temporarily unavailable. Please retry shortly.'
         );
       } else {
@@ -1591,7 +1591,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       errors.buyerPhone = phoneErr;
     }
     if (!streetAddress.trim() || !deliveryLatitude || !deliveryLongitude || !isLocationConfirmed || !ghnQuote) {
-      errors.streetAddress = lang === 'vi' ? 'Vui lòng bấm nút "Xác nhận vị trí này" trên bản đồ để tính phí vận chuyển Lalamove' : 'Please click "Confirm Location" on the map to calculate Lalamove shipping fee';
+      errors.streetAddress = lang === 'vi' ? 'Vui lòng bấm nút "Xác nhận vị trí này" trên bản đồ để tính phí vận chuyển' : 'Please click "Confirm Location" on the map to calculate shipping fee';
     }
     if (deliveryOption === 'INSPECTION' && !agreedZinLoss) {
       errors.agreedZinLoss = lang === 'vi'
@@ -1670,7 +1670,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         const activeCityToCheck = activeAddress?.city || activeAddress?.streetAddress || '';
         if (activeCityToCheck && normalizeCityKey(activeCityToCheck) === 'OTHER') {
           const errorMsg = lang === 'vi'
-            ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được Lalamove hỗ trợ: Bắc Ninh, Hải Phòng, hưng yên, ninh bình, đồng nai, bình dương, Vũng Tàu). Vui lòng chọn lại địa chỉ nhận hàng.'
+            ? 'Hệ thống hiện chỉ hỗ trợ giao hàng tại khu vực Hà Nội và TP. Hồ Chí Minh (kèm các khu vực lân cận được đơn vị vận chuyển hỗ trợ: Bắc Ninh, Hải Phòng, hưng yên, ninh bình, đồng nai, bình dương, Vũng Tàu). Vui lòng chọn lại địa chỉ nhận hàng.'
             : 'Service is currently only available in Hanoi and Ho Chi Minh City (& nearby regions).';
           setOrderError(errorMsg);
           setQuoteError(errorMsg);
@@ -1704,8 +1704,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           if (prevTotal > 0 && Math.abs(newTotal - prevTotal) >= 1) {
             setOrderError(
               lang === 'vi'
-                ? `Cước phí vận chuyển Lalamove đã được cập nhật (${formatVND(newShippingFee)}). Tổng thanh toán thay đổi từ ${formatVND(prevTotal)} thành ${formatVND(newTotal)}. Vui lòng kiểm tra lại số tiền và bấm 'xác nhận đặt hàng' một lần nữa.`
-                : `Lalamove quote updated (${formatVND(newShippingFee)}). Total changed from ${formatVND(prevTotal)} to ${formatVND(newTotal)}. Please verify and click confirm again.`
+                ? `Cước phí vận chuyển đã được cập nhật (${formatVND(newShippingFee)}). Tổng thanh toán thay đổi từ ${formatVND(prevTotal)} thành ${formatVND(newTotal)}. Vui lòng kiểm tra lại số tiền và bấm 'xác nhận đặt hàng' một lần nữa.`
+                : `Shipping quote updated (${formatVND(newShippingFee)}). Total changed from ${formatVND(prevTotal)} to ${formatVND(newTotal)}. Please verify and click confirm again.`
             );
             setSubmittingOrder(false);
             return;
@@ -1805,7 +1805,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {
               id: 'LEG-2',
               legType: 'SELLER_TO_BUYER',
-              carrier: 'Lalamove',
+              carrier: 'Đơn vị vận chuyển',
               trackingNumber: '',
               status: 'PENDING',
               origin: listing.sellerAddress || listing.location || 'Địa chỉ kho người bán',
@@ -1814,7 +1814,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               timeline: [
                 {
                   timestamp: '--:--',
-                  description: 'Tài xế Lalamove nhận hàng tại nhà người bán và phát thẳng đến người mua sau khi niêm phong tem kiểm định.',
+                  description: 'Tài xế giao hàng nhận hàng tại nhà người bán và phát thẳng đến người mua sau khi niêm phong tem kiểm định.',
                   location: fullAddress
                 }
               ]
@@ -1824,7 +1824,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {
               id: 'LEG-1',
               legType: 'SELLER_TO_CENTER',
-              carrier: 'Lalamove',
+              carrier: 'Đơn vị vận chuyển',
               trackingNumber: '',
               status: 'PENDING',
               origin: listing.sellerAddress || listing.location || 'Địa chỉ kho người bán',
@@ -1833,7 +1833,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               timeline: [
                 {
                   timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-                  description: `Khởi tạo đơn hàng kiểm định trung tâm kiểm định (${selectedCenter?.name || 'Hub'}). Chờ bưu tá Lalamove điều phối lấy hàng chuyển về trung tâm kiểm định.`,
+                  description: `Khởi tạo đơn hàng kiểm định trung tâm kiểm định (${selectedCenter?.name || 'Hub'}). Chờ tài xế giao hàng điều phối lấy hàng chuyển về trung tâm kiểm định.`,
                   location: selectedCenter?.address || selectedCenter?.name || 'Hệ thống SecondLife Escrow'
                 }
               ]
@@ -1841,7 +1841,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {
               id: 'LEG-2',
               legType: 'CENTER_TO_BUYER',
-              carrier: 'Lalamove',
+              carrier: 'Đơn vị vận chuyển',
               trackingNumber: '',
               status: 'PENDING',
               origin: selectedCenter?.address ? `${selectedCenter.name} (${selectedCenter.address})` : (selectedCenter?.name || 'Trạm kiểm định Trung tâm kiểm định SecondLife Lab'),
@@ -1861,7 +1861,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           {
             id: 'LEG-1',
             legType: 'SELLER_TO_BUYER',
-            carrier: 'Lalamove',
+            carrier: 'Đơn vị vận chuyển',
             trackingNumber: '',
             status: 'PENDING',
             origin: listing.sellerAddress || listing.location || 'Địa chỉ kho người bán',
@@ -2840,8 +2840,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                       <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
                         {lang === 'vi'
-                          ? 'Tài xế Lalamove lấy hàng từ người bán và phát thẳng tới địa chỉ của bạn. Đồng kiểm ngoại quan lúc nhận hàng.'
-                          : 'Lalamove courier picks up from seller and delivers straight to you with co-inspection upon receipt.'}
+                          ? 'Tài xế giao hàng lấy hàng từ người bán và phát thẳng tới địa chỉ của bạn. Đồng kiểm ngoại quan lúc nhận hàng.'
+                          : 'Courier picks up from seller and delivers straight to you with co-inspection upon receipt.'}
                       </p>
 
                       {isDirectBlocked && (
@@ -3080,7 +3080,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             {loadingInspectionQuote ? (
                               <div className="py-2.5 flex items-center gap-2 text-[10px] text-slate-500 animate-pulse">
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
-                                <span>{lang === 'vi' ? 'Đang gọi Lalamove & tính cước thời gian thực...' : 'Fetching live Lalamove quote & fees...'}</span>
+                                <span>{lang === 'vi' ? 'Đang kết nối đơn vị vận chuyển & tính cước thời gian thực...' : 'Fetching live shipping quote & fees...'}</span>
                               </div>
                             ) : inspectionQuoteError ? (
                               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10px] text-rose-800 space-y-1.5">
@@ -3156,7 +3156,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                 {/* Trạng thái hết hạn báo giá */}
                                 {isAtCenterQuoteExpired && (
                                   <div className="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-200 text-[9px] text-rose-700 flex items-center justify-between gap-1.5">
-                                    <span className="font-medium">{lang === 'vi' ? 'Báo giá Lalamove đã hết hạn (quá thời hạn quotation).' : 'Quote expired.'}</span>
+                                    <span className="font-medium">{lang === 'vi' ? 'Báo giá vận chuyển đã hết hạn (quá thời hạn quotation).' : 'Quote expired.'}</span>
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -3490,7 +3490,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </h5>
                           <p className="text-xs text-slate-500 max-w-sm mt-1 leading-relaxed">
                             {lang === 'vi'
-                              ? 'Thêm địa chỉ nhận hàng để SecondLife tính chính xác cước Lalamove và giao hàng an toàn đến tay bạn.'
+                              ? 'Thêm địa chỉ nhận hàng để SecondLife tính chính xác cước vận chuyển và giao hàng an toàn đến tay bạn.'
                               : 'Add a delivery address to calculate shipping quote and place your order.'}
                           </p>
                         </div>
@@ -3546,8 +3546,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                       <span>
                         {lang === 'vi'
-                          ? 'Vui lòng chọn vị trí trên bản đồ và bấm "Xác nhận vị trí này" để hệ thống tính phí vận chuyển Lalamove.'
-                          : 'Please select a location on the map and click "Confirm Location" to calculate Lalamove shipping fee.'}
+                          ? 'Vui lòng chọn vị trí trên bản đồ và bấm "Xác nhận vị trí này" để hệ thống tính phí vận chuyển.'
+                          : 'Please select a location on the map and click "Confirm Location" to calculate shipping fee.'}
                       </span>
                     </div>
                   )}
@@ -3568,10 +3568,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               </div>
                               <div>
                                 <h4 className="font-bold text-sm text-amber-900 dark:text-amber-200">
-                                  Kiện hàng vượt quá tải trọng / kích thước xe Lalamove
+                                  Kiện hàng vượt quá tải trọng / kích thước xe vận chuyển
                                 </h4>
                                 <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-1 leading-relaxed">
-                                  Kích thước hoặc cân nặng của sản phẩm này lớn hơn giới hạn chuyên chở của các loại xe Lalamove tại điểm lấy hàng của người bán.
+                                  Kích thước hoặc cân nặng của sản phẩm này lớn hơn giới hạn chuyên chở của các loại xe vận chuyển tại điểm lấy hàng của người bán.
                                 </p>
                               </div>
                             </div>
@@ -4059,7 +4059,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </div>
 
                     <div className="flex justify-between text-slate-600 text-[11px] items-center">
-                      <span>{lang === 'vi' ? 'Phí giao hàng:' : 'Lalamove Shipping Fee:'}</span>
+                      <span>{lang === 'vi' ? 'Phí giao hàng:' : 'Shipping Fee:'}</span>
                       <div className="text-right">
                         {quoteLoading ? (
                           <button
@@ -4072,7 +4072,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             className="text-orange-600 hover:text-orange-700 font-bold flex items-center gap-1 justify-end cursor-pointer group"
                           >
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span className="group-hover:underline">Đang tính phí Lalamove...</span>
+                            <span className="group-hover:underline">Đang tính phí vận chuyển...</span>
                           </button>
                         ) : (isLocationConfirmed && ghnQuote && !quoteError) ? (
                           <span className="font-bold text-emerald-700">
@@ -4140,7 +4140,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-600 flex items-center gap-1">
-                              <span>• {lang === 'vi' ? 'Cước vận chuyển sản phẩm đến trung tâm kiểm định:' : 'Lalamove to Hub:'}</span>
+                              <span>• {lang === 'vi' ? 'Cước vận chuyển sản phẩm đến trung tâm kiểm định:' : 'Shipping to Hub:'}</span>
                               {atCenterShippingQuote?.outbound?.serviceType && (
                                 <span className="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.2 rounded font-semibold">
                                   {formatLalamoveVehicle(atCenterShippingQuote.outbound.serviceType).name}
@@ -4310,7 +4310,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   {quoteLoading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                      <span>{lang === 'vi' ? 'Đang tải báo giá Lalamove (Nhấn để thử lại)' : 'Loading Lalamove quote (Click to retry)'}</span>
+                      <span>{lang === 'vi' ? 'Đang tải báo giá vận chuyển (Nhấn để thử lại)' : 'Loading shipping quote (Click to retry)'}</span>
                     </>
                   ) : (
                     <>
@@ -4557,7 +4557,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {/* Lalamove Address & Map Picker */}
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {lang === 'vi' ? 'Địa chỉ & Ghim vị trí Lalamove *' : 'Address & Map Pin *'}
+                  {lang === 'vi' ? 'Địa chỉ & Ghim vị trí giao hàng *' : 'Address & Map Pin *'}
                 </label>
                 <LalamoveAddressPicker
                   initialName={formName}
@@ -4586,7 +4586,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   }}
                   lang={lang}
                   title={lang === 'vi' ? 'Tìm địa chỉ & kéo ghim giao hàng' : 'Search address & drag pin'}
-                  description={lang === 'vi' ? 'Lalamove sẽ dùng tọa độ ghim này để tính chính xác cước phí' : 'Coordinates will be used for shipping quote'}
+                  description={lang === 'vi' ? 'Đơn vị vận chuyển sẽ dùng tọa độ ghim này để tính chính xác cước phí' : 'Coordinates will be used for shipping quote'}
                 />
               </div>
 

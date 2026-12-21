@@ -127,7 +127,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
   const [createPaymentDate, setCreatePaymentDate] = useState(() => toLocalDateTimeInput());
   const [createBankRef, setCreateBankRef] = useState('');
   const [createInvoiceNumber, setCreateInvoiceNumber] = useState('');
-  const [createProviderLabel, setCreateProviderLabel] = useState('SecondLife Corporate Lalamove');
+  const [createProviderLabel, setCreateProviderLabel] = useState('Tài khoản doanh nghiệp vận chuyển');
   const [createEvidenceUrl, setCreateEvidenceUrl] = useState('');
   const [createNote, setCreateNote] = useState('');
   const [createAllocations, setCreateAllocations] = useState<DraftAllocationRow[]>([]);
@@ -197,7 +197,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
         setSummary(sumRes.value);
       } else {
         setSummaryError(
-          (sumRes.reason as any)?.message || 'Không thể tải tổng hợp chi phí Lalamove.',
+          (sumRes.reason as any)?.message || 'Không thể tải tổng hợp chi phí vận chuyển.',
         );
       }
       if (srcRes.status === 'fulfilled') {
@@ -232,7 +232,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
         setShipmentsTotalPages(Math.max(1, res.totalPages || 1));
         setShipmentsTotalElements(res.totalElements || 0);
       } catch (err: any) {
-        setShipmentsError(err?.message || 'Không thể tải danh sách chi phí vận đơn Lalamove.');
+        setShipmentsError(err?.message || 'Không thể tải danh sách chi phí vận đơn.');
         setShipments([]);
       } finally {
         setLoadingShipments(false);
@@ -259,7 +259,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
         setPaymentsTotalPages(Math.max(1, res.totalPages || 1));
         setPaymentsTotalElements(res.totalElements || 0);
       } catch (err: any) {
-        setPaymentsError(err?.message || 'Không thể tải danh sách chứng từ thanh toán Lalamove.');
+        setPaymentsError(err?.message || 'Không thể tải danh sách chứng từ thanh toán vận chuyển.');
         setPayments([]);
       } finally {
         setLoadingPayments(false);
@@ -311,7 +311,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
     setCreatePaymentDate(toLocalDateTimeInput());
     setCreateBankRef('');
     setCreateInvoiceNumber('');
-    setCreateProviderLabel('SecondLife Corporate Lalamove');
+    setCreateProviderLabel('Tài khoản doanh nghiệp vận chuyển');
     setCreateEvidenceUrl('');
     setCreateNote('');
     setCreateAllocations([]);
@@ -457,7 +457,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
 
       setShowCreateModal(false);
       onNotice?.(
-        `Đã ghi nhận chứng từ thanh toán Lalamove ${saved.paymentCode} (${formatVND(
+        `Đã ghi nhận chứng từ thanh toán vận chuyển ${saved.paymentCode} (${formatVND(
           Number(saved.amount),
         )}) và đồng bộ vào Dòng tiền thực chi.`,
       );
@@ -466,7 +466,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
       void loadPayments(0);
       setSubTab('payments');
     } catch (err: any) {
-      setCreateError(err?.message || 'Ghi nhận thanh toán Lalamove thất bại.');
+      setCreateError(err?.message || 'Ghi nhận thanh toán vận chuyển thất bại.');
       setCreateConfirmStep(false);
     } finally {
       setSubmittingCreate(false);
@@ -552,13 +552,13 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
       setCancelTarget(null);
       setCancelReason('');
       onNotice?.(
-        `Đã hủy chứng từ thanh toán Lalamove ${updated?.paymentCode || cancelTarget.paymentCode}.`,
+        `Đã hủy chứng từ thanh toán vận chuyển ${updated?.paymentCode || cancelTarget.paymentCode}.`,
       );
       void loadSummaryAndLookups();
       void loadShipments(shipmentsPage);
       void loadPayments(paymentsPage);
     } catch (err: any) {
-      setCancelError(err?.message || 'Hủy chứng từ thanh toán Lalamove thất bại.');
+      setCancelError(err?.message || 'Hủy chứng từ thanh toán vận chuyển thất bại.');
     } finally {
       setSubmittingCancel(false);
     }
@@ -598,10 +598,10 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
         <div className="flex items-start gap-2">
           <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
           <div>
-            <span className="font-extrabold">Mô hình Tài khoản Doanh nghiệp Lalamove:</span> Phí cước
+            <span className="font-extrabold">Mô hình Tài khoản Doanh nghiệp Vận chuyển:</span> Phí cước
             vận đơn ghi nhận trên hệ thống (<strong>Recorded Shipping Expense</strong>) tách biệt với
             dòng tiền thực chi ngân hàng (<strong>Actual Bank Outflow</strong>). Tiền chỉ được tính
-            là thực chi ra ngân hàng khi Admin ghi nhận chứng từ thanh toán / nạp ví Lalamove từ Tài
+            là thực chi ra ngân hàng khi Admin ghi nhận chứng từ thanh toán / nạp ví đơn vị vận chuyển từ Tài
             khoản nguồn SecondLife.
             {summary?.paymentModelNote && (
               <span className="block text-[11px] text-amber-900/90 mt-0.5">
@@ -616,7 +616,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
           className="px-3.5 py-2 rounded-xl bg-[#24263e] hover:bg-[#c34c36] text-white text-xs font-bold transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-auto shadow-xs"
         >
           <Plus className="w-4 h-4" />
-          <span>Ghi nhận thanh toán Lalamove</span>
+          <span>Ghi nhận thanh toán vận chuyển</span>
         </button>
       </div>
 
@@ -702,7 +702,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
           <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
             <span className="flex items-center gap-1.5">
               <CreditCard className="w-3.5 h-3.5" />
-              <span>Đã thanh toán thực tế Lalamove</span>
+              <span>Đã thanh toán thực tế vận chuyển</span>
             </span>
           </div>
           <div className="text-lg font-black font-mono text-emerald-950">
@@ -754,7 +754,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
             </div>
             <div>
               <h3 className="text-xs font-extrabold text-slate-900">
-                Tiến độ thanh toán cước Lalamove
+                Tiến độ thanh toán cước vận chuyển
               </h3>
               <p className="text-[10.5px] text-slate-500">
                 Tỷ lệ chi phí vận đơn đã được phân bổ chứng từ chi so với tổng cước vận đơn ghi nhận
@@ -797,7 +797,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-500">
             <span>
-              Đã chi thực tế Lalamove:{' '}
+              Đã chi thực tế vận chuyển:{' '}
               <strong className="font-mono text-slate-800">
                 {formatVND(actualLalamovePaidTotal)}
               </strong>
@@ -816,7 +816,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
             <Zap className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
             <span>
               <strong>Chế độ Sandbox tự động thanh toán theo chuyến (PER_TRIP):</strong> Khi vận đơn
-              Lalamove giao thành công (DELIVERED), hệ thống tự động sinh chứng từ chi và phân bổ
+              vận chuyển giao thành công (DELIVERED), hệ thống tự động sinh chứng từ chi và phân bổ
               cước tương ứng vào dòng tiền thực ra ngân hàng.
             </span>
           </div>
@@ -852,7 +852,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
             }`}
           >
             <Receipt className="w-3.5 h-3.5" />
-            <span>Chứng từ thanh toán Lalamove (Bank Outflow)</span>
+            <span>Chứng từ thanh toán vận chuyển (Bank Outflow)</span>
           </button>
         </div>
 
@@ -864,7 +864,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                 type="text"
                 value={shipmentSearchInput}
                 onChange={(e) => setShipmentSearchInput(e.target.value)}
-                placeholder="Tìm mã Lalamove, Order ID..."
+                placeholder="Tìm mã vận đơn, Order ID..."
                 className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-[#24263e]"
               />
               {shipmentSearchInput && (
@@ -928,7 +928,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
             <div className="p-10 text-center text-slate-400 flex flex-col items-center gap-1.5">
               <FileText className="w-8 h-8 text-slate-300" />
               <div className="text-xs font-bold text-slate-600">
-                Không có vận đơn Lalamove nào phù hợp bộ lọc
+                Không có vận đơn nào phù hợp bộ lọc
               </div>
             </div>
           ) : (
@@ -936,7 +936,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[10.5px] font-bold uppercase tracking-wider">
-                    <th className="py-2.5 px-3">Mã vận đơn / Lalamove</th>
+                    <th className="py-2.5 px-3">Mã vận đơn / ĐVVC</th>
                     <th className="py-2.5 px-3">Đơn hàng</th>
                     <th className="py-2.5 px-3">Chặng &amp; Trạng thái</th>
                     <th className="py-2.5 px-3 text-right">Báo giá / Thực tế / Hiệu lực</th>
@@ -1054,13 +1054,13 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
           {loadingPayments ? (
             <div className="p-10 text-center text-slate-400 flex flex-col items-center gap-2">
               <Loader2 className="w-6 h-6 animate-spin text-[#c34c36]" />
-              <span className="text-xs font-semibold">Đang tải chứng từ thanh toán Lalamove...</span>
+              <span className="text-xs font-semibold">Đang tải chứng từ thanh toán vận chuyển...</span>
             </div>
           ) : payments.length === 0 ? (
             <div className="p-10 text-center text-slate-400 flex flex-col items-center gap-1.5">
               <Receipt className="w-8 h-8 text-slate-300" />
               <div className="text-xs font-bold text-slate-600">
-                Chưa có chứng từ thanh toán Lalamove nào được ghi nhận
+                Chưa có chứng từ thanh toán vận chuyển nào được ghi nhận
               </div>
             </div>
           ) : (
@@ -1170,7 +1170,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                                     type="button"
                                     onClick={() => openCancelModal(p)}
                                     className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                    title="Hủy chứng từ thanh toán Lalamove"
+                                    title="Hủy chứng từ thanh toán vận chuyển"
                                   >
                                     <Ban className="w-3 h-3" />
                                     <span>Hủy chứng từ</span>
@@ -1225,7 +1225,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
             <div className="p-4 bg-[#24263e] text-white flex items-center justify-between shrink-0">
               <div>
                 <h3 className="font-extrabold text-sm sm:text-base">
-                  Ghi nhận thanh toán / nạp ví Lalamove
+                  Ghi nhận thanh toán / nạp ví vận chuyển
                 </h3>
                 <p className="text-[11px] text-white/75 mt-0.5">
                   Tạo chứng từ chi thực tế từ Tài khoản nguồn SecondLife và đồng bộ sang Dòng tiền
@@ -1333,7 +1333,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                     </div>
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
-                        Số hóa đơn Lalamove (Invoice No)
+                        Số hóa đơn vận chuyển (Invoice No)
                       </label>
                       <input
                         type="text"
@@ -1348,7 +1348,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
-                        Nhãn tài khoản Lalamove doanh nghiệp
+                        Nhãn tài khoản đơn vị vận chuyển doanh nghiệp
                       </label>
                       <input
                         type="text"
@@ -1517,7 +1517,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
                 <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
                   <div className="flex items-center gap-2 font-extrabold text-amber-950 text-sm">
                     <ShieldCheck className="w-5 h-5 text-amber-700" />
-                    <span>Xác nhận ghi nhận chứng từ chi Lalamove</span>
+                    <span>Xác nhận ghi nhận chứng từ chi vận chuyển</span>
                   </div>
                   <p className="text-amber-900">
                     Thao tác này sẽ tạo một bản ghi <strong>Actual Bank Outflow</strong> trong lịch
@@ -1835,7 +1835,7 @@ export const AdminLalamoveExpensePanel: React.FC<AdminLalamoveExpensePanelProps>
               <div className="flex items-center gap-2">
                 <Ban className="w-5 h-5 shrink-0" />
                 <div>
-                  <h3 className="font-extrabold text-sm">Hủy chứng từ thanh toán Lalamove</h3>
+                  <h3 className="font-extrabold text-sm">Hủy chứng từ thanh toán vận chuyển</h3>
                   <p className="text-[11px] text-white/80 font-mono">{cancelTarget.paymentCode}</p>
                 </div>
               </div>

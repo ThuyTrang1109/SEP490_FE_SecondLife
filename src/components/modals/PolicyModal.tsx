@@ -284,7 +284,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
                 <h5 className="font-black text-[#24263e] text-sm">1. Hai Hình Thức Kiểm Định</h5>
                 <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#24263e]/85">
                   <li><strong>Kiểm định tại nhà:</strong> Kiểm định viên đến tận nơi theo ca sáng (08:00 – 12:00) hoặc ca chiều (13:00 – 17:00), cước di chuyển 2 chiều tính theo 6 bậc thang minh bạch.</li>
-                  <li><strong>Kiểm định tại Trung tâm:</strong> Thiết bị được vận chuyển qua Lalamove tới Trung tâm để kiểm tra chuyên sâu, sau đó giao thẳng cho Người mua nếu đạt chuẩn hoặc hoàn về Người bán nếu không đạt.</li>
+                  <li><strong>Kiểm định tại Trung tâm:</strong> Thiết bị được vận chuyển qua đơn vị vận chuyển tới Trung tâm để kiểm tra chuyên sâu, sau đó giao thẳng cho Người mua nếu đạt chuẩn hoặc hoàn về Người bán nếu không đạt.</li>
                   <li><strong>Kiểm định bắt buộc giá trị cao:</strong> Sản phẩm niêm yết trên 10.000.000 VNĐ bắt buộc phải hoàn tất kiểm định trước khi mở bán công khai.</li>
                 </ul>
               </section>

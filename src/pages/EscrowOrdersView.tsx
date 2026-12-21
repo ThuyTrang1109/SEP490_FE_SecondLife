@@ -1196,7 +1196,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
   const [shippingLabelOrder, setShippingLabelOrder] = useState<EscrowOrder | null>(null);
 
   const handleConfirmCourierPickup = (orderId: string) => {
-    setPickupConfirmedNotice(`Đã lên lịch thành công! Tài xế Lalamove sẽ đến địa chỉ kho lấy máy #${orderId} giao đến trung tâm kiểm định trong hôm nay.`);
+    setPickupConfirmedNotice(`Đã lên lịch thành công! Tài xế đơn vị vận chuyển sẽ đến địa chỉ kho lấy máy #${orderId} giao đến trung tâm kiểm định trong hôm nay.`);
     setTimeout(() => setPickupConfirmedNotice(null), 5000);
   };
 
@@ -1385,7 +1385,7 @@ export const EscrowOrdersView: React.FC<EscrowOrdersViewProps> = ({
                   {awaitingPickupCount} {lang === 'vi' ? 'Đơn' : 'Orders'}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-0.5">
-                  {lang === 'vi' ? 'Hẹn tài xế Lalamove' : 'Lalamove Delivery'}
+                  {lang === 'vi' ? 'Hẹn tài xế giao hàng' : 'Schedule Delivery'}
                 </div>
               </div>
 

@@ -655,7 +655,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
             <span>Yêu cầu cấu hình địa chỉ tiếp nhận & tọa độ GPS</span>
           </div>
           <p className="text-amber-800 leading-relaxed font-medium">
-            Hồ sơ trung tâm kiểm định hiện chưa có địa chỉ chi tiết hoặc tọa độ GPS xác nhận. Hệ thống điều phối vận tải Lalamove (chặng Seller → Trung tâm kiểm định) và tính cước di chuyển KTV cần tọa độ GPS này để lấy giá và định tuyến chính xác. Vui lòng chọn vị trí trên bản đồ để hệ thống tự động quy đổi địa chỉ tiếp nhận.
+            Hồ sơ trung tâm kiểm định hiện chưa có địa chỉ chi tiết hoặc tọa độ GPS xác nhận. Hệ thống điều phối đơn vị vận chuyển (chặng Seller → Trung tâm kiểm định) và tính cước di chuyển KTV cần tọa độ GPS này để lấy giá và định tuyến chính xác. Vui lòng chọn vị trí trên bản đồ để hệ thống tự động quy đổi địa chỉ tiếp nhận.
           </p>
         </div>
       )}
@@ -786,7 +786,7 @@ export const InspectionCenterProfileTab: React.FC<InspectionCenterProfileTabProp
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     {isEditing
                       ? 'Nhấp vào một điểm, kéo ghim hoặc di chuyển bản đồ rồi bấm Chọn tâm bản đồ.'
-                      : 'Vị trí trạm tiếp nhận đã được lưu để lấy giá và định tuyến các chuyến xe Lalamove.'}
+                      : 'Vị trí trạm tiếp nhận đã được lưu để lấy giá và định tuyến các chuyến xe vận chuyển.'}
                   </p>
                 </div>
 

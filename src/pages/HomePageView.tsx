@@ -387,8 +387,8 @@ export const HomePageView: React.FC<HomePageViewProps> = ({
             </h4>
             <p className="text-xs text-[#24263e]/70 leading-relaxed">
               {lang === 'vi'
-                ? 'Giao hàng qua Lalamove; người mua có 48 giờ kiểm tra thực tế. Khi xác nhận hài lòng (hoặc hết 48 giờ không khiếu nại), sẽ tiến hành giải ngân cho người bán.'
-                : 'Delivered via Lalamove with a 48-hour operational testing window. Upon confirmation (or after 48 hours without disputes), net proceeds are credited to the seller’s wallet.'}
+                ? 'Giao hàng qua đơn vị vận chuyển; người mua có 48 giờ kiểm tra thực tế. Khi xác nhận hài lòng (hoặc hết 48 giờ không khiếu nại), sẽ tiến hành giải ngân cho người bán.'
+                : 'Delivered via shipping partner with a 48-hour operational testing window. Upon confirmation (or after 48 hours without disputes), net proceeds are credited to the seller’s wallet.'}
             </p>
           </div>
         </div>

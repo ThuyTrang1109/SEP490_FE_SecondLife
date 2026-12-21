@@ -146,7 +146,7 @@ export const GlobalPopupModal: React.FC = () => {
             </div>
 
             <div className="ml-1.5 pl-3.5 border-l-2 border-dashed border-slate-300 py-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-              <span>Bưu tá Lalamove giao tận tay</span>
+              <span>Đơn vị vận chuyển giao tận tay</span>
             </div>
 
             <div className="flex items-start gap-2.5">

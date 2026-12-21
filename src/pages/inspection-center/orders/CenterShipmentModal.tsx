@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { MapPin, RefreshCw, Loader2, Plus, Truck, Package } from 'lucide-react';
 import { LalamoveProgress } from '../../../components/common/LalamoveProgress';
 import { InspectionCashShipmentStatus } from '../../../components/inspection/InspectionCashShipmentStatus';
+import { PackingEvidenceGallery, PackingEvidenceSection } from '../../../components/shipping/PackingEvidenceSection';
 import { UserProfile } from '../../../types';
 import {
   canBookCenterBuyerDelivery,
@@ -40,7 +42,7 @@ interface Props {
     | 'shipmentModalRequestRef'
     | 'shipmentSuccess'
     | 'syncingShipments'
-  >;
+  > & Partial<Pick<ReturnType<typeof useCenterShipments>, 'openBuyerDeliveryBooking' | 'setOpenBuyerDeliveryBooking'>>;
 }
 
 export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalOrder, shipments }: Props) {
@@ -57,6 +59,8 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
     inboundShipments,
     inspectionShipments,
     isLoadingShipments,
+    openBuyerDeliveryBooking,
+    setOpenBuyerDeliveryBooking,
     setReturnQuoteOrder,
     setShipmentError,
     setShipmentSuccess,
@@ -67,6 +71,16 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
   } = shipments;
 
   const orderId = shipmentModalOrder.id;
+  const [showBuyerDeliveryConfirm, setShowBuyerDeliveryConfirm] = useState(Boolean(openBuyerDeliveryBooking));
+  const [buyerPackingEvidenceUrls, setBuyerPackingEvidenceUrls] = useState<string[]>([]);
+  const [isUploadingBuyerEvidence, setIsUploadingBuyerEvidence] = useState(false);
+
+  useEffect(() => {
+    setShowBuyerDeliveryConfirm(Boolean(openBuyerDeliveryBooking));
+    setBuyerPackingEvidenceUrls([]);
+    setIsUploadingBuyerEvidence(false);
+  }, [orderId, openBuyerDeliveryBooking]);
+
   const hasCheckedShipments = hasLoadedShipmentModal && !deniedShipmentOrders.has(orderId);
   const canBookReturn = hasCheckedShipments &&
     canBookCenterReturn(shipmentModalOrder, currentUser?.id, currentUser?.role, hubReturns.get(orderId));
@@ -84,6 +98,10 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
       if (ret) return [ret];
       return [];
     })();
+
+  const hasActiveBuyerDelivery = effectiveShipments.some(
+    (s) => s.leg === 'CENTER_TO_BUYER' && !['FAILED', 'CANCELLED', 'CANCELED'].includes(String(s.status || '').toUpperCase()),
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
@@ -144,20 +162,74 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
               Tạo vận đơn trả người bán
             </button>
           )}
-          {canBookBuyerDelivery && !effectiveShipments.some((s) => s.leg === 'CENTER_TO_BUYER') && (
+          {canBookBuyerDelivery && !hasActiveBuyerDelivery && (
             <button
               type="button"
               disabled={bookingBuyerOrderId !== null}
-              onClick={() => void handleBookBuyerDelivery(shipmentModalOrder)}
+              onClick={() => {
+                const next = !showBuyerDeliveryConfirm;
+                setShowBuyerDeliveryConfirm(next);
+                setOpenBuyerDeliveryBooking?.(next);
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-800 disabled:opacity-60 cursor-pointer shadow-xs"
             >
-              <Plus className="w-3.5 h-3.5" />
-              {bookingBuyerOrderId === orderId ? 'Đang xử lý…' : 'Tạo vận đơn giao người mua'}
+              {!showBuyerDeliveryConfirm && <Plus className="w-3.5 h-3.5" />}
+              {bookingBuyerOrderId === orderId
+                ? 'Đang xử lý…'
+                : showBuyerDeliveryConfirm
+                  ? 'Ẩn biểu mẫu giao người mua'
+                  : effectiveShipments.some((s) => s.leg === 'CENTER_TO_BUYER')
+                    ? 'Tạo lại vận đơn giao người mua'
+                    : 'Tạo vận đơn giao người mua'}
             </button>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-4 subtle-scrollbar pr-1 text-xs">
+          {showBuyerDeliveryConfirm && canBookBuyerDelivery && !hasActiveBuyerDelivery && (
+            <div className="p-4 rounded-2xl border border-teal-200 bg-teal-50/40 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-extrabold text-sm text-teal-950">
+                  Xác nhận đóng gói &amp; tạo vận đơn giao người mua
+                </h4>
+              </div>
+              <PackingEvidenceSection
+                value={buyerPackingEvidenceUrls}
+                onChange={setBuyerPackingEvidenceUrls}
+                onUploadingChange={setIsUploadingBuyerEvidence}
+                disabled={bookingBuyerOrderId === orderId}
+                title="Video & Hình ảnh đóng gói tại Trung tâm trước khi bàn giao"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={bookingBuyerOrderId === orderId}
+                  onClick={() => setShowBuyerDeliveryConfirm(false)}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={bookingBuyerOrderId === orderId || isUploadingBuyerEvidence || buyerPackingEvidenceUrls.length === 0}
+                  onClick={async () => {
+                    await handleBookBuyerDelivery(shipmentModalOrder, buyerPackingEvidenceUrls);
+                    setShowBuyerDeliveryConfirm(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                >
+                  {bookingBuyerOrderId === orderId && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    {bookingBuyerOrderId === orderId
+                      ? 'Đang tạo vận đơn…'
+                      : isUploadingBuyerEvidence
+                        ? 'Đang tải bằng chứng…'
+                        : 'Xác nhận tạo vận đơn'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
           {isLoadingShipments ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
               <Loader2 className="w-6 h-6 animate-spin text-[#c34c36]" />
@@ -200,7 +272,11 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : 'bg-amber-50 text-amber-800 border-amber-200';
 
-                return (
+                const hasActiveBuyerDelivery = effectiveShipments.some(
+    (s) => s.leg === 'CENTER_TO_BUYER' && !['FAILED', 'CANCELLED', 'CANCELED'].includes(String(s.status || '').toUpperCase()),
+  );
+
+  return (
                   <div key={s.shipmentId || idx} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
                       <div className="flex items-center gap-2">
@@ -218,11 +294,20 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
 
                     <InspectionCashShipmentStatus shipment={s} />
 
+                    {s.packingEvidenceUrls && s.packingEvidenceUrls.length > 0 && (
+                      <PackingEvidenceGallery
+                        urls={s.packingEvidenceUrls}
+                        title="Video & Hình ảnh đóng gói trước khi tạo vận đơn"
+                        subtitle={s.createdAt ? new Date(s.createdAt).toLocaleString('vi-VN') : null}
+                        size="sm"
+                      />
+                    )}
+
                     {isSellerToCenter && (
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình vận chuyển Lalamove (Người bán → Trung tâm kiểm định)"
+                            title="Tiến trình vận chuyển (Người bán → Trung tâm kiểm định)"
                             routeBadge="Chặng 1: Người bán → Trung tâm kiểm định"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
@@ -230,7 +315,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         )}
                         {s.shareLink && (
                           <a href={s.shareLink} target="_blank" rel="noreferrer" className="font-bold text-blue-700 hover:underline inline-block">
-                            Theo dõi trên Lalamove
+                            Theo dõi đơn vị vận chuyển
                           </a>
                         )}
                         {s.lastError && <p className="text-rose-700">{s.lastError}</p>}
@@ -241,7 +326,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình giao hàng Lalamove (Trung tâm kiểm định → Người mua)"
+                            title="Tiến trình giao hàng (Trung tâm kiểm định → Người mua)"
                             routeBadge="Chặng 2: Trung tâm kiểm định → Người mua"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
@@ -249,26 +334,10 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         )}
                         {s.shareLink && (
                           <a href={s.shareLink} target="_blank" rel="noreferrer" className="font-bold text-blue-700 hover:underline inline-block">
-                            Theo dõi trên Lalamove
+                            Theo dõi đơn vị vận chuyển
                           </a>
                         )}
                         {s.lastError && <p className="text-rose-700">{s.lastError}</p>}
-                        {isInterrupted && canBookBuyerDelivery && (
-                          <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-teal-900 mt-2">
-                            <div className="text-[11px]">
-                              <span className="font-bold">Vận đơn này đã bị hủy hoặc giao thất bại.</span> Bạn có thể đặt lại vận đơn mới để giao hàng cho người mua.
-                            </div>
-                            <button
-                              type="button"
-                              disabled={bookingBuyerOrderId !== null}
-                              onClick={() => void handleBookBuyerDelivery(shipmentModalOrder)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 text-xs font-bold shrink-0 transition cursor-pointer shadow-xs"
-                            >
-                              <RefreshCw className="w-3.5 h-3.5" />
-                              {bookingBuyerOrderId === orderId ? 'Đang xử lý…' : 'Tạo lại vận đơn giao người mua'}
-                            </button>
-                          </div>
-                        )}
                       </div>
                     )}
 
@@ -276,7 +345,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                       <div className="space-y-2 text-[11px] text-slate-700">
                         {!isInterrupted && (
                           <LalamoveProgress
-                            title="Tiến trình hoàn trả Lalamove (Trung tâm kiểm định → Người bán)"
+                            title="Tiến trình hoàn trả (Trung tâm kiểm định → Người bán)"
                             routeBadge="Chặng hoàn trả: Trung tâm kiểm định → Người bán"
                             currentStep={progress.step}
                             completeCurrentStep={isDelivered}
@@ -285,10 +354,11 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                         <p>Dự phòng {shipmentModalOrder.returnShippingReserveFee == null ? '—' : formatVND(shipmentModalOrder.returnShippingReserveFee)} · Cước thực tế {s.actualFee == null ? 'Chưa có' : formatVND(s.actualFee)}</p>
                         {s.deliveredAt && <p>Giao hoàn lúc {new Date(s.deliveredAt).toLocaleString('vi-VN')}</p>}
                         <p>{getReturnReserveMessage(shipmentModalOrder.returnShippingReserveFee, s)}</p>
-                        {s.shareLink && <a href={s.shareLink} target="_blank" rel="noreferrer" className="font-bold text-blue-700 hover:underline">Theo dõi trên Lalamove</a>}
+                        {s.shareLink && <a href={s.shareLink} target="_blank" rel="noreferrer" className="font-bold text-blue-700 hover:underline">Theo dõi đơn vị vận chuyển</a>}
                         {s.status === 'CREATION_UNCERTAIN' && <p>Nhân viên hỗ trợ có thể đối soát với mã chuyến {s.shipmentId}.</p>}
                         {s.lastError && <p className="text-rose-700">{s.lastError}</p>}
-                        {isInterrupted && canBookReturn && (
+                        {isInterrupted && canBookReturn
+                          && idx === effectiveShipments.findIndex((item) => item.leg === 'CENTER_TO_SELLER' && isShipmentInterrupted(item)) && (
                           <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-amber-900 mt-2">
                             <div className="text-[11px]">
                               <span className="font-bold">Vận đơn này đã bị hủy hoặc giao thất bại.</span> Bạn có thể đặt lại vận đơn mới để trả hàng về cho người bán.
@@ -364,7 +434,11 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                           ? (s.receiverAddress || buyerAddress)
                           : (s.receiverAddress || sellerAddress);
 
-                      return (
+                      const hasActiveBuyerDelivery = effectiveShipments.some(
+    (s) => s.leg === 'CENTER_TO_BUYER' && !['FAILED', 'CANCELLED', 'CANCELED'].includes(String(s.status || '').toUpperCase()),
+  );
+
+  return (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                           <div className="p-3 rounded-xl bg-white border border-slate-100 space-y-1">
                             <div className="flex items-center gap-1.5 text-slate-400 font-bold text-[10px]">
@@ -400,7 +474,7 @@ export function CenterShipmentModal({ centerProfile, currentUser, shipmentModalO
                           aria-busy={isSyncing}
                           onClick={() => void handleSyncCenterShipment(shipmentModalOrder.id, s, shipmentModalRequestRef.current)}
                           className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] flex items-center gap-1 cursor-pointer transition shadow-2xs disabled:opacity-60 disabled:cursor-not-allowed"
-                          title="Đồng bộ trạng thái vận đơn Lalamove mới nhất"
+                          title="Đồng bộ trạng thái vận đơn mới nhất"
                         >
                           <RefreshCw aria-hidden="true" className={`w-2.5 h-2.5 ${isSyncing ? 'animate-spin' : ''}`} />
                           <span>{isSyncing ? 'Đang đồng bộ…' : 'Đồng bộ'}</span>

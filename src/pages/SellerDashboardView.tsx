@@ -70,6 +70,7 @@ import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../ut
 import { shippingService } from '../services/shippingService';
 import { getPostReturnStatus } from '../utils/orderUtils';
 import {
+  isSellerListingOrderInProgress,
   resolveEffectiveSellerListingStatus,
   resolveSellerReservedListingBadge,
   type SellerInspectionSnapshot,
@@ -953,6 +954,17 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     sellerDisputes,
   ]);
 
+  const getOrderSnapshotForPost = React.useCallback((postId: string): SellerOrderSnapshot | undefined => {
+    return (
+      sellerOrdersByPost[postId] ??
+      (orders?.find((o) => !(o as any).__isInspection && (o.listingId === postId || (o as any).postId === postId)) as SellerOrderSnapshot | undefined)
+    );
+  }, [sellerOrdersByPost, orders]);
+
+  const isPostSoldInProgress = React.useCallback((item: { id: string; backendStatus?: string }): boolean => {
+    return isSellerListingOrderInProgress(item.backendStatus, getOrderSnapshotForPost(item.id));
+  }, [getOrderSnapshotForPost]);
+
   // Đơn hoàn thành thực tế của người bán (đồng bộ từ myReputation.goodTransactions hoặc currentUser)
   const completedOrdersCount = useMemo(() => {
     if (myReputation?.goodTransactions !== undefined && myReputation?.goodTransactions !== null && myReputation.goodTransactions > 0) {
@@ -964,10 +976,11 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
     const soldListingsCount = combinedListings.filter((l) =>
       (l.status === 'sold' || (l as any).backendStatus === 'SOLD') &&
       (l as any).backendStatus !== 'RETURNING' &&
-      (l as any).backendStatus !== 'RETURNED'
+      (l as any).backendStatus !== 'RETURNED' &&
+      !isPostSoldInProgress(l)
     ).length;
     return soldListingsCount > 0 ? soldListingsCount : (myReputation?.goodTransactions ?? 0);
-  }, [myReputation?.goodTransactions, currentUser?.completedOrdersCount, combinedListings]);
+  }, [myReputation?.goodTransactions, currentUser?.completedOrdersCount, combinedListings, isPostSoldInProgress]);
 
   // Ngưỡng giá trị cao bắt buộc kiểm định (mặc định 10.000.000 đ hoặc theo policy)
   const [highValueThreshold, setHighValueThreshold] = useState<number>(10000000);
@@ -1140,9 +1153,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
         return l.backendStatus === 'REJECTED' || l.status === 'rejected';
       }
       if (filterStatus === 'active') return (l.backendStatus === 'ACTIVE' || l.status === 'active') && l.backendStatus !== 'RETURNING' && l.backendStatus !== 'RETURNED';
-      if (filterStatus === 'reserved') return !isPendingNormalListing(l) && (l.backendStatus === 'RESERVED' || l.status === 'reserved' || l.backendStatus === 'RETURNING');
+      if (filterStatus === 'reserved') return !isPendingNormalListing(l) && (l.backendStatus === 'RESERVED' || l.status === 'reserved' || l.backendStatus === 'RETURNING' || isPostSoldInProgress(l));
       if (filterStatus === 'sold') {
-        return (l.backendStatus === 'SOLD' || l.status === 'sold') && l.backendStatus !== 'RETURNING' && l.backendStatus !== 'RETURNED';
+        return (l.backendStatus === 'SOLD' || l.status === 'sold') && l.backendStatus !== 'RETURNING' && l.backendStatus !== 'RETURNED' && !isPostSoldInProgress(l);
       }
       return l.status === filterStatus;
     });
@@ -1152,7 +1165,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       const timeB = getSortablePostTimestamp(b);
       return sortOrder === 'oldest' ? timeA - timeB : timeB - timeA;
     });
-  }, [normalListings, filterStatus, sortOrder, matchesSearchQuery]);
+  }, [normalListings, filterStatus, sortOrder, matchesSearchQuery, isPostSoldInProgress]);
 
   const filteredHighValueListings = React.useMemo(() => {
     const list = highValueListings.filter((l) => {
@@ -1309,7 +1322,9 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
       } else if (item.backendStatus === 'RETURNED') {
         label = vi ? '● Đã hoàn trả' : '● Returned';
       } else if (item.backendStatus === 'SOLD') {
-        label = vi ? '● Đã bán' : '● Sold';
+        const orderSnap = getOrderSnapshotForPost(item.id);
+        const inspSnap = sellerInspectionsByPost[item.id] ?? insp;
+        label = `● ${resolveSellerReservedListingBadge('SOLD', lang, orderSnap, inspSnap).label}`;
       } else if (item.backendStatus === 'PENDING_INSPECTION' && insp?.orderType === 'AT_CENTER') {
         label = vi ? '● Đạt kiểm định · Chờ nhận lại hàng' : '● Inspected · Awaiting return';
       }
@@ -2315,8 +2330,8 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   if (st === 'active') return (item.backendStatus === 'ACTIVE' || item.status === 'active') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED';
                   if (st === 'pending') return isPendingNormalListing(item);
                   if (st === 'draft') return item.backendStatus === 'DRAFT' || item.status === 'draft' || item.backendStatus === 'RETURNED';
-                  if (st === 'reserved') return !isPendingNormalListing(item) && (item.backendStatus === 'RESERVED' || item.status === 'reserved' || item.backendStatus === 'RETURNING');
-                  if (st === 'sold') return (item.status === 'sold' || item.backendStatus === 'SOLD') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED';
+                  if (st === 'reserved') return !isPendingNormalListing(item) && (item.backendStatus === 'RESERVED' || item.status === 'reserved' || item.backendStatus === 'RETURNING' || isPostSoldInProgress(item));
+                  if (st === 'sold') return (item.status === 'sold' || item.backendStatus === 'SOLD') && item.backendStatus !== 'RETURNING' && item.backendStatus !== 'RETURNED' && !isPostSoldInProgress(item);
                   if (st === 'rejected') return item.backendStatus === 'REJECTED' || item.status === 'rejected';
                   return true;
                 }).length;
@@ -2373,7 +2388,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                   inspectionByPost?.get(item.id),
                   orders,
                 );
-                const orderSnap = sellerOrdersByPost[item.id] ?? (orders?.find((o) => !(o as any).__isInspection && (o.listingId === item.id || (o as any).postId === item.id)) as SellerOrderSnapshot | undefined);
+                const orderSnap = getOrderSnapshotForPost(item.id);
                 const inspSnap = sellerInspectionsByPost[item.id] ?? inspectionByPost?.get(item.id);
                 const reservedBadge = resolveSellerReservedListingBadge(item.backendStatus, lang, orderSnap, inspSnap);
                 const primaryBadge = (() => {
@@ -2399,7 +2414,7 @@ export const SellerDashboardView: React.FC<SellerDashboardViewProps> = ({
                     return { label: lang === 'vi' ? 'Bản nháp' : 'Draft', colorClass: 'bg-slate-500 text-white' };
                   }
                   if (item.status === 'sold' || item.backendStatus === 'SOLD') {
-                    return { label: lang === 'vi' ? 'Đã bán' : 'Sold', colorClass: 'bg-slate-700 text-white' };
+                    return resolveSellerReservedListingBadge('SOLD', lang, orderSnap, inspSnap);
                   }
                   if (item.status === 'active') {
                     return { label: lang === 'vi' ? 'Đang bán' : 'Active', colorClass: 'bg-[#24263e] text-white' };

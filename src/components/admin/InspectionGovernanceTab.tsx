@@ -937,7 +937,22 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
     loadChecklistProposals(newPage);
   };
 
+  const isChecklistItemInspectionDisabled = (chk?: InspectionChecklistResponse | null): boolean => {
+    if (!chk) return false;
+    if (chk.itemInspectionSupported === false) return true;
+    if (!chk.itemId) return false;
+    const matched = items.find((it) => it.id === chk.itemId);
+    return matched?.inspectionSupported === false;
+  };
+
   const handleOpenReviewChecklist = (chk: InspectionChecklistResponse, action: 'APPROVE' | 'REJECT') => {
+    if (action === 'APPROVE' && isChecklistItemInspectionDisabled(chk)) {
+      setFeedback({
+        type: 'error',
+        message: `Không thể phê duyệt bộ tiêu chuẩn "${chk.title}" vì loại sản phẩm "${chk.itemName || 'này'}" đã tắt hỗ trợ kiểm định kỹ thuật. Vui lòng từ chối đề xuất nếu muốn xử lý hồ sơ chờ duyệt này.`,
+      });
+      return;
+    }
     setReviewingChecklist(chk);
     setChecklistReviewAction(action);
     setChecklistReviewReason('');
@@ -948,6 +963,13 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
   const handleSubmitChecklistReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewingChecklist) return;
+
+    if (checklistReviewAction === 'APPROVE' && isChecklistItemInspectionDisabled(reviewingChecklist)) {
+      setChecklistReviewError(
+        `Loại sản phẩm "${reviewingChecklist.itemName || 'này'}" đã tắt hỗ trợ kiểm định kỹ thuật; không thể phê duyệt đề xuất checklist này.`
+      );
+      return;
+    }
 
     if (checklistReviewAction === 'REJECT' && !checklistReviewReason.trim()) {
       setChecklistReviewError('Vui lòng nhập lý do từ chối để trung tâm kiểm định có thể chỉnh sửa');
@@ -975,8 +997,8 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
       await loadChecklistProposals(checklistPage);
     } catch (err: any) {
       console.error('Lỗi duyệt đề xuất checklist:', err);
-      // Nếu là lỗi Conflict (409) do đề xuất đã được xử lý trước đó, vẫn tự động làm mới bảng danh sách
-      if (err?.message?.includes('đã được xử lý') || err?.status === 409) {
+      // Chỉ tự đóng khi đề xuất đã được xử lý trước đó; các lỗi 409 nghiệp vụ (như Item đã tắt kiểm định) phải giữ modal để báo rõ lý do
+      if (err?.message?.includes('đã được xử lý')) {
         setFeedback({
           type: 'warning',
           message: 'Đề xuất checklist này đã được xử lý trước đó. Hệ thống đã cập nhật danh sách mới nhất.',
@@ -2227,6 +2249,14 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                           {chk.supersedesId && (
                             <span className="text-[10px] text-blue-600 font-medium block mt-0.5">
                               (Thay thế v{(chk.revision || 2) - 1})
+                            </span>
+                          )}
+                          {isChecklistItemInspectionDisabled(chk) && (
+                            <span
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 mt-1"
+                              title="Loại sản phẩm này đã tắt hỗ trợ kiểm định kỹ thuật; không thể phê duyệt đề xuất"
+                            >
+                              Đã tắt kiểm định
                             </span>
                           )}
                         </td>
@@ -4072,6 +4102,20 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
               </button>
             </div>
 
+            {isChecklistItemInspectionDisabled(viewingChecklistProposal) && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2.5 shrink-0">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-bold">
+                    Loại sản phẩm &quot;{viewingChecklistProposal.itemName || 'này'}&quot; đã bị tắt hỗ trợ kiểm định kỹ thuật!
+                  </p>
+                  <p className="text-[11px] text-rose-700">
+                    Admin đã cấu hình không cho phép kiểm định sản phẩm này sau khi Trung tâm gửi đề xuất. Hệ thống chặn phê duyệt bộ tiêu chuẩn này — bạn chỉ có thể <strong>Từ chối đề xuất</strong> kèm lý do để thông báo cho Trung tâm.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Pricing details from author inspection center */}
             {viewingChecklistProposal.pricing && (
               <div className="p-3.5 bg-slate-50/90 rounded-2xl border border-slate-200/80 space-y-2 shrink-0">
@@ -4274,10 +4318,16 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                     </button>
                     <button
                       type="button"
+                      disabled={isChecklistItemInspectionDisabled(viewingChecklistProposal)}
                       onClick={() => {
                         handleOpenReviewChecklist(viewingChecklistProposal, 'APPROVE');
                       }}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-xs transition"
+                      title={
+                        isChecklistItemInspectionDisabled(viewingChecklistProposal)
+                          ? 'Không thể phê duyệt vì loại sản phẩm này đã tắt kiểm định kỹ thuật'
+                          : 'Phê duyệt bộ tiêu chuẩn'
+                      }
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-xs transition"
                     >
                       <Check className="w-4 h-4" />
                       <span>Phê duyệt đề xuất</span>
@@ -4335,7 +4385,12 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                 <div><strong>Cấp độ kiểm định:</strong> Cấp {reviewingChecklist.complexityLevel || 'L1'}</div>
               </div>
 
-              {checklistReviewAction === 'APPROVE' ? (
+              {checklistReviewAction === 'APPROVE' && isChecklistItemInspectionDisabled(reviewingChecklist) ? (
+                <div className="p-3 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 space-y-1">
+                  <p className="font-bold">Không thể phê duyệt đề xuất:</p>
+                  <p>Loại sản phẩm &quot;{reviewingChecklist.itemName || 'này'}&quot; đã tắt hỗ trợ kiểm định kỹ thuật. Vui lòng từ chối đề xuất thay vì phê duyệt.</p>
+                </div>
+              ) : checklistReviewAction === 'APPROVE' ? (
                 <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 space-y-1">
                   <p className="font-bold">Xác nhận phê duyệt:</p>
                   <p>Khi phê duyệt, bộ tiêu chuẩn này cùng cấp độ {reviewingChecklist.complexityLevel || 'L1'} sẽ trở thành tiêu chuẩn kỹ thuật có hiệu lực chính thức toàn hệ thống cho thiết bị này.</p>
@@ -4366,8 +4421,11 @@ export const InspectionGovernanceTab: React.FC<InspectionGovernanceTabProps> = (
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmittingChecklistReview}
-                  className={`px-5 py-2 rounded-xl text-white font-bold transition cursor-pointer shadow-xs ${checklistReviewAction === 'APPROVE'
+                  disabled={
+                    isSubmittingChecklistReview ||
+                    (checklistReviewAction === 'APPROVE' && isChecklistItemInspectionDisabled(reviewingChecklist))
+                  }
+                  className={`px-5 py-2 rounded-xl text-white font-bold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${checklistReviewAction === 'APPROVE'
                     ? 'bg-emerald-600 hover:bg-emerald-700'
                     : 'bg-rose-600 hover:bg-rose-700'
                     }`}

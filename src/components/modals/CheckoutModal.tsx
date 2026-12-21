@@ -50,11 +50,13 @@ import {
 import { orderService, walletService, shippingService, GhnLocation, inspectorService, InspectionQuoteResponse, InspectionTravelTierDto, postService } from '../../services';
 import { translateApiError, ApiError } from '../../services/apiClient';
 import { LalamoveAddressPicker, getCityCoordinates, normalizeCityKey } from '../common/LalamoveAddressPicker';
-import { resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
+import { getCachedItemById, initCatalogCache, resolveCategoryAndItem, resolveListingCategory, resolveOrderListing } from '../../utils/catalogCache';
 import { translateSystemNotification } from '../../utils/systemNotificationTranslator';
 import { formatLalamoveVehicle, formatShippingLeg } from '../../utils/lalamoveVehicle';
-import { getListingInspectionRecency } from '../../utils/listingInspection';
+import { getListingInspectionRecency, resolveItemInspectionSupport } from '../../utils/listingInspection';
 import { dialogService } from '../../utils/dialogService';
+import { buyerAntiSpamService, BuyerTrustStatusDto } from '../../services/buyerAntiSpamService';
+import { BuyerTrustStatusBanner } from '../common/BuyerTrustStatusBanner';
 
 export const parseLalamoveVehicleLimits = (text: string) => {
   if (!text) return [];
@@ -278,6 +280,41 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'WALLET' | 'BANK_TRANSFER'>('WALLET');
+  const [buyerTrustStatus, setBuyerTrustStatus] = useState<BuyerTrustStatusDto | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    buyerAntiSpamService
+      .getMyTrustStatus()
+      .then((res) => {
+        if (!active) return;
+        setBuyerTrustStatus(res);
+        const vietQrBlocked =
+          res.cooldownActive ||
+          res.activePendingBankTransferOrders >= res.maxPendingBankTransferOrders;
+        if (vietQrBlocked) {
+          setPaymentMethod('WALLET');
+        }
+      })
+      .catch(() => {
+        // Non-blocking: backend still enforces anti-spam rules on submit
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isVietQrBlocked = Boolean(
+    buyerTrustStatus &&
+    (buyerTrustStatus.cooldownActive ||
+      buyerTrustStatus.activePendingBankTransferOrders >= buyerTrustStatus.maxPendingBankTransferOrders)
+  );
+  const vietQrBlockReason = buyerTrustStatus?.cooldownActive
+    ? 'Tài khoản đang trong thời gian hạn chế tạm thời. Vui lòng thanh toán bằng Ví SecondLife.'
+    : buyerTrustStatus &&
+      buyerTrustStatus.activePendingBankTransferOrders >= buyerTrustStatus.maxPendingBankTransferOrders
+      ? `Bạn đã đạt giới hạn ${buyerTrustStatus.activePendingBankTransferOrders}/${buyerTrustStatus.maxPendingBankTransferOrders} đơn VietQR chờ thanh toán. Vui lòng thanh toán bằng Ví hoặc hoàn tất/hủy đơn cũ.`
+      : '';
   const [currentRequestId, setCurrentRequestId] = useState<string>(() => crypto.randomUUID());
   const [bankPaymentInfo, setBankPaymentInfo] = useState<any | null>(null);
   const [createdOrder, setCreatedOrder] = useState<EscrowOrder | null>(null);
@@ -549,10 +586,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     isInspected?: boolean | null;
     inspectedAt?: string | null;
     inspectionMethod?: string | null;
+    itemId?: string | null;
+    itemName?: string | null;
   } | null>(null);
+  const [liveProposalContext, setLiveProposalContext] = useState<{
+    inspectionSupported?: boolean;
+    itemName?: string | null;
+  } | null>(null);
+  const [catalogVersion, setCatalogVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    void initCatalogCache().then(() => {
+      if (active) setCatalogVersion((v) => v + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     setHydratedInspectedMeta(null);
+    setLiveProposalContext(null);
     if (!listing?.id) return;
     let cancelled = false;
     void postService.getListingDetail(listing.id, true).then((detail) => {
@@ -562,12 +617,58 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         isInspected: detail.isInspected,
         inspectedAt: detail.inspectedAt,
         inspectionMethod: detail.inspectionMethod,
+        itemId: detail.itemId,
+        itemName: detail.itemName,
       });
     });
+    if (currentUser?.id) {
+      void inspectorService.getProposalContext(listing.id)
+        .then((ctx) => {
+          if (cancelled || !ctx) return;
+          if (typeof ctx.inspectionSupported === 'boolean') {
+            setLiveProposalContext({
+              inspectionSupported: ctx.inspectionSupported,
+              itemName: ctx.itemName,
+            });
+          }
+        })
+        .catch(() => {});
+    }
     return () => {
       cancelled = true;
     };
-  }, [listing?.id]);
+  }, [listing?.id, currentUser?.id]);
+
+  const resolvedItemMeta = useMemo(
+    () =>
+      resolveCategoryAndItem({
+        postId: listing.id,
+        categoryId: listing.categoryId,
+        itemId: hydratedInspectedMeta?.itemId || listing.itemId,
+        title: listing.title,
+        description: listing.description,
+        category: listing.category,
+        brand: listing.brand,
+        model: listing.model,
+      }),
+    [listing.id, listing.categoryId, hydratedInspectedMeta?.itemId, listing.itemId, listing.title, listing.description, listing.category, listing.brand, listing.model, catalogVersion]
+  );
+
+  const cachedOrderItem = useMemo(
+    () => getCachedItemById(hydratedInspectedMeta?.itemId || listing.itemId || resolvedItemMeta.itemId),
+    [hydratedInspectedMeta?.itemId, listing.itemId, resolvedItemMeta.itemId, catalogVersion]
+  );
+
+  const itemInspectionSupport = useMemo(
+    () =>
+      resolveItemInspectionSupport({
+        cachedItem: cachedOrderItem,
+        liveProposalContext,
+        fallbackItemName: hydratedInspectedMeta?.itemName || listing.itemName || resolvedItemMeta.itemName,
+      }),
+    [cachedOrderItem, liveProposalContext, hydratedInspectedMeta?.itemName, listing.itemName, resolvedItemMeta.itemName]
+  );
+  const itemSupportsInspection = itemInspectionSupport.supported;
 
   const isListingPaused = (hydratedInspectedMeta?.status || listing.backendStatus || listing.status)?.toUpperCase() === 'INACTIVE';
   const pausedMessage = lang === 'vi' ? 'Sản phẩm đang tạm ngừng bán' : 'This listing is paused';
@@ -586,7 +687,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const isAlreadyPreInspected = inspectionRecency.isInspected;
   const isReinspectionBlocked = isAlreadyPreInspected && inspectionRecency.isWithinCooldown;
-  const isDirectBlocked = Boolean(listing.requiresInspection && !isAlreadyPreInspected);
+  const isDirectBlocked = Boolean(itemSupportsInspection && listing.requiresInspection && !isAlreadyPreInspected);
 
   // Delivery & Protection Option: 'INSPECTION' (Verify Then Ship) or 'DIRECT' (Direct Door-to-Door)
   const [deliveryOption, setDeliveryOption] = useState<'INSPECTION' | 'DIRECT'>(
@@ -594,14 +695,23 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   );
 
   useEffect(() => {
-    if (isReinspectionBlocked && deliveryOption === 'INSPECTION') {
+    if ((!itemSupportsInspection || isReinspectionBlocked) && deliveryOption === 'INSPECTION') {
       setDeliveryOption('DIRECT');
     } else if (isDirectBlocked && deliveryOption === 'DIRECT') {
       setDeliveryOption('INSPECTION');
     }
-  }, [isReinspectionBlocked, isDirectBlocked, deliveryOption]);
+  }, [itemSupportsInspection, isReinspectionBlocked, isDirectBlocked, deliveryOption]);
 
   const handleSelectInspectionOption = useCallback(async () => {
+    if (!itemSupportsInspection) {
+      await dialogService.warning(
+        lang === 'vi'
+          ? `Loại sản phẩm "${itemInspectionSupport.itemName || 'này'}" không áp dụng kiểm định kỹ thuật. Bạn có thể mua trực tiếp qua ví bảo vệ Escrow SecondLife.`
+          : `This product category (${itemInspectionSupport.itemName || 'item'}) does not support technical inspection. Please purchase directly via SecondLife Escrow.`,
+        lang === 'vi' ? 'Không hỗ trợ kiểm định' : 'Inspection Not Supported'
+      );
+      return;
+    }
     if (isReinspectionBlocked) {
       await dialogService.warning(
         inspectionRecency.blockedMessage,
@@ -620,6 +730,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
     setDeliveryOption('INSPECTION');
   }, [
+    itemSupportsInspection,
+    itemInspectionSupport.itemName,
     isReinspectionBlocked,
     isAlreadyPreInspected,
     inspectionRecency,
@@ -1184,7 +1296,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   };
 
   const fetchInspectionQuote = useCallback(async (lat?: number, lng?: number) => {
-    if (!listing.id) return;
+    if (!listing.id || !itemSupportsInspection) return;
 
     if (inspectionQuoteAbortControllerRef.current) {
       inspectionQuoteAbortControllerRef.current.abort();
@@ -1305,13 +1417,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         setLoadingInspectionQuote(false);
       }
     }
-  }, [listing.id, deliveryLatitude, deliveryLongitude, inspectionMethod, selectedCenterId, lang, validNegotiationId]);
+  }, [listing.id, itemSupportsInspection, deliveryLatitude, deliveryLongitude, inspectionMethod, selectedCenterId, lang, validNegotiationId]);
 
   useEffect(() => {
-    if (deliveryOption === 'INSPECTION') {
+    if (deliveryOption === 'INSPECTION' && itemSupportsInspection) {
       fetchInspectionQuote(deliveryLatitude, deliveryLongitude);
+    } else if (!itemSupportsInspection) {
+      setInspectionQuote(null);
+      setInspectionQuoteError(null);
     }
-  }, [deliveryOption, deliveryLatitude, deliveryLongitude, inspectionMethod, fetchInspectionQuote]);
+  }, [deliveryOption, itemSupportsInspection, deliveryLatitude, deliveryLongitude, inspectionMethod, fetchInspectionQuote]);
 
   // Inspection fee & split calculations
   const isInspected = deliveryOption === 'INSPECTION';
@@ -2523,8 +2638,49 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  {/* Option 1: Kiểm định hàng qua Hub (trong 60 ngày thì chặn & xanh đậm; quá 60 ngày thì xanh nhạt & cho xác nhận tái kiểm định) */}
-                  {isReinspectionBlocked ? (
+                  {/* Option 1: Kiểm định hàng qua Hub (nếu Item tắt kiểm định thì khóa sạch, không cho gọi quote) */}
+                  {!itemSupportsInspection ? (
+                    <div
+                      onClick={() => void handleSelectInspectionOption()}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          void handleSelectInspectionOption();
+                        }
+                      }}
+                      className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50/90 relative flex flex-col justify-between cursor-not-allowed transition-colors hover:bg-slate-100/80"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">
+                            {lang === 'vi' ? 'Không kiểm định' : 'No Inspection'}
+                          </span>
+                          <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+
+                        <div className="flex items-start gap-2.5 pt-0.5">
+                          <div className="w-8 h-8 rounded-xl bg-slate-400 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h5 className="font-extrabold text-xs text-slate-800 leading-tight">
+                              {lang === 'vi' ? 'Giao dịch bảo vệ qua Escrow' : 'Protected Directly via Escrow'}
+                            </h5>
+                            <span className="text-[11px] text-slate-500 font-bold block mt-0.5">
+                              {lang === 'vi' ? 'Không áp dụng kiểm định kỹ thuật' : 'Technical inspection not applicable'}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed pt-1">
+                          {lang === 'vi'
+                            ? `Loại sản phẩm "${itemInspectionSupport.itemName || 'này'}" không áp dụng quy trình tháo máy kiểm định. Bạn đặt mua giao thẳng và được bảo vệ 100% qua ví Escrow SecondLife.`
+                            : `Item category "${itemInspectionSupport.itemName || 'this item'}" does not use Hub technical inspection. Order direct delivery with 100% SecondLife Escrow protection.`}
+                        </p>
+                      </div>
+                    </div>
+                  ) : isReinspectionBlocked ? (
                     <div
                       onClick={handleSelectInspectionOption}
                       role="button"
@@ -2703,7 +2859,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 {/* BLOCK CẤU HÌNH KIỂM ĐỊNH CHI TIẾT */}
-                {deliveryOption === 'INSPECTION' && (
+                {deliveryOption === 'INSPECTION' && itemSupportsInspection && (
                   <div className="mt-3 pt-3 border-t border-slate-200/80 space-y-3.5 animate-fadeIn">
                     {/* THÔNG BÁO VỀ VIỆC THÁO SẢN PHẨM KIỂM ĐỊNH & MẤT TRẠNG THÁI ZIN */}
                     <div
@@ -2924,7 +3080,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             {loadingInspectionQuote ? (
                               <div className="py-2.5 flex items-center gap-2 text-[10px] text-slate-500 animate-pulse">
                                 <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
-                                <span>{lang === 'vi' ? 'Đang gọi API Lalamove & tính cước thời gian thực...' : 'Fetching live Lalamove quote & fees...'}</span>
+                                <span>{lang === 'vi' ? 'Đang gọi Lalamove & tính cước thời gian thực...' : 'Fetching live Lalamove quote & fees...'}</span>
                               </div>
                             ) : inspectionQuoteError ? (
                               <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[10px] text-rose-800 space-y-1.5">
@@ -3364,7 +3520,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         </div>
                         <div>
                           <p className="font-bold text-orange-950">
-                            Đang kết nối API Lalamove tính toán cước phí vận chuyển...
+                            Đang kết nối tính toán cước phí vận chuyển...
                           </p>
                           <p className="text-[11px] text-orange-700 mt-0.5">
                             Hệ thống đang tự động tìm loại xe phù hợp (Xe máy, Bán tải, Xe tải) cho kiện hàng.
@@ -3539,7 +3695,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <div className="flex items-center justify-between font-bold text-emerald-900 border-b border-emerald-200/80 pb-2">
                         <div className="flex items-center gap-2">
                           <Truck className="w-4 h-4 text-emerald-700" />
-                          <span className="font-extrabold">Báo giá vận chuyển Lalamove</span>
+                          <span className="font-extrabold">Báo giá của đơn vị vận chuyển</span>
                         </div>
                         <span className="text-[11px] bg-emerald-200/80 px-2.5 py-0.5 rounded-md text-emerald-900 font-bold">
                           Chặng: {formatShippingLeg(ghnQuote.leg)}
@@ -3641,6 +3797,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {/* Payment Method Selector: WALLET vs BANK_TRANSFER (Chỉ hiển thị khi Giao Thẳng Trực Tiếp) */}
               {deliveryOption === 'DIRECT' && (
                 <div className="space-y-3">
+                  {buyerTrustStatus && (
+                    <BuyerTrustStatusBanner status={buyerTrustStatus} />
+                  )}
+
                   <label className="font-extrabold text-[#24263e] uppercase tracking-wider text-[11px] flex items-center justify-between">
                     <span>{lang === 'vi' ? 'Phương thức thanh toán bảo lãnh Escrow:' : 'Payment Method:'}</span>
                     <span className="text-emerald-700 font-bold lowercase">
@@ -3687,34 +3847,51 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     {/* Option 2: Chuyển khoản ngân hàng trực tiếp VietQR */}
                     <div
-                      onClick={() => setPaymentMethod('BANK_TRANSFER')}
-                      className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${paymentMethod === 'BANK_TRANSFER'
-                        ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                      onClick={() => {
+                        if (!isVietQrBlocked) {
+                          setPaymentMethod('BANK_TRANSFER');
+                        }
+                      }}
+                      title={isVietQrBlocked ? vietQrBlockReason : undefined}
+                      className={`p-3.5 rounded-2xl border-2 transition-all flex flex-col justify-between ${isVietQrBlocked
+                        ? 'border-slate-200 bg-slate-100/80 opacity-65 cursor-not-allowed'
+                        : paymentMethod === 'BANK_TRANSFER'
+                          ? 'border-[#c34c36] bg-[#faf8f5] shadow-xs cursor-pointer'
+                          : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                         }`}
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                          <div className={`w-8 h-8 rounded-xl text-white flex items-center justify-center shrink-0 shadow-2xs ${isVietQrBlocked ? 'bg-slate-400' : 'bg-blue-600'}`}>
                             <QrCode className="w-4 h-4" />
                           </div>
                           <div>
                             <h5 className="font-extrabold text-xs text-slate-900 leading-tight">
                               {lang === 'vi' ? 'Chuyển khoản trực tiếp' : 'Direct Bank Transfer'}
                             </h5>
-                            <span className="text-[10px] text-blue-700 font-bold block">
-                              {lang === 'vi' ? 'Quét mã VietQR (SePay)' : 'VietQR / SePay'}
+                            <span className={`text-[10px] font-bold block ${isVietQrBlocked ? 'text-rose-700' : 'text-blue-700'}`}>
+                              {isVietQrBlocked
+                                ? 'Tạm khóa (dùng Ví SecondLife)'
+                                : lang === 'vi'
+                                  ? 'Quét mã VietQR (SePay)'
+                                  : 'VietQR / SePay'}
                             </span>
                           </div>
                         </div>
-                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'BANK_TRANSFER' ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
+                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${paymentMethod === 'BANK_TRANSFER' && !isVietQrBlocked ? 'border-[#c34c36] bg-[#c34c36]' : 'border-slate-300'
                           }`}>
-                          {paymentMethod === 'BANK_TRANSFER' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          {paymentMethod === 'BANK_TRANSFER' && !isVietQrBlocked && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </div>
                       </div>
                       <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500">Đối soát tự động:</span>
-                        <span className="text-emerald-700 font-bold">24/7 tức thì</span>
+                        {isVietQrBlocked ? (
+                          <span className="text-rose-700 font-medium leading-snug">{vietQrBlockReason}</span>
+                        ) : (
+                          <>
+                            <span className="text-slate-500">Đối soát tự động:</span>
+                            <span className="text-emerald-700 font-bold">24/7 tức thì</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

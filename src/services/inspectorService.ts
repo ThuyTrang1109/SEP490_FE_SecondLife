@@ -91,6 +91,17 @@ export interface InspectionQuoteResponse {
   inspectionCenterId?: string;
   inspectionCenterName?: string;
   distanceKm?: number;
+  otherPendingProposalsCount?: number;
+  buyerAlreadyProposedOnPost?: boolean;
+}
+
+export interface InspectionProposalContextResponse {
+  postId: string;
+  otherPendingProposalsCount: number;
+  buyerAlreadyProposedOnPost: boolean;
+  buyerHasPendingNegotiation?: boolean;
+  inspectionSupported?: boolean;
+  itemName?: string | null;
 }
 
 export interface InspectionShippingQuoteLeg {
@@ -250,6 +261,7 @@ export interface InspectionChecklistResponse {
   updatedAt?: string;
   itemId?: string;
   itemName?: string;
+  itemInspectionSupported?: boolean | null;
   complexityLevel?: InspectionComplexityLevel;
   approvalStatus?: InspectionChecklistStatus;
   revision?: number;
@@ -685,6 +697,18 @@ export const inspectorService = {
       requiresAuth: false, // Public endpoint, automatically passes Bearer token if user is logged in
       signal: options?.signal,
     });
+    const resData = (res as any)?.data || res;
+    return resData;
+  },
+
+  async getProposalContext(postId: string): Promise<InspectionProposalContextResponse> {
+    const res = await request<InspectionProposalContextResponse>(
+      `/inspection/posts/${encodeURIComponent(postId)}/proposal-context`,
+      {
+        method: 'GET',
+        requiresAuth: true,
+      }
+    );
     const resData = (res as any)?.data || res;
     return resData;
   },

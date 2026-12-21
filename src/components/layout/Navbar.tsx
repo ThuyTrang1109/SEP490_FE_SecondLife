@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, Sparkles, ShoppingBag, PlusCircle, Clock, Building2, ShieldAlert, MessageSquare, Home, LogIn, UserPlus, LogOut, Phone, Coins, FileCheck, Wallet, Wrench, Bell, Store, Scale } from 'lucide-react';
 import { UserRole, Language, UserCredit } from '../../types';
 import { translations, formatVND } from '../../utils/translations';
+import { formatRoleLabel } from '../../utils/enumLabels';
 import logoImg from '../../assets/logo.png';
 import { NotificationBell } from './NotificationBell';
 
@@ -298,19 +299,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
 
           {/* Chat Button */}
-          <button
-            onClick={() => onTabChange('chat')}
-            className={`p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 relative transition cursor-pointer ${activeTab === 'chat' ? 'bg-white/20 text-white shadow-sm' : ''
-              }`}
-            title="Chat & Smart Negotiation"
-          >
-            <MessageSquare className="w-4 h-4" />
-            {unreadChatsCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#c34c36] text-white rounded-full text-[10px] font-black leading-none flex items-center justify-center ring-2 ring-[#24263e]">
-                {unreadChatsCount > 99 ? '99+' : unreadChatsCount}
-              </span>
-            )}
-          </button>
+          {currentUser && (
+            <button
+              onClick={() => onTabChange('chat')}
+              className={`p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 relative transition cursor-pointer ${activeTab === 'chat' ? 'bg-white/20 text-white shadow-sm' : ''
+                }`}
+              title="Chat & Smart Negotiation"
+            >
+              <MessageSquare className="w-4 h-4" />
+              {unreadChatsCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#c34c36] text-white rounded-full text-[10px] font-black leading-none flex items-center justify-center ring-2 ring-[#24263e]">
+                  {unreadChatsCount > 99 ? '99+' : unreadChatsCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* Notification Bell with Dropdown Popover */}
           {currentUser && (
@@ -374,16 +377,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div className="w-7 h-7 rounded-full bg-[#c34c36] text-white flex items-center justify-center font-bold text-[11px] shadow-xs shrink-0">
                   {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
                 </div>
-                <div className="hidden 2xl:block text-left max-w-[100px]">
+                <div className="hidden 2xl:block text-left max-w-[120px]">
                   <div className="text-xs font-bold text-white leading-tight truncate">
                     {currentUser.name}
                   </div>
                   <div className="text-[9px] text-white/70 font-semibold truncate">
-                    {currentRole === 'buyer' && 'Buyer'}
-                    {currentRole === 'seller' && 'Seller'}
-                    {currentRole === 'inspector' && 'Inspector'}
-                    {currentRole === 'staff' && 'Staff'}
-                    {currentRole === 'admin' && 'Admin'}
+                    {formatRoleLabel(currentRole, lang)}
                   </div>
                 </div>
               </ProfileBadge>

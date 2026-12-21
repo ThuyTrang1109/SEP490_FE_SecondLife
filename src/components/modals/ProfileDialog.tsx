@@ -80,6 +80,7 @@ import {
   formatReputationReason,
 } from '../../services/reputationService';
 import { LiveFaceScannerModal, VnptEkycResultData } from './LiveFaceScannerModal';
+import { getAuthProvider } from '../../services/apiClient';
 import { extractWardAndCity, cleanFullAddress, formatCombinedAddress } from '../../utils/addressUtils';
 import { LalamoveAddressPicker, type SelectedLocationData } from '../common/LalamoveAddressPicker';
 
@@ -178,6 +179,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
 
   const isSeller = currentUser.role === 'seller' || currentRole === 'seller';
   const isCurrentSeller = currentRole === 'seller';
+  const isGoogleAuth = (currentUser.authProvider ?? getAuthProvider()) === 'GOOGLE';
 
   const [activeTab, setActiveTab] = useState<ProfileTab>(
     (initialTab === 'settings' || initialTab === 'reputation') && !isSeller
@@ -3102,7 +3104,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                   )}
                 </div>
 
-                <div className="p-3.5 rounded-xl border border-gray-200 bg-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-gray-200 bg-white flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <Lock className="w-4 h-4 text-slate-500" />
                     <div>
@@ -3110,24 +3112,36 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         {lang === 'vi' ? 'Mật khẩu đăng nhập' : 'Login Password'}
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        {lang === 'vi' ? 'Bảo mật tài khoản định kỳ (Nên đổi 90 ngày/lần)' : 'Regular security check (Recommended every 90 days)'}
+                        {isGoogleAuth
+                          ? (lang === 'vi'
+                            ? 'Tài khoản đăng nhập qua Google (không dùng mật khẩu riêng tại SecondLife)'
+                            : 'Signed in via Google (no separate password at SecondLife)')
+                          : (lang === 'vi'
+                            ? 'Bảo mật tài khoản định kỳ (Nên đổi 90 ngày/lần)'
+                            : 'Regular security check (Recommended every 90 days)')}
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCurrentPassword('');
-                      setNewPassword('');
-                      setConfirmPassword('');
-                      setPassError(null);
-                      setPassSuccess(null);
-                      setIsChangePassModalOpen(true);
-                    }}
-                    className="text-xs font-bold text-[#24263e] hover:underline cursor-pointer"
-                  >
-                    {lang === 'vi' ? 'Đổi mật khẩu' : 'Change Password'}
-                  </button>
+                  {isGoogleAuth ? (
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">
+                      Google
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentPassword('');
+                        setNewPassword('');
+                        setConfirmPassword('');
+                        setPassError(null);
+                        setPassSuccess(null);
+                        setIsChangePassModalOpen(true);
+                      }}
+                      className="text-xs font-bold text-[#24263e] hover:underline cursor-pointer shrink-0"
+                    >
+                      {lang === 'vi' ? 'Đổi mật khẩu' : 'Change Password'}
+                    </button>
+                  )}
                 </div>
 
 
@@ -3198,8 +3212,8 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                         <span className={`text-xs font-black px-2 py-0.5 rounded-md ${currentUser.role === 'seller' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
                           }`}>
                           {currentUser.role === 'seller'
-                            ? (lang === 'vi' ? 'Người Bán (Seller)' : 'Seller')
-                            : (lang === 'vi' ? 'Người Mua (Buyer)' : 'Buyer')}
+                            ? (lang === 'vi' ? 'Người bán' : 'Seller')
+                            : (lang === 'vi' ? 'Người mua' : 'Buyer')}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-0.5">
@@ -3221,7 +3235,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                             onUpdateProfile({ ...currentUser, role: 'buyer', isSellerRegistered: true });
                             setSellerFormSuccess(
                               lang === 'vi'
-                                ? 'Đã chuyển sang vai trò Người Mua (Buyer).'
+                                ? 'Đã chuyển sang vai trò Người mua.'
                                 : 'Switched to Buyer role.'
                             );
                             setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3240,7 +3254,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                             onUpdateProfile({ ...currentUser, role: 'seller', isSellerRegistered: true });
                             setSellerFormSuccess(
                               lang === 'vi'
-                                ? 'Đã chuyển sang vai trò Người Bán (Seller).'
+                                ? 'Đã chuyển sang vai trò Người bán.'
                                 : 'Switched to Seller role.'
                             );
                             setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3306,7 +3320,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                 onUpdateProfile({ ...currentUser, role: 'buyer', isSellerRegistered: true });
                                 setSellerFormSuccess(
                                   lang === 'vi'
-                                    ? 'Đã chuyển sang vai trò Người Mua (Buyer).'
+                                    ? 'Đã chuyển sang vai trò Người mua.'
                                     : 'Switched to Buyer role.'
                                 );
                                 setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -3323,7 +3337,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
                                 onUpdateProfile({ ...currentUser, role: 'seller', isSellerRegistered: true });
                                 setSellerFormSuccess(
                                   lang === 'vi'
-                                    ? 'Đã chuyển sang vai trò Người Bán (Seller).'
+                                    ? 'Đã chuyển sang vai trò Người bán.'
                                     : 'Switched to Seller role.'
                                 );
                                 setTimeout(() => setSellerFormSuccess(null), 3000);
@@ -4345,7 +4359,7 @@ export const ProfileDialog: React.FC<ProfileDialogProps> = ({
         </div>
 
         {/* Change Password Modal */}
-        {isChangePassModalOpen && (
+        {!isGoogleAuth && isChangePassModalOpen && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-[100] animate-fadeIn">
             <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-100 space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">

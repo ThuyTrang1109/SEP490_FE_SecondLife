@@ -49,10 +49,13 @@ import { navigatePath, useBrowserLocation } from '../../app/router/browser';
 import { formatVndInput, cleanVndInput, handleVndInputChange, handleVndInputKeyDown } from '../../utils/numberToWords';
 import { clearInspectionChatIntent, inspectionChatDraftFromUrl, isInspectionProposalForPost, matchesInspectionChatDraft } from '../../utils/inspectionChatDraft';
 import { createChatInspectionReader, getChatInspectionOrderId, getCurrentChatInspection, isActiveChatInspection, matchesChatInspection } from '../../utils/chatInspection';
-import { canBuyChatOffer, getChatPostStatusBadge, getChatProductActions, normalizeChatPostStatus, resolveChatPostStatus } from '../../utils/chatProduct';
+import { canBuyChatOffer, getChatPostStatusBadge, getChatProductActions, hasBlockingNegotiationForNewOffer, normalizeChatPostStatus, resolveCancelledOfferCopy, resolveChatPostStatus, resolveChatTradeActionGuards } from '../../utils/chatProduct';
 import { formatOrderCancellationReason } from '../../utils/inspectionPurchase';
 import { getListingInspectionRecency } from '../../utils/listingInspection';
+import { getCachedItemById } from '../../utils/catalogCache';
 import { dialogService } from '../../utils/dialogService';
+import { buyerAntiSpamService, BuyerTrustStatusDto } from '../../services/buyerAntiSpamService';
+import { BuyerTrustStatusBanner } from '../common/BuyerTrustStatusBanner';
 import { UserAvatar } from '../common/UserAvatar';
 
 export interface DedicatedChatRoomProps {
@@ -120,6 +123,23 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           : currentRole === 'seller';
 
   const isBuyer = !isSeller;
+  const [buyerTrustStatus, setBuyerTrustStatus] = useState<BuyerTrustStatusDto | null>(null);
+
+  useEffect(() => {
+    if (!isBuyer) return;
+    let active = true;
+    buyerAntiSpamService
+      .getMyTrustStatus()
+      .then((res) => {
+        if (active) setBuyerTrustStatus(res);
+      })
+      .catch(() => {
+        // Non-blocking: BE enforces anti-spam rules on submit
+      });
+    return () => {
+      active = false;
+    };
+  }, [isBuyer]);
 
   const isNameOfCurrentUser = useCallback((name?: string) => {
     if (!name || !currentUser) return false;
@@ -216,6 +236,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     isInspected?: boolean | null;
     inspectedAt?: string | null;
     inspectionMethod?: string | null;
+    itemId?: string | null;
+    inspectionSupported?: boolean;
   } | null>(null);
   const detailStatus = chatListingMeta?.postId === listing.id && chatListingMeta.roomPostStatus === roomPostStatus
     ? chatListingMeta.status
@@ -230,16 +252,31 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
     let cancelled = false;
     const refresh = async () => {
-      const detail = await postService.getListingDetail(postId, true);
+      const [detail, proposalContext] = await Promise.all([
+        postService.getListingDetail(postId, true),
+        isBuyer && roomPostStatus === 'ACTIVE'
+          ? inspectorService.getProposalContext(postId).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (cancelled) return;
-      if (detail) {
+      const effectiveItemId = detail?.itemId ?? listing.itemId ?? null;
+      const cachedItem = getCachedItemById(effectiveItemId);
+      const supported =
+        typeof proposalContext?.inspectionSupported === 'boolean'
+          ? proposalContext.inspectionSupported
+          : cachedItem
+            ? cachedItem.inspectionSupported !== false
+            : true;
+      if (detail || proposalContext) {
         setChatListingMeta({
           postId,
           roomPostStatus,
-          status: detail.status,
-          isInspected: detail.isInspected,
-          inspectedAt: detail.inspectedAt,
-          inspectionMethod: detail.inspectionMethod,
+          status: detail?.status ?? null,
+          isInspected: detail?.isInspected ?? null,
+          inspectedAt: detail?.inspectedAt ?? null,
+          inspectionMethod: detail?.inspectionMethod ?? null,
+          itemId: effectiveItemId,
+          inspectionSupported: supported,
         });
       }
     };
@@ -267,8 +304,19 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     [listing, chatListingMeta, lang]
   );
 
+  const hasPendingOfferRef = useRef(false);
+
   const openInspectionProposal = useCallback(async (location?: string) => {
     if (postStatus === 'INACTIVE') return;
+    if (hasPendingOfferRef.current) {
+      await dialogService.warning(
+        lang === 'vi'
+          ? 'Bạn đang có đề xuất trả giá chờ phản hồi cho sản phẩm này. Vui lòng chờ người bán duyệt hoặc hủy đề xuất trả giá trước khi gửi yêu cầu kiểm định.'
+          : 'You currently have a pending price offer for this product. Please wait for a response or cancel your price offer before requesting an inspection.',
+        lang === 'vi' ? 'Đang có đề xuất trả giá' : 'Pending Price Offer'
+      );
+      return;
+    }
     let latestRecency = chatInspectionRecency;
     if (listing?.id) {
       const detail = await postService.getListingDetail(listing.id, true);
@@ -308,6 +356,54 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           cancelText: lang === 'vi' ? 'Hủy' : 'Cancel',
         });
         if (!confirmed) return;
+      }
+    }
+
+    if (listing?.id) {
+      try {
+        const proposalContext = await inspectorService.getProposalContext(listing.id);
+        if (proposalContext?.inspectionSupported === false) {
+          await dialogService.warning(
+            lang === 'vi'
+              ? `Loại sản phẩm "${proposalContext.itemName || 'này'}" không áp dụng kiểm định kỹ thuật. Bạn có thể trao đổi và mua trực tiếp qua ví bảo vệ Escrow.`
+              : `This product category (${proposalContext.itemName || 'item'}) does not support technical inspection. Please purchase directly via Escrow protection.`,
+            lang === 'vi' ? 'Không hỗ trợ kiểm định' : 'Inspection Not Supported'
+          );
+          return;
+        }
+        if (proposalContext?.buyerHasPendingNegotiation) {
+          await dialogService.warning(
+            lang === 'vi'
+              ? 'Bạn đang có đề xuất trả giá chờ phản hồi cho sản phẩm này. Vui lòng chờ người bán duyệt hoặc hủy đề xuất trả giá trước khi gửi yêu cầu kiểm định.'
+              : 'You currently have a pending price offer for this product. Please wait for a response or cancel your price offer before requesting an inspection.',
+            lang === 'vi' ? 'Đang có đề xuất trả giá' : 'Pending Price Offer'
+          );
+          return;
+        }
+        if (proposalContext?.buyerAlreadyProposedOnPost) {
+          await dialogService.warning(
+            lang === 'vi'
+              ? 'Bạn đã gửi đề xuất kiểm định đang chờ xử lý cho sản phẩm này. Vui lòng chờ phản hồi hoặc hoàn tất/hủy đề xuất hiện tại.'
+              : 'You already have a pending inspection proposal for this product.',
+            lang === 'vi' ? 'Đã có đề xuất kiểm định' : 'Proposal Already Exists'
+          );
+          return;
+        }
+        if ((proposalContext?.otherPendingProposalsCount ?? 0) > 0) {
+          const confirmed = await dialogService.confirm(
+            lang === 'vi'
+              ? `Sản phẩm này hiện đang có ${proposalContext.otherPendingProposalsCount} yêu cầu kiểm định khác đang thương lượng với người bán. Ai hoàn tất đóng phí kiểm định vào Escrow trước sẽ được giữ hàng và các đề xuất khác sẽ tự động hủy. Bạn vẫn muốn tiếp tục gửi đề xuất chứ?`
+              : `There are currently ${proposalContext.otherPendingProposalsCount} other pending inspection proposal(s) on this product. Whoever funds the inspection fee into Escrow first will reserve the item and competing proposals will be cancelled. Do you want to continue?`,
+            {
+              title: lang === 'vi' ? 'Đang có yêu cầu kiểm định khác' : 'Competing Inspection Proposals',
+              confirmText: lang === 'vi' ? 'Vẫn tiếp tục' : 'Continue Anyway',
+              cancelText: lang === 'vi' ? 'Quay lại' : 'Cancel',
+            }
+          );
+          if (!confirmed) return;
+        }
+      } catch {
+        // Bỏ qua lỗi mạng/auth tạm thời ở bước pre-check để BE vẫn kiểm soát khi mở modal / submit
       }
     }
 
@@ -922,7 +1018,18 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     for (const orderId of latestMsgIdByOrderId.keys()) void inspectionReader.ensure(orderId);
   }, [latestMsgIdByOrderId, inspectionReader]);
 
+  const cachedItemForListing = getCachedItemById(
+    (chatListingMeta?.postId === listing.id ? chatListingMeta.itemId : undefined) ?? listing.itemId
+  );
+  const itemSupportsInspection =
+    chatListingMeta?.postId === listing.id && typeof chatListingMeta.inspectionSupported === 'boolean'
+      ? chatListingMeta.inspectionSupported
+      : cachedItemForListing
+        ? cachedItemForListing.inspectionSupported !== false
+        : true;
+
   const canShowInspectionProposalButton = isBuyer && postStatus === 'ACTIVE' && !isCheckoutBlocked
+    && itemSupportsInspection
     && !(chatInspectionRecency.isInspected && chatInspectionRecency.isWithinCooldown)
     && !loadingMessages && !loadingInspectionOrder
     && Array.from(latestMsgIdByOrderId.keys()).every((orderId) => inspectionOrders.has(orderId));
@@ -1001,6 +1108,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   }, [negotiationMap]);
 
   const hasPendingOffer = Boolean(activePendingNegotiation);
+  hasPendingOfferRef.current = hasPendingOffer;
 
   const rejectedNegotiations = useMemo(() => {
     return Array.from(negotiationMap.values()).filter((n) => n.status === 'REJECTED');
@@ -1032,16 +1140,11 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   const hasAcceptedOrCompletedOffer = useMemo(() => {
     if (acceptedNegotiations.length > 0) return true;
-    for (const n of negotiationMap.values()) {
-      if (n.status === 'COMPLETED') return true;
-      if (n.status === 'ACCEPTED' && !isNegotiationExpired({ expiredAt: n.expiredAt })) return true;
-    }
-    for (const n of roomNegotiations) {
-      if (n.status === 'COMPLETED') return true;
-      if (n.status === 'ACCEPTED' && !isNegotiationExpired(n)) return true;
-    }
-    return false;
-  }, [acceptedNegotiations, negotiationMap, roomNegotiations]);
+    return hasBlockingNegotiationForNewOffer(postStatus, [
+      ...Array.from(negotiationMap.values()),
+      ...roomNegotiations,
+    ]);
+  }, [acceptedNegotiations, negotiationMap, postStatus, roomNegotiations]);
 
   const latestAccepted = acceptedNegotiations[acceptedNegotiations.length - 1];
   const latestAcceptedOffer = latestAccepted?.price;
@@ -1066,7 +1169,13 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   }, [displayMessages, negotiationMap]);
 
   const postStatusBadge = getChatPostStatusBadge(postStatus, lang);
-  const isListingClosed = postStatus !== 'ACTIVE' || isCheckoutBlocked;
+  const tradeActionGuards = resolveChatTradeActionGuards({
+    postStatus,
+    hasActiveInspection,
+    isReturningToSeller,
+    hasPendingOffer,
+  });
+  const isListingClosed = tradeActionGuards.isListingClosed;
   const canBuyAtAgreedPrice = Boolean(latestAccepted && !isCheckoutBlocked &&
     canBuyChatOffer(postStatus, { ...latestAccepted, negotiationId: latestAccepted.id }));
   const canBuyFromHeader = latestAccepted
@@ -1080,8 +1189,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       ? (lang === 'vi' ? 'Sản phẩm đang trong quy trình kiểm định.' : 'The item is in the inspection process.')
       : (lang === 'vi' ? 'Hiện không thể đặt mua qua thỏa thuận này.' : 'Checkout is unavailable for this offer.');
 
-  // Button display condition (strict logic: locked once ACCEPTED/COMPLETED; seller only sees button after buyer requested)
-  const canShowOfferButton = !isListingClosed && !hasPendingOffer && !hasAcceptedOrCompletedOffer && (
+  // Button display condition (strict logic: locked once ACCEPTED/COMPLETED or while inspection is open; seller only sees button after buyer requested)
+  const canShowOfferButton = tradeActionGuards.canOfferNewPrice && !hasAcceptedOrCompletedOffer && (
     isSeller ? hasBuyerRequestedNegotiation : !isMaxRejectionsReached
   );
 
@@ -1130,7 +1239,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
 
   // Send Offer (Buyer or Seller)
   const handleSendOffer = async () => {
-    if (isListingClosed || !offerInput || offerInput <= 0 || isSendingOfferRef.current) return;
+    if (isListingClosed || isCheckoutBlocked || !offerInput || offerInput <= 0 || isSendingOfferRef.current) return;
 
     const validationError = validateNegotiationOfferInput({
       offerPrice: offerInput,
@@ -1224,7 +1333,6 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       const msg = err?.response?.data?.message || err?.message || '';
       const displayMsg = msg || (lang === 'vi' ? 'Không thể gửi đề xuất giá lúc này. Vui lòng thử lại.' : 'Could not create offer.');
       setOfferError(displayMsg);
-      showActionToast(displayMsg, 'error');
     } finally {
       setNegotiationLoading(false);
       isSendingOfferRef.current = false;
@@ -1725,17 +1833,17 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         {/* Right Action for Order Banner */}
         <div className="shrink-0 flex items-center gap-2">
           {hasActiveInspection && !isReturningToSeller && currentInspectionOrder ? (
-              <button
-                type="button"
-                onClick={() => navigatePath(paths.decision(currentRole, currentInspectionOrder.id))}
-                className="px-3 py-1.5 sm:px-4 sm:py-2 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95"
-                title={lang === 'vi' ? 'Xem chi tiết đơn kiểm định' : 'View inspection details'}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span className="whitespace-nowrap">
-                  {lang === 'vi' ? 'Xem đơn kiểm định' : 'View Inspection'}
-                </span>
-              </button>
+            <button
+              type="button"
+              onClick={() => navigatePath(paths.decision(currentRole, currentInspectionOrder.id))}
+              className="px-3 py-1.5 sm:px-4 sm:py-2 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95"
+              title={lang === 'vi' ? 'Xem chi tiết đơn kiểm định' : 'View inspection details'}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">
+                {lang === 'vi' ? 'Xem đơn kiểm định' : 'View Inspection'}
+              </span>
+            </button>
           ) : isBuyer ? (
             canBuyFromHeader ? (
               <button
@@ -1959,7 +2067,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                                   : isRejected
                                     ? 'Đề xuất giá đã bị từ chối'
                                     : isCancelled
-                                      ? 'Đề xuất giá đã được hủy'
+                                      ? resolveCancelledOfferCopy(postStatus, lang).title
                                       : isExpired
                                         ? (lang === 'vi' ? 'Thỏa thuận đã hết hạn' : 'Offer expired')
                                         : isSellerOffer
@@ -1990,13 +2098,13 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                               : isAccepted
                                 ? (canUseOffer
                                   ? (isBuyer
-                                    ? 'Người bán đã đồng ý mức giá này. Bạn có thể đặt mua qua Escrow.'
-                                    : 'Mức giá đã chốt. Đang chờ người mua thanh toán qua Escrow.')
+                                    ? 'Chưa giữ hàng · Ai thanh toán trước được hàng. Người bán đã đồng ý mức giá này, bạn có thể đặt mua qua Escrow hoặc đề xuất kiểm định.'
+                                    : 'Sản phẩm vẫn mở bán trên sàn cho đến khi người mua thanh toán hoặc đóng phí kiểm định vào Escrow.')
                                   : offerCheckoutBlockMessage)
                                 : isRejected
                                   ? (isProposerMe ? 'Mức giá đề xuất chưa được chấp nhận.' : 'Bạn đã từ chối mức giá đề xuất này.')
                                   : isCancelled
-                                    ? 'Yêu cầu trả giá đã được hủy.'
+                                    ? resolveCancelledOfferCopy(postStatus, lang).description
                                     : isPending && !isListingClosed
                                       ? (isRecipientMe
                                         ? (isSellerOffer ? 'Người bán đề xuất giá ưu đãi cho bạn. Bạn có muốn đồng ý mua?' : 'Người mua gửi đề xuất giá cho sản phẩm của bạn. Vui lòng phản hồi:')
@@ -2207,6 +2315,12 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         </div>
       )}
 
+      {isBuyer && buyerTrustStatus && (showOfferForm || buyerTrustStatus.cooldownActive) && (
+        <div className="px-3 py-2 border-t border-slate-200 bg-slate-50/70 shrink-0">
+          <BuyerTrustStatusBanner status={buyerTrustStatus} compact />
+        </div>
+      )}
+
       {/* 5. BOTTOM TOOLBAR (INPUT & ACTIONS) */}
       <div className={`p-3 border-t flex items-center gap-2 shrink-0 ${isSeller ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-200'
         }`}>
@@ -2244,8 +2358,17 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
           <button
             type="button"
             onClick={() => void openInspectionProposal()}
-            className="px-3 py-2 text-white rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shadow-xs flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95"
-            title="Đề xuất kiểm định tại trung tâm & thương lượng chia phí"
+            className={`px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shadow-xs flex items-center gap-1.5 ${tradeActionGuards.inspectionBlockedByPendingOffer
+              ? 'bg-slate-200 text-slate-600 hover:bg-slate-300/80'
+              : 'text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95'
+              }`}
+            title={
+              tradeActionGuards.inspectionBlockedByPendingOffer
+                ? (lang === 'vi'
+                  ? 'Đang có đề xuất trả giá chờ phản hồi — vui lòng chờ duyệt hoặc hủy đề xuất trả giá trước khi gửi kiểm định'
+                  : 'You have a pending price offer — wait for approval or cancel it before requesting inspection')
+                : 'Đề xuất kiểm định tại trung tâm & thương lượng chia phí'
+            }
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{lang === 'vi' ? 'Đề xuất kiểm định' : 'Inspection Proposal'}</span>

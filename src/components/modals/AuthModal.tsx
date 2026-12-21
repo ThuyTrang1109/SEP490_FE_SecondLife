@@ -46,6 +46,7 @@ interface AuthModalProps {
     avatar?: string;
     gender?: 'male' | 'female' | 'other' | '';
     emailVerified?: boolean;
+    authProvider?: 'GOOGLE' | 'PASSWORD';
   }) => void;
   lang: Language;
 }
@@ -377,6 +378,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         address: '',
         gender: normalizedGender || undefined,
         emailVerified: Boolean(res.user.emailVerified),
+        authProvider: 'GOOGLE',
       });
     } catch (err: any) {
       soundFx.playCancel();
@@ -578,6 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         address: '',
         gender: normalizedGender || undefined,
         emailVerified: Boolean(res.user.emailVerified),
+        authProvider: 'PASSWORD',
       });
       setEmailOrPhone('');
     } catch (err: any) {

@@ -1,5 +1,6 @@
 import { Coins as UiCoins } from 'lucide-react';
 import { isValidUUID, isSellerOfferId, isNegotiationExpired, isOfficialAcceptedNegotiation, getNegotiationStep, calculateSuggestedNextOffer } from '../../utils/negotiationHelper';
+import { resolveCancelledOfferCopy } from '../../utils/chatProduct';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { ChatMessage, Listing, Language, UserRole, UserCredit, UserProfile } from '../../types';
 import { translations, formatVND } from '../../utils/translations';
@@ -229,10 +230,10 @@ export const ChatModal: React.FC<ChatModalProps> = ({
         ? Number(q.atCenterPackage?.totalFee || q.atCenterTotalFee || q.baseInspectionFee || 0)
         : Number(q.atHomePackage?.totalFee || q.atHomeTotalFee || q.baseInspectionFee || 0);
       if (fee > 0) setInspectionFeeAmount(fee);
-    }).catch(() => {});
+    }).catch(() => { });
     return () => { cancelled = true; };
   }, [showInspectionForm, inspectionMethod, listing?.id]);
-  
+
 
   // Fetch User Credit (only for sellers/admins, buyers do not use credit system)
   useEffect(() => {
@@ -1424,7 +1425,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                               : isRejected
                                 ? 'đề xuất giá đã bị từ chối'
                                 : isCancelled
-                                  ? 'Đề xuất giá đã được hủy'
+                                  ? resolveCancelledOfferCopy((listing as any)?.backendStatus || listing?.status, lang, isProposerMe).title
                                   : isExpired
                                     ? 'phiên thương lượng đã hết hạn'
                                     : isSellerOffer
@@ -1455,9 +1456,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({
                                 ? (lang === 'vi' ? 'Mức giá đề xuất chưa phù hợp với đối phương. Bạn có thể gửi lại mức giá khác hợp lý hơn.' : 'Offer was declined.')
                                 : (lang === 'vi' ? 'Bạn đã từ chối mức giá đề xuất này.' : 'You declined this offer.'))
                               : isCancelled
-                                ? (isProposerMe
-                                  ? (lang === 'vi' ? 'Bạn đã hủy yêu cầu thương lượng giá này.' : 'You cancelled this offer.')
-                                  : (lang === 'vi' ? 'Đối phương đã hủy yêu cầu thương lượng giá này.' : 'Buyer cancelled this offer.'))
+                                ? resolveCancelledOfferCopy((listing as any)?.backendStatus || listing?.status, lang, isProposerMe).description
                                 : isPending
                                   ? (isRecipientMe
                                     ? (lang === 'vi'
@@ -2143,11 +2142,29 @@ export const ChatModal: React.FC<ChatModalProps> = ({
               {/* Inspection Proposal Button */}
               <button
                 onClick={() => {
+                  if (hasPendingOffer) {
+                    void dialogService.warning(
+                      lang === 'vi'
+                        ? 'Bạn đang có đề xuất trả giá chờ phản hồi cho sản phẩm này. Vui lòng chờ người bán duyệt hoặc hủy đề xuất trả giá trước khi gửi yêu cầu kiểm định.'
+                        : 'You currently have a pending price offer. Please wait for approval or cancel it before proposing an inspection.',
+                      lang === 'vi' ? 'Đang có đề xuất trả giá' : 'Pending Price Offer'
+                    );
+                    return;
+                  }
                   setShowInspectionForm(!showInspectionForm);
                   setShowOfferForm(false);
                 }}
-                className="px-3 py-2 text-white rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shadow-xs flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95"
-                title="Thương lượng hình thức kiểm định & chia phí"
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer shadow-xs flex items-center gap-1.5 ${hasPendingOffer
+                  ? 'bg-slate-200 text-slate-600 hover:bg-slate-300/80'
+                  : 'text-white bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95'
+                  }`}
+                title={
+                  hasPendingOffer
+                    ? (lang === 'vi'
+                      ? 'Đang có đề xuất trả giá chờ phản hồi — vui lòng chờ duyệt hoặc hủy đề xuất trả giá trước'
+                      : 'Pending price offer — wait or cancel before proposing inspection')
+                    : 'Thương lượng hình thức kiểm định & chia phí'
+                }
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{lang === 'vi' ? 'Đề xuất kiểm định' : 'Inspection'}</span>

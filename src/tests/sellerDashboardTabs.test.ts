@@ -4,6 +4,7 @@ import { getPreListingHomeAppointmentStage } from '../utils/inspectionTaskStatus
 import { getLatestInboundShipment } from '../utils/inspectionCenterData';
 import { getSellerHubShipmentBadge, type SellerHubShipmentSnapshot } from '../utils/sellerHighValueInspection';
 import {
+  isSellerListingOrderInProgress,
   resolveEffectiveSellerListingStatus,
   resolveSellerReservedListingBadge,
 } from '../utils/listingReservationStatus';
@@ -289,4 +290,23 @@ test('7. resolveEffectiveSellerListingStatus overrides stale RETURNING when newe
     ).label,
     'Đã giao • Chờ xác nhận'
   );
+});
+
+test('8. Seller listing with SOLD postStatus shows active escrow/shipping stage until COMPLETED/RELEASED', () => {
+  const heldOrder = { id: 'ord-1', postId: 'post-1', status: 'PROCESSING', escrowStatus: 'HELD' };
+  const shippingOrder = { id: 'ord-1', postId: 'post-1', status: 'SHIPPING', escrowStatus: 'HELD' };
+  const deliveredOrder = { id: 'ord-1', postId: 'post-1', status: 'DELIVERED', escrowStatus: 'HELD' };
+  const completedOrder = { id: 'ord-1', postId: 'post-1', status: 'COMPLETED', escrowStatus: 'RELEASED' };
+
+  assert.equal(isSellerListingOrderInProgress('SOLD', heldOrder), true);
+  assert.equal(resolveSellerReservedListingBadge('SOLD', 'vi', heldOrder).label, 'Đã cọc ký quỹ');
+
+  assert.equal(isSellerListingOrderInProgress('SOLD', shippingOrder), true);
+  assert.equal(resolveSellerReservedListingBadge('SOLD', 'vi', shippingOrder).label, 'Đang giao hàng');
+
+  assert.equal(isSellerListingOrderInProgress('SOLD', deliveredOrder), true);
+  assert.equal(resolveSellerReservedListingBadge('SOLD', 'vi', deliveredOrder).label, 'Đã giao • Chờ xác nhận');
+
+  assert.equal(isSellerListingOrderInProgress('SOLD', completedOrder), false);
+  assert.equal(resolveSellerReservedListingBadge('SOLD', 'vi', completedOrder).label, 'Đã bán');
 });

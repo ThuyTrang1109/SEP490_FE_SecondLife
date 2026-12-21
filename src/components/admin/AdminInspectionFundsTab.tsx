@@ -17,6 +17,8 @@ import {
   Layers
 } from 'lucide-react';
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
+import { adminReportExportService } from '../../services/adminReportExportService';
+import { ReportExportButtons } from './ReportExportButtons';
 import { formatVND } from '../../utils/translations';
 import { Language } from '../../types';
 
@@ -301,9 +303,7 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
           <div>
             <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
               <span>ĐỐI SOÁT TIỀN KIỂM ĐỊNH</span>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                Admin Funds Audit
-              </span>
+
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Toàn bộ các đơn kiểm định đang giữ tiền phong tỏa, quỹ dự phòng cước hoàn và chờ quyết toán tài chính
@@ -311,7 +311,12 @@ export const AdminInspectionFundsTab: React.FC<AdminInspectionFundsTabProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+          <ReportExportButtons
+            lang={lang}
+            onExport={(format) => adminReportExportService.exportInspectionsReport(format)}
+          />
+
           {onNavigateGovernance && (
             <button
               type="button"

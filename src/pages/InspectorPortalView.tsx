@@ -15,7 +15,7 @@ import { BarcodeScannerModal, playScanBeep } from '../components/modals/BarcodeS
 import { getAtHomeIntakeCode } from '../components/inspection/AtHomeIntakeBarcode';
 import { extractAddressText } from './inspection-center/dispatch/orderContacts';
 import { translateSystemNotification } from '../utils/systemNotificationTranslator';
-import logoImg from '../assets/logo.png';
+import { PortalHeader } from '../components/layout/PortalHeader';
 import {
   Building2,
   CheckCircle2,
@@ -176,20 +176,6 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(256);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
-  // --- User Profile Dropdown State ---
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const userDropdownRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
-        setShowUserDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   // Technician details
   const inspectorName = currentUser?.name || 'Kỹ thuật viên Trang';
@@ -964,100 +950,35 @@ export const InspectorPortalView: React.FC<InspectorPortalViewProps> = ({
       {/* ========================================================================= */}
       {/* 1. TOP STANDALONE WORKSTATION HEADER (EXACT INSPECTION CENTER STYLE)       */}
       {/* ========================================================================= */}
-      <header className="bg-[#24263e] text-white h-13 sm:h-14 flex items-center justify-between px-3 sm:px-4 border-b border-white/10 shrink-0 sticky top-0 z-40 shadow-sm w-full">
-        {/* Left: Brand Logo + Sidebar Toggle */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          <div
-            onClick={() => setInspectorTab('workbench')}
-            className="flex items-center gap-2.5 font-black tracking-tight text-white cursor-pointer select-none pr-3 sm:pr-4 border-r border-white/15"
-          >
-            <div className="logo-badge bg-white p-1 rounded-lg shadow-xs border border-white/80 flex items-center justify-center shrink-0">
-              <img src={logoImg} alt="SecondLife Logo" className="h-7 sm:h-8 w-auto object-contain" />
-            </div>
-            <div className="hidden xs:flex flex-col">
-              <span className="font-black text-xs sm:text-sm tracking-wider uppercase text-white leading-tight">
-                SECONDLIFE VERIFIED
-              </span>
-              <span className="text-[10px] text-[#fce5da] font-bold tracking-tight">
-                TRẠM ĐO KIỂM KỸ THUẬT
-              </span>
-            </div>
-          </div>
-
-          {/* Mobile navigation trigger */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsSidebarCollapsed(false);
-              setIsMobileSidebarOpen((open) => !open);
-            }}
-            className="p-1.5 rounded-lg text-white hover:bg-white/10 transition cursor-pointer md:hidden"
-            aria-expanded={isMobileSidebarOpen}
-            aria-label={lang === 'vi' ? 'Đóng / Mở menu' : 'Toggle menu'}
-          >
-            <Menu className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Right: ISO Badge + Profile Dropdown */}
-        <div className="flex items-center gap-2 sm:gap-3">
-
-
-          {/* Account Menu */}
-          <div className="relative" ref={userDropdownRef}>
-            <button
-              onClick={() => setShowUserDropdown(!showUserDropdown)}
-              className="flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-white/10 transition cursor-pointer"
-              title={lang === 'vi' ? 'Menu tài khoản' : 'Account menu'}
-            >
-              <div className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center shadow-xs border border-white/20">
-                {currentUser?.avatar ? (
-                  <img src={currentUser.avatar} alt="Inspector" className="w-full h-full rounded-full object-cover" />
-                ) : (
-                  <div className="w-full h-full rounded-full bg-[#c34c36] text-white flex items-center justify-center font-black text-[11px]">
-                    {inspectorName ? inspectorName.charAt(0).toUpperCase() : 'K'}
-                  </div>
-                )}
-              </div>
-              <span className="text-xs font-black text-white hidden sm:inline max-w-[120px] truncate">
-                {inspectorName}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-white hidden sm:inline" />
-            </button>
-
-            {/* Dropdown Menu */}
-            {showUserDropdown && (
-              <div className="absolute right-0 mt-2 w-64 bg-white text-[#24263e] rounded-2xl shadow-2xl border border-gray-200 py-1.5 z-50 text-xs animate-in fade-in">
-                <div className="px-3.5 py-2.5 border-b border-gray-100">
-                  <p className="font-black text-[#24263e] text-xs truncate">
-                    {inspectorName}
-                  </p>
-                  <p className="text-[11px] text-gray-500 font-medium truncate">
-                    {currentUser?.email || 'inspector@secondlife.vn'}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-1.5">
-                    <span className="px-2 py-0.5 rounded-md bg-[#c34c36]/10 text-[#c34c36] font-extrabold text-[10px]">
-                      Kỹ thuật viên trung tâm kiểm định
-                    </span>
-                  </div>
-                </div>
-                <div className="p-1">
-                  <button
-                    onClick={() => {
-                      setShowUserDropdown(false);
-                      onLogout?.();
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-rose-50 rounded-xl text-rose-600 flex items-center gap-2 cursor-pointer font-bold transition"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Đăng xuất</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        onLogoClick={() => setInspectorTab('workbench')}
+        isMobileSidebarOpen={isMobileSidebarOpen}
+        onToggleMobileSidebar={() => {
+          setIsSidebarCollapsed(false);
+          setIsMobileSidebarOpen((open) => !open);
+        }}
+        searchItems={navItems}
+        searchPlaceholder={lang === 'vi' ? 'Tìm nhanh khu vực đo kiểm...' : 'Jump to station tool...'}
+        activeTab={inspectorTab}
+        onTabChange={(tabId) => setInspectorTab(tabId as InspectorDashboardTab)}
+        contextPill={{
+          label: activeOrder
+            ? `${lang === 'vi' ? 'Đang đo' : 'Inspecting'}: #${activeOrder.id.slice(0, 8)}`
+            : 'ISO/IEC 17025 • Ca trực',
+          tone: activeOrder ? 'amber' : 'emerald',
+          pulse: true,
+          title: activeOrder
+            ? (lang === 'vi' ? 'Đơn đang mở trên bàn đo kiểm' : 'Active inspection order')
+            : (lang === 'vi' ? 'Trạm kiểm định sẵn sàng tiếp nhận' : 'Inspection station ready'),
+        }}
+        lang={lang}
+        currentUser={currentUser}
+        currentRole="inspector"
+        displayName={inspectorName}
+        displayEmail={currentUser?.email || 'inspector@secondlife.vn'}
+        roleBadgeLabel={lang === 'vi' ? 'Kỹ thuật viên trung tâm kiểm định' : 'Inspection Engineer'}
+        onLogout={onLogout}
+      />
 
       {/* ========================================================================= */}
       {/* 2. BODY CONTAINER: SIDEBAR + MAIN WORKSPACE (EXACT CENTER DASHBOARD)      */}

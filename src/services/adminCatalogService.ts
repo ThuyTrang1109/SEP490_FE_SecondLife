@@ -20,16 +20,29 @@ export interface AdminItem {
   id: string;
   name: string;
   category: AdminCategory;
+  selectable?: boolean;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface CreateItemRequest {
   name: string;
   categoryId: string;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface UpdateItemRequest {
   name: string;
   categoryId: string;
+  inspectionSupported?: boolean;
+  mandatoryHighValueInspection?: boolean;
+  pricingRegime?: 'STANDARD_DEPRECIATION' | 'MARKET_INDEXED' | 'APPRECIATING_OR_COLLECTIBLE';
+  annualDepreciationRate?: number | null;
 }
 
 export interface AdminCategoryQuestionTemplate {

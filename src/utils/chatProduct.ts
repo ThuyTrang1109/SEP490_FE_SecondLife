@@ -164,3 +164,90 @@ export function canBuyChatOffer(postStatus: string | null | undefined, offer: Om
   return offer.status === 'ACCEPTED' && isValidUUID(offer.negotiationId) && !isNegotiationExpired(offer)
     && getChatProductActions(postStatus, offer.price, offer.negotiationId).canBuy;
 }
+
+export function resolveCancelledOfferCopy(
+  postStatus: string | null | undefined,
+  lang: 'vi' | 'en' = 'vi',
+  isProposerMe?: boolean
+): { title: string; description: string } {
+  const norm = normalizeChatPostStatus(postStatus);
+  if (norm === 'SOLD') {
+    return {
+      title: lang === 'vi' ? 'Thỏa thuận giá đã tự động đóng' : 'Price offer closed automatically',
+      description: lang === 'vi'
+        ? 'Sản phẩm đã được người mua khác thanh toán trước nên thỏa thuận này đã tự động đóng.'
+        : 'This offer was closed automatically because another buyer completed payment first.',
+    };
+  }
+  if (norm === 'RESERVED') {
+    return {
+      title: lang === 'vi' ? 'Thỏa thuận giá đã tự động đóng' : 'Price offer closed automatically',
+      description: lang === 'vi'
+        ? 'Sản phẩm đã được người mua khác đóng phí kiểm định giữ chỗ nên thỏa thuận này đã tự động đóng.'
+        : 'This offer was closed automatically because another buyer funded inspection escrow first.',
+    };
+  }
+  const description = isProposerMe === undefined
+    ? (lang === 'vi' ? 'Yêu cầu trả giá đã được hủy.' : 'The price offer was cancelled.')
+    : isProposerMe
+      ? (lang === 'vi' ? 'Bạn đã hủy yêu cầu thương lượng giá này.' : 'You cancelled this offer.')
+      : (lang === 'vi' ? 'Đối phương đã hủy yêu cầu thương lượng giá này.' : 'The other party cancelled this offer.');
+  return {
+    title: lang === 'vi' ? 'Đề xuất giá đã được hủy' : 'Offer cancelled',
+    description,
+  };
+}
+
+/**
+ * Determines whether existing negotiation records block creating a new offer in the room.
+ * Active (non-expired) ACCEPTED offers always block, whereas historical COMPLETED offers
+ * only block while the post itself is no longer ACTIVE (e.g. SOLD/RESERVED).
+ */
+export function hasBlockingNegotiationForNewOffer(
+  postStatus: string | null | undefined,
+  negotiations: Array<{ status?: string | null; expiredAt?: string | null; expiresAt?: string | null }>
+): boolean {
+  const normStatus = normalizeChatPostStatus(postStatus);
+  return negotiations.some((n) => {
+    const offerStatus = String(n?.status || '').trim().toUpperCase();
+    if (offerStatus === 'ACCEPTED') {
+      return !isNegotiationExpired(n);
+    }
+    if (offerStatus === 'COMPLETED') {
+      return normStatus !== 'ACTIVE';
+    }
+    return false;
+  });
+}
+
+export interface ChatTradeActionGuards {
+  isListingClosed: boolean;
+  canOfferNewPrice: boolean;
+  canProposeInspectionNow: boolean;
+  inspectionBlockedByPendingOffer: boolean;
+  offerBlockedByOpenInspection: boolean;
+}
+
+/**
+ * Cross-lock rules between price negotiation and inspection proposals:
+ * - Only postStatus !== 'ACTIVE' closes existing PENDING offer card actions (Cancel/Accept/Reject).
+ * - Creating a NEW price offer is blocked while an inspection order is open or returning.
+ * - Requesting inspection is blocked while a PENDING negotiation is awaiting response,
+ *   but allowed once the price is ACCEPTED (linked via negotiationId).
+ */
+export function resolveChatTradeActionGuards(params: {
+  postStatus: string | null | undefined;
+  hasActiveInspection: boolean;
+  isReturningToSeller: boolean;
+  hasPendingOffer: boolean;
+}): ChatTradeActionGuards {
+  const isListingClosed = normalizeChatPostStatus(params.postStatus) !== 'ACTIVE';
+  const isCheckoutBlocked = params.hasActiveInspection || params.isReturningToSeller;
+  return {
+    isListingClosed,
+    canOfferNewPrice: !isListingClosed && !isCheckoutBlocked && !params.hasPendingOffer,
+    canProposeInspectionNow: !isListingClosed && !isCheckoutBlocked && !params.hasPendingOffer,
+    inspectionBlockedByPendingOffer: !isListingClosed && !isCheckoutBlocked && params.hasPendingOffer,
+    offerBlockedByOpenInspection: !isListingClosed && isCheckoutBlocked,
+  };
+}

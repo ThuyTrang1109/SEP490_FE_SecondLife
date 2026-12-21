@@ -58,7 +58,7 @@ import { WithdrawalsTab } from '../components/admin/WithdrawalsTab';
 import { InspectionCashReviewPanel } from '../components/inspection/InspectionCashReviewPanel';
 import { canReviewInspectionCash } from '../utils/inspectionCashShipping';
 import { MarkdownContent } from '../components/common/MarkdownDescription';
-import logoImg from '../assets/logo.png';
+import { PortalHeader } from '../components/layout/PortalHeader';
 import { LogOut } from 'lucide-react';
 
 interface StaffWorkspaceViewProps {
@@ -230,18 +230,6 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(256);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const userDropdownRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
-        setShowUserDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -694,104 +682,42 @@ export const StaffWorkspaceView: React.FC<StaffWorkspaceViewProps> = ({
   return (
     <div className="min-h-screen bg-[#faf8f5] text-[#24263e] flex flex-col font-sans">
       {/* 1. TOP NAVIGATION BAR */}
-      <header className="bg-[#24263e] text-white h-13 sm:h-14 flex items-center justify-between px-3 sm:px-4 border-b border-white/10 shrink-0 sticky top-0 z-40 shadow-sm w-full">
-        {/* Left: Brand Logo + Sidebar Toggle + Quick Home */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* Logo Brand */}
-          <div
-            onClick={() => setActiveTab('overview')}
-            className="flex items-center gap-2.5 font-black tracking-tight text-white cursor-pointer select-none pr-3 sm:pr-4 border-r border-white/15"
-          >
-            <div className="logo-badge bg-white p-1 rounded-lg shadow-xs border border-white/80 flex items-center justify-center shrink-0">
-              <img
-                src={logoImg}
-                alt="SecondLife Logo"
-                className="h-7 sm:h-8 w-auto object-contain"
-              />
-            </div>
-            <span className="font-black text-sm sm:text-base tracking-wider uppercase text-white hidden xs:inline">
-              STAFF WORKSPACE
-            </span>
-          </div>
-
-          {/* Mobile navigation trigger */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsSidebarCollapsed(false);
-              setIsMobileSidebarOpen((open) => !open);
-            }}
-            className="p-1.5 rounded-lg text-white hover:bg-white/10 transition cursor-pointer md:hidden"
-            aria-expanded={isMobileSidebarOpen}
-            aria-label={lang === 'vi' ? 'Đóng / Mở menu' : 'Toggle menu'}
-          >
-            <Menu className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Right: Online status & account menu */}
-        <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span>{lang === 'vi' ? 'Trực tuyến' : 'Online'}</span>
-          </div>
-
-          <div className="relative" ref={userDropdownRef}>
-            <button
-              onClick={() => setShowUserDropdown(!showUserDropdown)}
-              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-white/10 transition cursor-pointer"
-              title={lang === 'vi' ? 'Menu tài khoản' : 'Account menu'}
-            >
-              <div className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center shadow-xs border border-white/20">
-                <UserAvatar
-                  src={currentUser?.avatar}
-                  name={currentUser?.name}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </div>
-              <span className="text-xs font-black text-white hidden sm:inline">{currentUser?.name || 'Staff'}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-white hidden sm:inline" />
-            </button>
-
-            {/* User Dropdown */}
-            {showUserDropdown && (
-              <div className="absolute right-0 mt-2 w-56 bg-white text-[#24263e] rounded-2xl shadow-2xl border border-gray-200 py-1.5 z-50 text-xs animate-in fade-in">
-                <div className="px-3.5 py-2.5 border-b border-gray-100">
-                  <p className="font-black text-[#24263e] text-xs truncate">
-                    {currentUser?.name || (lang === 'vi' ? 'Nhân viên vận hành' : 'Staff Operator')}
-                  </p>
-                  <p className="text-[11px] text-gray-500 font-medium truncate">{currentUser?.email || 'staff@secondlife.vn'}</p>
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-[#c34c36]/10 text-[#c34c36] font-extrabold text-[10px]">
-                    {lang === 'vi' ? 'Quyền: Điều phối & kiểm duyệt' : 'Role: Staff'}
-                  </span>
-                </div>
-                <div className="p-1 space-y-0.5">
-                  <button
-                    onClick={() => {
-                      setShowUserDropdown(false);
-                      onViewWebsite?.();
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-slate-100 rounded-xl flex items-center gap-2 text-[#24263e] font-bold cursor-pointer transition sm:hidden"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5 text-[#c34c36]" />
-                    <span>{lang === 'vi' ? 'Về sàn đồ cũ' : 'Marketplace'}</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowUserDropdown(false);
-                      onLogout?.();
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-rose-50 rounded-xl text-rose-600 flex items-center gap-2 cursor-pointer font-bold transition"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>{lang === 'vi' ? 'Đăng xuất' : 'Log Out'}</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <PortalHeader
+        onLogoClick={() => setActiveTab('overview')}
+        isMobileSidebarOpen={isMobileSidebarOpen}
+        onToggleMobileSidebar={() => {
+          setIsSidebarCollapsed(false);
+          setIsMobileSidebarOpen((open) => !open);
+        }}
+        searchItems={navItems}
+        searchPlaceholder={lang === 'vi' ? 'Tìm nhanh nghiệp vụ Staff...' : 'Jump to staff module...'}
+        activeTab={activeTab}
+        onTabChange={(tabId) => setActiveTab(tabId as StaffTab)}
+        contextPill={{
+          label: lang === 'vi' ? 'SLA Trọng tài: 48h • Trực tuyến' : 'Dispute SLA: 48h • Online',
+          tone: 'emerald',
+          pulse: true,
+          title: lang === 'vi' ? 'Cửa sổ khiếu nại Escrow 48 giờ sau giao hàng' : '48h post-delivery Escrow window',
+        }}
+        lang={lang}
+        currentUser={currentUser}
+        currentRole="staff"
+        displayName={currentUser?.name || (lang === 'vi' ? 'Nhân viên vận hành' : 'Staff Operator')}
+        displayEmail={currentUser?.email || 'staff@secondlife.vn'}
+        roleBadgeLabel={lang === 'vi' ? 'Quyền: Điều phối & kiểm duyệt' : 'Role: Staff'}
+        extraDropdownActions={
+          onViewWebsite
+            ? [
+                {
+                  label: lang === 'vi' ? 'Về sàn đồ cũ' : 'Marketplace',
+                  icon: ShoppingBag,
+                  onClick: onViewWebsite,
+                },
+              ]
+            : []
+        }
+        onLogout={onLogout}
+      />
 
       {/* 2. BODY CONTAINER: SIDEBAR + MAIN WORKSPACE */}
       <div className="flex-1 flex relative">

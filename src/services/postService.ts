@@ -130,6 +130,27 @@ export interface AiPriceEstimationResponse {
   modelVersion?: string;
   expectedSellTime?: string | null;
   createdAt?: string;
+  confidenceLevel?: string | null;
+  confidenceScore?: number | null;
+  pricingRegime?: string | null;
+  abstained?: boolean;
+  guardrailApplied?: boolean;
+  guardrailNote?: string | null;
+  evidenceSummary?: string | null;
+  comparableCount?: number;
+  benchmarkCount?: number;
+  webSourceCount?: number;
+  evidences?: Array<{
+    sourceTier: string;
+    title: string;
+    priceMin?: number | null;
+    priceMax?: number | null;
+    referencePrice?: number | null;
+    sourceName: string;
+    sourceUrl?: string | null;
+    recordedAt?: string | null;
+    similarityScore?: number | null;
+  }>;
 }
 
 export interface PostSubmitRequest {

@@ -408,6 +408,9 @@ export interface ChatMessage {
   offerSenderRole?: 'buyer' | 'seller';
   negotiationId?: string;
   safetyWarning?: string;
+  deliveryStatus?: 'SENT' | 'BLOCKED';
+  safetyWarningCode?: string | null;
+  blockedReason?: string | null;
   isUnsent?: boolean;
   isInspectionProposal?: boolean;
   inspectionProposal?: SystemInspectionProposalPayload;

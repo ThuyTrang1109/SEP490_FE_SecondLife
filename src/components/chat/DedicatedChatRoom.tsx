@@ -42,6 +42,18 @@ import {
 import { SystemInspectionProposalPayload, InspectionProposalPrefillData } from '../../types';
 import { inspectorService, InspectionOrderDto } from '../../services/inspectorService';
 import { InspectionProposalModal } from '../modals/InspectionProposalModal';
+import {
+  chatSafetyService,
+  ChatSafetyStatusResponse,
+  ChatSafetyBlockedDetails,
+  parseChatSafetyError,
+} from '../../services/chatSafetyService';
+import {
+  ChatSafetyPinnedBanner,
+  ChatNewRoomWarningDialog,
+  ChatBlockedWarningDialog,
+  ChatBlockedMessageBubble,
+} from './ChatSafetyBannerAndModals';
 import { buyerFeePercentFor, feePercentLabel, legacyFeeSplit } from '../../utils/inspectionFeePercent';
 import { InspectionProposalCard } from './InspectionProposalCard';
 import { paths } from '../../app/router/paths';
@@ -218,6 +230,50 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
     return () => clearTimeout(timer);
   }, [actionToast]);
   const [isSending, setIsSending] = useState(false);
+  const [safetyStatus, setSafetyStatus] = useState<ChatSafetyStatusResponse | null>(null);
+  const [remainingMuteSeconds, setRemainingMuteSeconds] = useState(0);
+  const [showNewRoomWarning, setShowNewRoomWarning] = useState(false);
+  const [blockedWarning, setBlockedWarning] = useState<ChatSafetyBlockedDetails | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    chatSafetyService.getMySafetyStatus()
+      .then((st) => {
+        if (!active) return;
+        setSafetyStatus(st);
+        setRemainingMuteSeconds(st.muted ? st.remainingMuteSeconds : 0);
+      })
+      .catch(() => { });
+    return () => { active = false; };
+  }, [room.id]);
+
+  useEffect(() => {
+    if (remainingMuteSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setRemainingMuteSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [remainingMuteSeconds > 0]);
+
+  useEffect(() => {
+    if (!room?.id || loadingMessages) return;
+    const ackKey = `secondlife_chat_safety_ack_${room.id}`;
+    try {
+      const alreadyAck = localStorage.getItem(ackKey) === '1';
+      if (!alreadyAck) {
+        setShowNewRoomWarning(true);
+      }
+    } catch {
+      setShowNewRoomWarning(true);
+    }
+  }, [room?.id, loadingMessages]);
+
+  const handleAcknowledgeSafety = useCallback(() => {
+    try {
+      if (room?.id) localStorage.setItem(`secondlife_chat_safety_ack_${room.id}`, '1');
+    } catch { }
+    setShowNewRoomWarning(false);
+  }, [room?.id]);
   const isSendingOfferRef = useRef(false);
   const isSendingMessageRef = useRef(false);
   const isRespondingOfferRef = useRef(false);
@@ -623,6 +679,9 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       negotiationId,
       isInspectionProposal: Boolean(parsedSys.inspectionProposal),
       inspectionProposal: parsedSys.inspectionProposal,
+      deliveryStatus: dto.deliveryStatus || 'SENT',
+      safetyWarningCode: dto.safetyWarningCode || null,
+      blockedReason: dto.blockedReason || null,
     };
   }, [effectiveUserId, currentUser?.name, resolvedPartnerName, isSeller, room.sellerId]);
 
@@ -1230,6 +1289,31 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
       });
       markRoomAsRead();
     } catch (err) {
+      const blocked = parseChatSafetyError(err);
+      if (blocked) {
+        if (blocked.blockedMessage) {
+          const blockedUiMsg = mapDtoToChatMessage(blocked.blockedMessage);
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === blockedUiMsg.id)) {
+              return prev.filter((m) => m.id !== tempId);
+            }
+            return prev.map((m) => (m.id === tempId ? blockedUiMsg : m));
+          });
+          setTimeout(() => scrollToBottom('smooth'), 50);
+        } else {
+          setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        }
+        if (blocked.code === 'CHAT_USER_MUTED' || blocked.remainingMuteSeconds > 0) {
+          setBlockedWarning(blocked);
+          if (blocked.remainingMuteSeconds > 0) {
+            setRemainingMuteSeconds(blocked.remainingMuteSeconds);
+          }
+        }
+      } else {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        setInputMessage(text);
+        showActionToast((err as any)?.message || 'Không thể gửi tin nhắn. Vui lòng thử lại.');
+      }
       console.warn('Failed to send message:', err);
     } finally {
       setIsSending(false);
@@ -1671,6 +1755,7 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
   const myLastMsgIndex = useMemo(() => {
     for (let i = displayMessages.length - 1; i >= 0; i--) {
       const m = displayMessages[i];
+      if (m.deliveryStatus === 'BLOCKED') continue;
       const isMe = m.senderId && m.senderId.toLowerCase() === effectiveUserId?.toLowerCase();
       if (isMe) return i;
     }
@@ -1904,6 +1989,13 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         </div>
       )}
 
+      {/* 2.5. PINNED CHAT SAFETY BANNER */}
+      <ChatSafetyPinnedBanner
+        status={safetyStatus}
+        remainingMuteSeconds={remainingMuteSeconds}
+        onOpenRules={() => setShowNewRoomWarning(true)}
+      />
+
       {/* 3. MESSAGE STREAM */}
       <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-[#fdfdfd]" style={{ overscrollBehavior: "contain" }}>
         {loadingMessages ? (
@@ -1946,8 +2038,17 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
                   </div>
                 )}
 
-                {/* SYSTEM INSPECTION PROPOSAL CARD */}
-                {parsedSys.isSystem && parsedSys.inspectionProposal ? (
+                {/* BLOCKED MESSAGE (SENDER-ONLY RED INDICATOR + INLINE WARNING) */}
+                {msg.deliveryStatus === 'BLOCKED' ? (
+                  <ChatBlockedMessageBubble
+                    text={msg.text}
+                    timestamp={msg.timestamp}
+                    violationCode={msg.safetyWarningCode}
+                    blockedReason={msg.blockedReason}
+                    onEditDraft={(draftText) => setInputMessage(draftText)}
+                    onOpenRules={() => setShowNewRoomWarning(true)}
+                  />
+                ) : parsedSys.isSystem && parsedSys.inspectionProposal ? (
                   (() => {
                     const orderId = getChatInspectionOrderId(parsedSys.inspectionProposal.orderId);
                     const latestMessageId = orderId ? latestMsgIdByOrderId.get(orderId) : undefined;
@@ -2380,14 +2481,17 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         <input
           type="text"
           value={inputMessage}
+          disabled={remainingMuteSeconds > 0}
           onChange={(e) => setInputMessage(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
           placeholder={
-            isSeller
-              ? 'Tư vấn cho người mua...'
-              : 'Nhắn tin thương lượng (an toàn 100% qua Escrow)...'
+            remainingMuteSeconds > 0
+              ? 'Tài khoản đang tạm khóa gửi tin nhắn...'
+              : isSeller
+                ? 'Tư vấn cho người mua...'
+                : 'Nhắn tin thương lượng (an toàn 100% qua Escrow)...'
           }
-          className={`flex-1 px-3.5 py-2 border rounded-xl text-xs text-[#24263e] focus:outline-none ${isSeller
+          className={`flex-1 px-3.5 py-2 border rounded-xl text-xs text-[#24263e] focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 ${isSeller
             ? 'bg-white border-slate-200 focus:border-blue-500'
             : 'bg-[#faf8f5] border-gray-200 focus:border-[#c34c36]'
             }`}
@@ -2397,8 +2501,8 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         <button
           type="button"
           onClick={() => handleSendMessage()}
-          disabled={isSending}
-          className={`p-2.5 text-white rounded-xl cursor-pointer transition shadow-xs flex items-center justify-center ${isSeller ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#24263e] hover:bg-black'
+          disabled={isSending || remainingMuteSeconds > 0}
+          className={`p-2.5 text-white rounded-xl cursor-pointer transition shadow-xs flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed ${isSeller ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#24263e] hover:bg-black'
             }`}
         >
           {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -2418,6 +2522,18 @@ export const DedicatedChatRoom: React.FC<DedicatedChatRoomProps> = ({
         initialData={inspectionPrefillData}
         onSubmitSuccess={handleProposalSubmitSuccess}
       />}
+
+      {/* 7. CHAT SAFETY WARNING DIALOGS */}
+      <ChatNewRoomWarningDialog
+        isOpen={showNewRoomWarning}
+        status={safetyStatus}
+        onAcknowledge={handleAcknowledgeSafety}
+      />
+      <ChatBlockedWarningDialog
+        blocked={blockedWarning}
+        remainingMuteSeconds={remainingMuteSeconds}
+        onClose={() => setBlockedWarning(null)}
+      />
     </div>
   );
 };

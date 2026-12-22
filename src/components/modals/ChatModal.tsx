@@ -32,6 +32,18 @@ import {
 } from 'lucide-react';
 import { inspectorService } from '../../services/inspectorService';
 import {
+  chatSafetyService,
+  ChatSafetyStatusResponse,
+  ChatSafetyBlockedDetails,
+  parseChatSafetyError,
+} from '../../services/chatSafetyService';
+import {
+  ChatSafetyPinnedBanner,
+  ChatNewRoomWarningDialog,
+  ChatBlockedWarningDialog,
+  ChatBlockedMessageBubble,
+} from '../chat/ChatSafetyBannerAndModals';
+import {
   negotiationService,
   chatService,
   getStoredUser,
@@ -199,6 +211,53 @@ export const ChatModal: React.FC<ChatModalProps> = ({
   const [offerError, setOfferError] = useState<string | null>(null);
   const [negotiationLoading, setNegotiationLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [safetyStatus, setSafetyStatus] = useState<ChatSafetyStatusResponse | null>(null);
+  const [remainingMuteSeconds, setRemainingMuteSeconds] = useState(0);
+  const [showNewRoomWarning, setShowNewRoomWarning] = useState(false);
+  const [blockedWarning, setBlockedWarning] = useState<ChatSafetyBlockedDetails | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    chatSafetyService.getMySafetyStatus()
+      .then((st) => {
+        if (!active) return;
+        setSafetyStatus(st);
+        setRemainingMuteSeconds(st.muted ? st.remainingMuteSeconds : 0);
+      })
+      .catch(() => { });
+    return () => { active = false; };
+  }, [roomId]);
+
+  useEffect(() => {
+    if (remainingMuteSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setRemainingMuteSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [remainingMuteSeconds > 0]);
+
+  useEffect(() => {
+    if (loadingRoom) return;
+    const keyTarget = roomId || listing?.id;
+    if (!keyTarget) return;
+    const ackKey = `secondlife_chat_safety_ack_${keyTarget}`;
+    try {
+      const alreadyAck = localStorage.getItem(ackKey) === '1';
+      if (!alreadyAck) {
+        setShowNewRoomWarning(true);
+      }
+    } catch {
+      setShowNewRoomWarning(true);
+    }
+  }, [loadingRoom, roomId, listing?.id]);
+
+  const handleAcknowledgeSafety = useCallback(() => {
+    const keyTarget = roomId || listing?.id;
+    try {
+      if (keyTarget) localStorage.setItem(`secondlife_chat_safety_ack_${keyTarget}`, '1');
+    } catch { }
+    setShowNewRoomWarning(false);
+  }, [roomId, listing?.id]);
   const isSendingOfferRef = useRef(false);
   const isSendingInspectionRef = useRef(false);
   const isSendingMessageRef = useRef(false);
@@ -355,6 +414,9 @@ export const ChatModal: React.FC<ChatModalProps> = ({
         negotiationId,
         isInspectionProposal,
         inspectionProposal,
+        deliveryStatus: dto.deliveryStatus || 'SENT',
+        safetyWarningCode: dto.safetyWarningCode || null,
+        blockedReason: dto.blockedReason || null,
       };
     },
     [effectiveUserId, chatRole, activeRoom, isBuyer, lang, resolvedPartnerName]
@@ -642,9 +704,6 @@ export const ChatModal: React.FC<ChatModalProps> = ({
     if (!text.trim() || isSendingMessageRef.current || isSending) return;
     isSendingMessageRef.current = true;
 
-    const scamTriggers = ['zalo', 'whatsapp', 'chuyển khoản trước', 'cọc ngoài', 'gửi link', 'ship ngoài'];
-    const hasScam = scamTriggers.some((t) => text.toLowerCase().includes(t));
-
     const tempId = `msg-${Date.now()}`;
     const newMsg: ChatMessage = {
       id: tempId,
@@ -655,9 +714,6 @@ export const ChatModal: React.FC<ChatModalProps> = ({
       timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
       isSending: true,
       isFailed: false,
-      safetyWarning: hasScam
-        ? 'Cảnh báo an toàn: Tin nhắn có dấu hiệu giao dịch ngoài luồng. Tuyệt đối không chuyển tiền cọc trực tiếp ngoài SecondLife Escrow!'
-        : undefined
     };
 
     // Optimistically update UI
@@ -665,13 +721,6 @@ export const ChatModal: React.FC<ChatModalProps> = ({
     setInputMessage('');
     setIsSending(true);
     setTimeout(scrollToBottom, 50);
-
-    if (hasScam) {
-      setAiAdvice((prev) => ({
-        ...prev,
-        warningMessage: 'Hệ thống AI phát hiện từ khóa lôi kéo ra Zalo/kênh ngoài. Đơn hàng sẽ mất bảo hiểm nếu bạn giao dịch ngoài hệ thống!'
-      }));
-    }
 
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -704,19 +753,41 @@ export const ChatModal: React.FC<ChatModalProps> = ({
         throw new Error('Máy chủ không phản hồi mã tin nhắn');
       }
     } catch (err: any) {
-      console.warn('Could not send message via backend API, marking as failed:', err);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === tempId
-            ? {
-              ...m,
-              isSending: false,
-              isFailed: true,
-              errorReason: err?.message || 'Không thể gửi tin nhắn'
+      const blocked = parseChatSafetyError(err);
+      if (blocked) {
+        if (blocked.blockedMessage) {
+          const blockedUiMsg = mapDtoRef.current(blocked.blockedMessage);
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === blockedUiMsg.id)) {
+              return prev.filter((m) => m.id !== tempId);
             }
-            : m
-        )
-      );
+            return prev.map((m) => (m.id === tempId ? blockedUiMsg : m));
+          });
+          setTimeout(scrollToBottom, 50);
+        } else {
+          setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        }
+        if (blocked.code === 'CHAT_USER_MUTED' || blocked.remainingMuteSeconds > 0) {
+          setBlockedWarning(blocked);
+          if (blocked.remainingMuteSeconds > 0) {
+            setRemainingMuteSeconds(blocked.remainingMuteSeconds);
+          }
+        }
+      } else {
+        console.warn('Could not send message via backend API, marking as failed:', err);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === tempId
+              ? {
+                ...m,
+                isSending: false,
+                isFailed: true,
+                errorReason: err?.message || 'Không thể gửi tin nhắn'
+              }
+              : m
+          )
+        );
+      }
     } finally {
       isSendingMessageRef.current = false;
       setIsSending(false);
@@ -1322,6 +1393,13 @@ export const ChatModal: React.FC<ChatModalProps> = ({
           </div>
         )}
 
+        {/* Pinned Chat Safety Banner */}
+        <ChatSafetyPinnedBanner
+          status={safetyStatus}
+          remainingMuteSeconds={remainingMuteSeconds}
+          onOpenRules={() => setShowNewRoomWarning(true)}
+        />
+
         {/* Chat Messages Log */}
         <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#faf8f5]">
           {loadingRoom ? (
@@ -1360,6 +1438,20 @@ export const ChatModal: React.FC<ChatModalProps> = ({
             </div>
           ) : (
             messages.map((msg, msgIndex) => {
+              if (msg.deliveryStatus === 'BLOCKED') {
+                return (
+                  <ChatBlockedMessageBubble
+                    key={msg.id}
+                    text={msg.text}
+                    timestamp={msg.timestamp}
+                    violationCode={msg.safetyWarningCode}
+                    blockedReason={msg.blockedReason}
+                    onEditDraft={(draftText) => setInputMessage(draftText)}
+                    onOpenRules={() => setShowNewRoomWarning(true)}
+                  />
+                );
+              }
+
               const parsedSys = parseSystemMessage(msg.text);
 
               // -------------------------------------------------------------
@@ -2174,14 +2266,17 @@ export const ChatModal: React.FC<ChatModalProps> = ({
               <input
                 type="text"
                 value={inputMessage}
+                disabled={remainingMuteSeconds > 0}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                 placeholder={
-                  lang === 'vi'
-                    ? (isSeller ? 'Tư vấn cho người mua...' : 'Nhắn tin thương lượng (an toàn 100% qua Escrow)...')
-                    : 'Chat & negotiate safely via Escrow...'
+                  remainingMuteSeconds > 0
+                    ? 'Tài khoản đang tạm khóa gửi tin nhắn...'
+                    : lang === 'vi'
+                      ? (isSeller ? 'Tư vấn cho người mua...' : 'Nhắn tin thương lượng (an toàn 100% qua Escrow)...')
+                      : 'Chat & negotiate safely via Escrow...'
                 }
-                className={`flex-1 px-3.5 py-2 border rounded-xl text-xs text-[#24263e] focus:outline-none ${isSeller
+                className={`flex-1 px-3.5 py-2 border rounded-xl text-xs text-[#24263e] focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 ${isSeller
                   ? 'bg-white border-slate-200 focus:border-blue-500'
                   : 'bg-[#faf8f5] border-gray-200 focus:border-[#c34c36]'
                   }`}
@@ -2189,8 +2284,8 @@ export const ChatModal: React.FC<ChatModalProps> = ({
 
               <button
                 onClick={() => handleSendMessage()}
-                disabled={isSending}
-                className={`p-2.5 text-white rounded-xl cursor-pointer transition shadow-xs flex items-center justify-center ${isSeller ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#24263e] hover:bg-black'
+                disabled={isSending || remainingMuteSeconds > 0}
+                className={`p-2.5 text-white rounded-xl cursor-pointer transition shadow-xs flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed ${isSeller ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#24263e] hover:bg-black'
                   }`}
               >
                 {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -2199,6 +2294,16 @@ export const ChatModal: React.FC<ChatModalProps> = ({
           </>
         )}
       </div>
+      <ChatNewRoomWarningDialog
+        isOpen={showNewRoomWarning}
+        status={safetyStatus}
+        onAcknowledge={handleAcknowledgeSafety}
+      />
+      <ChatBlockedWarningDialog
+        blocked={blockedWarning}
+        remainingMuteSeconds={remainingMuteSeconds}
+        onClose={() => setBlockedWarning(null)}
+      />
     </div>
   );
 };

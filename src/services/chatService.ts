@@ -24,6 +24,10 @@ export interface ChatMessageDto {
   senderId: string;
   messageContent: string;
   sentAt: string;
+  deliveryStatus?: 'SENT' | 'BLOCKED';
+  safetyWarning?: boolean;
+  safetyWarningCode?: string | null;
+  blockedReason?: string | null;
 }
 
 export interface SendMessageRequest {

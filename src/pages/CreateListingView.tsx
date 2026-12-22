@@ -3983,7 +3983,7 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           <div className="p-3 bg-rose-50/90 border border-rose-300 rounded-xl text-xs text-rose-950 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             <span className="font-bold text-rose-700">
-              Không có loại xe Lalamove đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.
+              Không có loại xe đủ tải trọng và kích thước cho kiện hàng tại điểm lấy hàng.
             </span>
           </div>
         )}
@@ -5577,11 +5577,10 @@ export const CreateListingView: React.FC<CreateListingViewProps> = ({
           {/* AI Valuation Result Card */}
           {valuationResult && (
             <div
-              className={`p-5 rounded-2xl border space-y-4 animate-fadeIn ${
-                valuationResult.abstained
-                  ? 'bg-rose-50/70 border-rose-200'
-                  : 'bg-emerald-50 border-emerald-200'
-              }`}
+              className={`p-5 rounded-2xl border space-y-4 animate-fadeIn ${valuationResult.abstained
+                ? 'bg-rose-50/70 border-rose-200'
+                : 'bg-emerald-50 border-emerald-200'
+                }`}
             >
               {!valuationResult.abstained && (
                 <>

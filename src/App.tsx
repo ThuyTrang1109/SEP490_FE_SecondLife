@@ -1239,6 +1239,8 @@ export default function App() {
       postId: post.postId || post.id,
       categoryId: post.categoryId,
       itemId: post.itemId,
+      categoryName: post.categoryName,
+      itemName: post.itemName,
       title: cleanTitle,
       description: post.description || post.aiDescription,
       category: post.category,

@@ -82,8 +82,13 @@ export function mapEscrowOrder(bOrd: any, {
     ...(authoritative ? {
       categoryId: bOrd.categoryId ?? baseListing.categoryId,
       itemId: bOrd.itemId ?? baseListing.itemId,
+      categoryName: bOrd.categoryName ?? baseListing.categoryName,
+      itemName: bOrd.itemName ?? baseListing.itemName,
       itemCondition: bOrd.itemCondition ?? baseListing.itemCondition,
-    } : {}),
+    } : {
+      categoryName: bOrd.categoryName ?? baseListing.categoryName,
+      itemName: bOrd.itemName ?? baseListing.itemName,
+    }),
     photos: {
       ...baseListing.photos,
       front: resolvedImage,
@@ -118,6 +123,8 @@ export function mapEscrowOrder(bOrd: any, {
       category: 'Nội thất & Gia dụng',
       categoryId: bOrd.categoryId || undefined,
       itemId: bOrd.itemId || undefined,
+      categoryName: bOrd.categoryName || undefined,
+      itemName: bOrd.itemName || undefined,
       itemCondition: bOrd.itemCondition || undefined,
       brand: 'SecondLife',
       model: 'Verified Model',

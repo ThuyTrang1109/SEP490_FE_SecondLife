@@ -163,6 +163,8 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
       postId: listing.id,
       categoryId: activeDetail?.categoryId || listing.categoryId,
       itemId: activeDetail?.itemId || listing.itemId,
+      categoryName: activeDetail?.categoryName || listing.categoryName,
+      itemName: activeDetail?.itemName || listing.itemName,
       title: activeDetail?.title || listing.title,
       description: activeDetail?.description || listing.description,
       category: activeDetail?.category || listing.category,
@@ -178,7 +180,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const itemSupportsInspection = resolvedCatalogItem ? resolvedCatalogItem.inspectionSupported !== false : true;
 
   const displayBrand = (listing.brand && listing.brand !== 'SecondLife' && listing.brand !== 'Hãng' ? listing.brand : resolved.brand) || 'Chính hãng';
-  const displayCategory = listing.itemName || resolved.itemName || listing.category || resolved.displayCategory || 'Đồ gia dụng';
+  const displayCategory = activeDetail?.itemName || listing.itemName || resolved.itemName || listing.category || resolved.displayCategory || 'Đồ gia dụng';
 
   // Giá tiền lúc người bán mua (Original purchase price) từ thông tin người bán khai báo khi tạo bài đăng
   const effectiveOriginalPrice = React.useMemo(() => {
@@ -434,10 +436,6 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
         {/* Header */}
         <div className="shrink-0 bg-[#fce5da] px-4 py-2.5 border-b border-[#24263e]/15 flex items-center justify-between gap-2 text-[#24263e] rounded-t-2xl">
           <div className="flex items-center flex-wrap gap-2 min-w-0">
-            <span className="bg-white text-[#24263e] text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-              <ShieldCheck className="w-3 h-3 text-[#24263e]" />
-              {conditionLabel || formatConditionGrade(listing.conditionGrade, lang) || (lang === 'vi' ? 'Đã qua sử dụng' : 'Used')}
-            </span>
             {isInspected && (
               <span className="bg-emerald-600 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs border border-emerald-400/30">
                 <ShieldCheck className="w-3 h-3 text-emerald-100" />

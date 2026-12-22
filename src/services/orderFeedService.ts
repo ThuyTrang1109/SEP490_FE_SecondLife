@@ -14,6 +14,8 @@ export interface OrderFeedItem {
   postImageUrl: string | null;
   categoryId: string | null;
   itemId: string | null;
+  categoryName?: string | null;
+  itemName?: string | null;
   itemCondition: string | null;
 }
 

@@ -26,8 +26,7 @@ import {
   Loader2,
   Play,
   Video,
-  Maximize2,
-  Send
+  Maximize2
 } from 'lucide-react';
 import { Language, UserProfile, EscrowOrder, UserRole, type ShipmentBackend } from '../types';
 import { SellerDisputeResponseModal } from '../components/seller/SellerDisputeResponseModal';
@@ -205,13 +204,9 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
 
     try {
       if (isSeller) {
-        const [myRes, sellerRes] = await Promise.allSettled([
-          userReportService.getMyReports(0, 50),
-          userReportService.getSellerDisputes(0, 50),
-        ]);
-        const items = myRes.status === 'fulfilled' ? myRes.value?.items || [] : [];
-        const sellerItems = sellerRes.status === 'fulfilled' ? sellerRes.value?.items || [] : [];
-        setReports(items);
+        const sellerRes = await userReportService.getSellerDisputes(0, 50).catch(() => null);
+        const sellerItems = sellerRes?.items || [];
+        setReports([]);
         setSellerStats({
           total: sellerItems.length,
           open: sellerItems.filter((r) => r.status === 'OPEN').length,
@@ -380,15 +375,15 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
   }, [filteredReports, safeBuyerPage]);
 
   // Statistics
-  const totalCount = isSeller ? sellerStats.total + reports.length : reports.length;
+  const totalCount = isSeller ? sellerStats.total : reports.length;
   const openCount = isSeller
-    ? sellerStats.open + reports.filter((r) => r.status === 'OPEN').length
+    ? sellerStats.open
     : reports.filter((r) => r.status === 'OPEN').length;
   const inReviewCount = isSeller
-    ? sellerStats.inReview + reports.filter((r) => r.status === 'IN_REVIEW').length
+    ? sellerStats.inReview
     : reports.filter((r) => r.status === 'IN_REVIEW').length;
   const resolvedCount = isSeller
-    ? sellerStats.resolved + reports.filter((r) => r.status === 'CONFIRMED' || r.status === 'DISMISSED').length
+    ? sellerStats.resolved
     : reports.filter((r) => r.status === 'CONFIRMED' || r.status === 'DISMISSED').length;
 
   return (
@@ -505,25 +500,9 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
           </>
         )}
 
-        {/* Section: Báo cáo do tài khoản gửi */}
+        {/* Section: Báo cáo do tài khoản gửi (chỉ hiển thị ở chế độ Người mua) */}
+        {!isSeller && (
         <div>
-          {isSeller && (
-            <div className="flex items-center gap-2.5 pb-2 mb-3">
-              <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#c34c36] shadow-2xs">
-                <Send className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                  {lang === 'vi' ? 'Báo cáo tôi đã gửi' : 'Reports submitted by me'}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {lang === 'vi'
-                    ? 'Danh sách các yêu cầu khiếu nại hoặc báo cáo vi phạm do chính bạn gửi lên hệ thống'
-                    : 'List of disputes or reports submitted by your account'}
-                </p>
-              </div>
-            </div>
-          )}
 
           {/* Filter & Search Bar */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-3 sm:p-4 mb-6">
@@ -858,6 +837,7 @@ export const MyDisputesView: React.FC<MyDisputesViewProps> = ({
             </div>
           )}
         </div>
+        )}
       </div>
 
       {previewError && <p role="alert" className="fixed bottom-5 right-5 z-[60] rounded-lg bg-rose-50 p-3 text-sm text-rose-800">

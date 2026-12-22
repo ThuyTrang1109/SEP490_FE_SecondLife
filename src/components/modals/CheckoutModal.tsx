@@ -587,6 +587,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     inspectedAt?: string | null;
     inspectionMethod?: string | null;
     itemId?: string | null;
+    categoryName?: string | null;
     itemName?: string | null;
   } | null>(null);
   const [liveProposalContext, setLiveProposalContext] = useState<{
@@ -618,6 +619,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         inspectedAt: detail.inspectedAt,
         inspectionMethod: detail.inspectionMethod,
         itemId: detail.itemId,
+        categoryName: detail.categoryName,
         itemName: detail.itemName,
       });
     });
@@ -632,7 +634,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => {
       cancelled = true;
@@ -645,13 +647,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         postId: listing.id,
         categoryId: listing.categoryId,
         itemId: hydratedInspectedMeta?.itemId || listing.itemId,
+        categoryName: hydratedInspectedMeta?.categoryName || listing.categoryName,
+        itemName: hydratedInspectedMeta?.itemName || listing.itemName,
         title: listing.title,
         description: listing.description,
         category: listing.category,
         brand: listing.brand,
         model: listing.model,
       }),
-    [listing.id, listing.categoryId, hydratedInspectedMeta?.itemId, listing.itemId, listing.title, listing.description, listing.category, listing.brand, listing.model, catalogVersion]
+    [listing.id, listing.categoryId, listing.categoryName, hydratedInspectedMeta?.categoryName, hydratedInspectedMeta?.itemId, hydratedInspectedMeta?.itemName, listing.itemId, listing.itemName, listing.title, listing.description, listing.category, listing.brand, listing.model, catalogVersion]
   );
 
   const cachedOrderItem = useMemo(
@@ -1164,7 +1168,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 errMsg = 'Bạn đang đăng nhập bằng tài khoản người bán. Không thể tạo báo giá mua bài đăng của chính mình.';
               } else if (rawMsg.includes('Post is not available')) {
                 errMsg = 'Bài đăng hiện không ở trạng thái sẵn sàng để giao dịch.';
-              } else if (rawMsg.includes('Không có loại xe Lalamove đủ tải trọng') || rawMsg.includes('Giới hạn từng loại xe')) {
+              } else if (rawMsg.includes('Không có loại xe nào đủ tải trọng') || rawMsg.includes('Giới hạn từng loại xe')) {
                 errMsg = rawMsg;
               } else {
                 errMsg = translateApiError(rawMsg);
@@ -3553,7 +3557,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   )}
 
                   {quoteError && (() => {
-                    const isVehicleLimit = quoteError.includes('Không có loại xe Lalamove đủ tải trọng') || quoteError.includes('Giới hạn từng loại xe');
+                    const isVehicleLimit = quoteError.includes('Không có loại xe nào đủ tải trọng') || quoteError.includes('Giới hạn từng loại xe');
                     const isNoSuitableVehicle = quoteErrorCode === 'NO_SUITABLE_VEHICLE_FOR_ROUTE' || quoteErrorStatus === 422;
 
                     if (isVehicleLimit) {
@@ -3992,7 +3996,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] text-[#c34c36] uppercase font-black">{listing.brand}</span>
                       <span className="text-gray-300">•</span>
-                      <span className="text-[10px] text-slate-500 font-semibold">{resolveListingCategory(listing)}</span>
+                      <span className="text-[10px] text-slate-500 font-semibold">
+                        {hydratedInspectedMeta?.itemName || resolvedItemMeta.itemName || resolveListingCategory(listing)}
+                      </span>
                       {hasAgreedDiscount && (
                         <span className="px-2 py-0.2 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
                           {lang === 'vi' ? 'Giá thỏa thuận chat' : 'Chat Deal Price'}

@@ -304,18 +304,15 @@ export function extractSellerOriginalPrice(postOrListing: any): number | null {
 export function detectCategoryAndItemFromText(text: string): { categoryName: string; itemName: string } | null {
   const t = (text || '').toLowerCase();
 
-  // 1. Phòng ngủ
+  // 1. Phòng ngủ (ưu tiên từ khóa cụ thể trước từ khóa rộng như 'giường')
   if (t.includes('tủ quần áo') || t.includes('tủ áo') || t.includes('wardrobe') || t.includes('closet')) {
     return { categoryName: 'Phòng ngủ', itemName: 'Tủ quần áo' };
   }
-  if (t.includes('khung giường') || t.includes('giường ngủ') || t.includes('giường tầng') || t.includes('giường')) {
-    return { categoryName: 'Phòng ngủ', itemName: 'Khung giường' };
+  if (t.includes('tủ đầu giường') || t.includes('tab đầu giường') || t.includes('nightstand')) {
+    return { categoryName: 'Phòng ngủ', itemName: 'Tủ đầu giường' };
   }
   if (t.includes('nệm') || t.includes('đệm') || t.includes('mattress')) {
     return { categoryName: 'Phòng ngủ', itemName: 'Nệm / Đệm' };
-  }
-  if (t.includes('tủ đầu giường') || t.includes('tab đầu giường')) {
-    return { categoryName: 'Phòng ngủ', itemName: 'Tủ đầu giường' };
   }
   if (t.includes('bàn trang điểm')) {
     return { categoryName: 'Phòng ngủ', itemName: 'Bàn trang điểm' };
@@ -325,6 +322,9 @@ export function detectCategoryAndItemFromText(text: string): { categoryName: str
   }
   if (t.includes('ghế công thái học') || t.includes('ghế xoay') || t.includes('ghế văn phòng') || t.includes('ergonomic')) {
     return { categoryName: 'Phòng ngủ', itemName: 'Ghế công thái học / Ghế xoay' };
+  }
+  if (t.includes('khung giường') || t.includes('giường ngủ') || t.includes('giường tầng') || t.includes('giường')) {
+    return { categoryName: 'Phòng ngủ', itemName: 'Khung giường' };
   }
 
   // 2. Phòng khách
@@ -479,56 +479,34 @@ export function resolveCategoryAndItem(params: {
   postId?: string;
   categoryId?: string;
   itemId?: string;
+  categoryName?: string;
+  itemName?: string;
   title?: string;
   description?: string;
   category?: string;
   brand?: string;
   model?: string;
 }): ResolvedProductMeta {
-  const { postId, categoryId, itemId, title, description, category, brand, model } = params;
+  const { postId, categoryId, itemId, categoryName, itemName, title, description, category, brand, model } = params;
   const cleanTitle = (title || '').replace(/^Tiêu đề:\s*/i, '').trim();
   const fullText = `${cleanTitle} ${description || ''}`.trim();
 
-  // 1. Quét từ khóa tiêu đề & mô tả trước để nhận diện chính xác loại sản phẩm thực tế
-  const detected = detectCategoryAndItemFromText(fullText);
+  // 1. Ưu tiên trực tiếp categoryName / itemName trả về từ Backend API
+  let foundItemName = (itemName && typeof itemName === 'string' ? itemName.trim() : '') || '';
+  let foundCategoryName = (categoryName && typeof categoryName === 'string' ? categoryName.trim() : '') || '';
 
-  // 2. Kiểm tra cache metadata từ quá trình đăng bài (nếu có và không mâu thuẫn)
-  const cachedMeta = postId ? getPostMetadata(postId) : null;
-  if (cachedMeta) {
-    const isLegacyMismatch =
-      (cachedMeta.categoryName === 'Tủ lạnh & Tủ đông' || cachedMeta.category === 'Tủ lạnh & Tủ đông') &&
-      detected &&
-      detected.categoryName !== 'Tủ lạnh & Tủ đông';
-
-    const finalItem = (!isLegacyMismatch && cachedMeta.itemName) || detected?.itemName || '';
-    const finalCat = (!isLegacyMismatch && cachedMeta.categoryName) || detected?.categoryName || '';
-    const display = finalItem || finalCat || (!isLegacyMismatch ? cachedMeta.category : '') || detected?.itemName || 'Đồ gia dụng';
-    return {
-      categoryId: cachedMeta.categoryId || categoryId,
-      itemId: cachedMeta.itemId || itemId,
-      categoryName: finalCat || display,
-      itemName: finalItem || display,
-      displayCategory: display,
-      brand: (brand && brand !== 'SecondLife' && brand !== 'Hãng' ? brand : cachedMeta.brand) || (detected ? detectBrandFromText(cleanTitle, finalItem) : '') || 'Chính hãng',
-      model: cachedMeta.model || model || ''
-    };
-  }
-
-  // 3. Sử dụng kết quả nhận diện từ text làm cơ sở vững chắc
-  let foundItemName = detected?.itemName || '';
-  let foundCategoryName = detected?.categoryName || '';
-
-  // 4. Tìm kiếm trong danh sách items bộ nhớ (nếu có itemId và chưa có foundItemName)
+  // 2. Tra cứu từ catalog API cache (memoryItems / memoryCategories) theo itemId / categoryId
   if (!foundItemName && itemId) {
     const itm = memoryItems.find((i) => i.id === itemId);
     if (itm) {
       foundItemName = itm.name;
-      const cat = memoryCategories.find((c) => c.id === itm.categoryId);
-      if (cat) foundCategoryName = cat.name;
+      if (!foundCategoryName) {
+        const cat = memoryCategories.find((c) => c.id === itm.categoryId);
+        if (cat) foundCategoryName = cat.name;
+      }
     }
   }
 
-  // 5. Tìm kiếm trong danh mục bộ nhớ (nếu có categoryId và chưa có foundCategoryName)
   if (!foundCategoryName && categoryId) {
     const cat = memoryCategories.find((c) => c.id === categoryId);
     if (cat) {
@@ -536,13 +514,41 @@ export function resolveCategoryAndItem(params: {
     }
   }
 
-  // 6. Nếu category là chuỗi hợp lệ (không phải UUID và không phải mismatch)
+  // 3. Fallback: chỉ quét từ khóa / metadata local khi API chưa có itemName hoặc itemId
+  const cachedMeta = postId ? getPostMetadata(postId) : null;
+  const detected = (!foundItemName || !foundCategoryName) ? detectCategoryAndItemFromText(fullText) : null;
+
+  if (cachedMeta) {
+    const isLegacyMismatch =
+      (cachedMeta.categoryName === 'Tủ lạnh & Tủ đông' || cachedMeta.category === 'Tủ lạnh & Tủ đông') &&
+      detected &&
+      detected.categoryName !== 'Tủ lạnh & Tủ đông';
+
+    if (!foundItemName && !isLegacyMismatch && cachedMeta.itemName) {
+      foundItemName = cachedMeta.itemName;
+    }
+    if (!foundCategoryName && !isLegacyMismatch && cachedMeta.categoryName) {
+      foundCategoryName = cachedMeta.categoryName;
+    }
+  }
+
+  if (!foundItemName && detected?.itemName) {
+    foundItemName = detected.itemName;
+  }
+  if (!foundCategoryName && detected?.categoryName) {
+    foundCategoryName = detected.categoryName;
+  }
+
+  // 4. Nếu category là chuỗi hợp lệ (không phải UUID)
   if (!foundCategoryName && category && typeof category === 'string' && !category.includes('-')) {
     foundCategoryName = category;
   }
 
-  // 7. Nhận diện thương hiệu
-  let detectedBrand = brand && brand.trim() && brand !== 'SecondLife' && brand !== 'Hãng' ? brand.trim() : '';
+  // 5. Nhận diện thương hiệu
+  let detectedBrand =
+    (brand && brand.trim() && brand !== 'SecondLife' && brand !== 'Hãng' ? brand.trim() : '') ||
+    cachedMeta?.brand ||
+    '';
   if (!detectedBrand) {
     detectedBrand = detectBrandFromText(cleanTitle, foundItemName);
   }
@@ -553,17 +559,17 @@ export function resolveCategoryAndItem(params: {
 
   const finalItemName = foundItemName || foundCategoryName || 'Đồ gia dụng';
   const finalCategoryName = foundCategoryName || 'Khác';
-  // displayCategory: Ưu tiên tên loại sản phẩm (ví dụ "Bàn trà / Bàn sofa"), nếu không có thì lấy tên danh mục ("Phòng khách")
+  // displayCategory: Ưu tiên tên loại sản phẩm (ví dụ "Tủ đầu giường"), nếu không có thì lấy tên danh mục ("Phòng ngủ")
   const displayCategory = foundItemName || foundCategoryName || 'Đồ gia dụng';
 
   return {
-    categoryId,
-    itemId,
+    categoryId: categoryId || cachedMeta?.categoryId,
+    itemId: itemId || cachedMeta?.itemId,
     categoryName: finalCategoryName,
     itemName: finalItemName,
     displayCategory,
     brand: detectedBrand,
-    model: model || ''
+    model: cachedMeta?.model || model || ''
   };
 }
 
@@ -577,6 +583,8 @@ export function resolveListingCategory(listing: any): string {
     postId: listing.id || listing.postId,
     categoryId: listing.categoryId,
     itemId: listing.itemId,
+    categoryName: listing.categoryName,
+    itemName: listing.itemName,
     title: cleanTitle,
     description: listing.description,
     category: listing.category,
@@ -596,6 +604,8 @@ export function resolveOrderListing(listing: any): any {
     postId: listing.id || listing.postId,
     categoryId: listing.categoryId,
     itemId: listing.itemId,
+    categoryName: listing.categoryName,
+    itemName: listing.itemName,
     title: cleanTitle,
     description: listing.description,
     category: listing.category,
